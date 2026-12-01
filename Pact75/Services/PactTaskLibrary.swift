@@ -21,14 +21,14 @@ enum PactTaskCategory: String, CaseIterable, Identifiable {
         }
     }
 
-    /// 4-letter editorial badge matching T1Editor.dc.html
+    /// Localized short badge matching T1Editor.dc.html (4-letter Latin / 2-char CJK)
     var shortBadge: String {
         switch self {
-        case .move: return "MOVE"
-        case .nourish: return "NOUR"
-        case .mind: return "MIND"
-        case .glow: return "GLOW"
-        case .digital: return "DIGI"
+        case .move: return String(localized: "category.short.move")
+        case .nourish: return String(localized: "category.short.nourish")
+        case .mind: return String(localized: "category.short.mind")
+        case .glow: return String(localized: "category.short.glow")
+        case .digital: return String(localized: "category.short.digital")
         }
     }
 
@@ -66,11 +66,15 @@ enum PactTaskCategory: String, CaseIterable, Identifiable {
 struct PactLibraryTask: Identifiable, Hashable {
     let id: String
     let category: PactTaskCategory
-    let title: String
+    let titleKey: String
     let kind: CommitmentKind
     let targetValue: Double
     let stepValue: Double
     let symbolName: String
+
+    var title: String {
+        String(localized: String.LocalizationValue(titleKey))
+    }
 
     func toDraft() -> PactCommitmentDraft {
         PactCommitmentDraft(
@@ -276,39 +280,39 @@ enum PactTaskLibrary {
     /// Strictly zero calories/weight/diet tasks.
     static let allTasks: [PactLibraryTask] = [
         // Move (5)
-        PactLibraryTask(id: "move.pilates", category: .move, title: "Pilates 30 min", kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "figure.pilates"),
-        PactLibraryTask(id: "move.workout", category: .move, title: "Workout 45 min", kind: .minutes, targetValue: 45, stepValue: 15, symbolName: "dumbbell.fill"),
-        PactLibraryTask(id: "move.walk", category: .move, title: "Outdoor walk 30 min", kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "figure.walk"),
-        PactLibraryTask(id: "move.steps", category: .move, title: "10,000 steps", kind: .check, targetValue: 1, stepValue: 1, symbolName: "shoeprints.fill"),
-        PactLibraryTask(id: "move.stretch", category: .move, title: "Stretch 10 min", kind: .minutes, targetValue: 10, stepValue: 5, symbolName: "figure.cooldown"),
+        PactLibraryTask(id: "move.pilates", category: .move, titleKey: "task.move.pilates", kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "figure.pilates"),
+        PactLibraryTask(id: "move.workout", category: .move, titleKey: "task.move.workout", kind: .minutes, targetValue: 45, stepValue: 15, symbolName: "dumbbell.fill"),
+        PactLibraryTask(id: "move.walk", category: .move, titleKey: "task.move.walk", kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "figure.walk"),
+        PactLibraryTask(id: "move.steps", category: .move, titleKey: "task.move.steps", kind: .check, targetValue: 1, stepValue: 1, symbolName: "shoeprints.fill"),
+        PactLibraryTask(id: "move.stretch", category: .move, titleKey: "task.move.stretch", kind: .minutes, targetValue: 10, stepValue: 5, symbolName: "figure.cooldown"),
 
         // Nourish (5)
-        PactLibraryTask(id: "nourish.water", category: .nourish, title: "Water 64 oz", kind: .water, targetValue: 64, stepValue: 8, symbolName: "drop.fill"),
-        PactLibraryTask(id: "nourish.veg", category: .nourish, title: "Two servings of veg", kind: .check, targetValue: 1, stepValue: 1, symbolName: "leaf.fill"),
-        PactLibraryTask(id: "nourish.cook", category: .nourish, title: "Cook at home", kind: .check, targetValue: 1, stepValue: 1, symbolName: "fork.knife"),
-        PactLibraryTask(id: "nourish.nosugar", category: .nourish, title: "No sugary drinks", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "cup.and.saucer"),
-        PactLibraryTask(id: "nourish.noalcohol", category: .nourish, title: "No alcohol", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "sparkles"),
+        PactLibraryTask(id: "nourish.water", category: .nourish, titleKey: "task.nourish.water", kind: .water, targetValue: 64, stepValue: 8, symbolName: "drop.fill"),
+        PactLibraryTask(id: "nourish.veg", category: .nourish, titleKey: "task.nourish.veg", kind: .check, targetValue: 1, stepValue: 1, symbolName: "leaf.fill"),
+        PactLibraryTask(id: "nourish.cook", category: .nourish, titleKey: "task.nourish.cook", kind: .check, targetValue: 1, stepValue: 1, symbolName: "fork.knife"),
+        PactLibraryTask(id: "nourish.nosugar", category: .nourish, titleKey: "task.nourish.nosugar", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "cup.and.saucer"),
+        PactLibraryTask(id: "nourish.noalcohol", category: .nourish, titleKey: "task.nourish.noalcohol", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "sparkles"),
 
         // Mind (5)
-        PactLibraryTask(id: "mind.read", category: .mind, title: "Read 10 pages", kind: .pages, targetValue: 10, stepValue: 5, symbolName: "book.closed.fill"),
-        PactLibraryTask(id: "mind.nightjournal", category: .mind, title: "Night journal", kind: .check, targetValue: 1, stepValue: 1, symbolName: "moon.stars.fill"),
-        PactLibraryTask(id: "mind.meditate", category: .mind, title: "Meditate 10 min", kind: .minutes, targetValue: 10, stepValue: 5, symbolName: "wind"),
-        PactLibraryTask(id: "mind.morningpages", category: .mind, title: "Morning pages", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sunrise.fill"),
-        PactLibraryTask(id: "mind.gratitude", category: .mind, title: "Gratitude ×3", kind: .check, targetValue: 1, stepValue: 1, symbolName: "heart.text.square"),
+        PactLibraryTask(id: "mind.read", category: .mind, titleKey: "task.mind.read", kind: .pages, targetValue: 10, stepValue: 5, symbolName: "book.closed.fill"),
+        PactLibraryTask(id: "mind.nightjournal", category: .mind, titleKey: "task.mind.nightjournal", kind: .check, targetValue: 1, stepValue: 1, symbolName: "moon.stars.fill"),
+        PactLibraryTask(id: "mind.meditate", category: .mind, titleKey: "task.mind.meditate", kind: .minutes, targetValue: 10, stepValue: 5, symbolName: "wind"),
+        PactLibraryTask(id: "mind.morningpages", category: .mind, titleKey: "task.mind.morningpages", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sunrise.fill"),
+        PactLibraryTask(id: "mind.gratitude", category: .mind, titleKey: "task.mind.gratitude", kind: .check, targetValue: 1, stepValue: 1, symbolName: "heart.text.square"),
 
         // Glow (5)
-        PactLibraryTask(id: "glow.skincare", category: .glow, title: "Skincare routine", kind: .check, targetValue: 1, stepValue: 1, symbolName: "drop.circle.fill"),
-        PactLibraryTask(id: "glow.sleep", category: .glow, title: "In bed by 11", kind: .check, targetValue: 1, stepValue: 1, symbolName: "bed.double.fill"),
-        PactLibraryTask(id: "glow.photo", category: .glow, title: "Daily journal snapshot", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "camera.fill"),
-        PactLibraryTask(id: "glow.outfit", category: .glow, title: "Outfit I love", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "hanger"),
-        PactLibraryTask(id: "glow.spf", category: .glow, title: "Morning SPF", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sun.max.fill"),
+        PactLibraryTask(id: "glow.skincare", category: .glow, titleKey: "task.glow.skincare", kind: .check, targetValue: 1, stepValue: 1, symbolName: "drop.circle.fill"),
+        PactLibraryTask(id: "glow.sleep", category: .glow, titleKey: "task.glow.sleep", kind: .check, targetValue: 1, stepValue: 1, symbolName: "bed.double.fill"),
+        PactLibraryTask(id: "glow.photo", category: .glow, titleKey: "task.glow.photo", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "camera.fill"),
+        PactLibraryTask(id: "glow.outfit", category: .glow, titleKey: "task.glow.outfit", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "hanger"),
+        PactLibraryTask(id: "glow.spf", category: .glow, titleKey: "task.glow.spf", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sun.max.fill"),
 
         // Digital (5)
-        PactLibraryTask(id: "digital.nophone", category: .digital, title: "No phone last hour", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "iphone.slash"),
-        PactLibraryTask(id: "digital.social", category: .digital, title: "Social apps < 30 min", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "hourglass"),
-        PactLibraryTask(id: "digital.meals", category: .digital, title: "No phone at meals", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "fork.knife.circle"),
-        PactLibraryTask(id: "digital.inbox", category: .digital, title: "Inbox zero", kind: .check, targetValue: 1, stepValue: 1, symbolName: "tray.full.fill"),
-        PactLibraryTask(id: "digital.walk", category: .digital, title: "Screen-free walk 20 min", kind: .minutes, targetValue: 20, stepValue: 10, symbolName: "figure.walk")
+        PactLibraryTask(id: "digital.nophone", category: .digital, titleKey: "task.digital.nophone", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "iphone.slash"),
+        PactLibraryTask(id: "digital.social", category: .digital, titleKey: "task.digital.social", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "hourglass"),
+        PactLibraryTask(id: "digital.meals", category: .digital, titleKey: "task.digital.meals", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "fork.knife.circle"),
+        PactLibraryTask(id: "digital.inbox", category: .digital, titleKey: "task.digital.inbox", kind: .check, targetValue: 1, stepValue: 1, symbolName: "tray.full.fill"),
+        PactLibraryTask(id: "digital.walk", category: .digital, titleKey: "task.digital.walk", kind: .minutes, targetValue: 20, stepValue: 10, symbolName: "figure.walk")
     ]
 
     static func tasks(in category: PactTaskCategory) -> [PactLibraryTask] {
@@ -365,7 +369,9 @@ enum PactTaskLibrary {
         let moveTask = task(id: answers.movementStyle == "gym" ? "move.workout" : "move.pilates")
         let journalTask = task(id: answers.prefersMorningReminder ? "mind.morningpages" : "mind.nightjournal")
         let morningRitual = PactCommitmentDraft(
-            title: answers.morningPour == "matcha" ? "Mindful matcha ritual" : "Mindful coffee ritual",
+            title: answers.morningPour == "matcha"
+                ? String(localized: "task.ritual.matcha")
+                : String(localized: "task.ritual.coffee"),
             kind: .check,
             targetValue: 1,
             stepValue: 1,
@@ -423,4 +429,13 @@ enum PactTaskLibrary {
         "Lemon8",
         "Other"
     ]
+
+    static func localizedAttributionLabel(for option: String) -> String {
+        switch option {
+        case "App Store search": return String(localized: "attribution.appStore")
+        case "A friend": return String(localized: "attribution.friend")
+        case "Other": return String(localized: "attribution.other")
+        default: return option
+        }
+    }
 }

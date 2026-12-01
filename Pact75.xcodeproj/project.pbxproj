@@ -41,6 +41,19 @@
 		59C6CF390B5F76CAAAE9B260 /* Inter-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E0FFB77456F2A9C7B69BA54E /* Inter-500.ttf */; };
 		E847B56538204EB8C0EC3145 /* Inter-600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 25C163F77D638FB50AD5F743 /* Inter-600.ttf */; };
 		8CA69FBD0359476150284623 /* Inter-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 970664637991D82EEA01378C /* Inter-700.ttf */; };
+		FEB75E848A53C2A004F81439 /* PactHapticPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = D1D929351281B225E1603730 /* PactHapticPlayer.swift */; };
+		C0ACAD44F0928256BBC049DF /* ZCOOLXiaoWei-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 928F1100853AF38372EBB720 /* ZCOOLXiaoWei-Regular.ttf */; };
+		CC51666A353F023193041BF5 /* LXGWWenKaiLite-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 071BEE12E33561369A04E898 /* LXGWWenKaiLite-Medium.ttf */; };
+		5D1A02FEDE4132AD47C6E577 /* day-seal-drop.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 9A8678303B818E7E9D4A8B59 /* day-seal-drop.ahap */; };
+		71CA62418458DBB1C65C5A34 /* hold-cancel.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 6A093D242A79857236B23198 /* hold-cancel.ahap */; };
+		F961A6740E5BC822DE56B091 /* hold-to-seal.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 0AAC6DDBD2B24E4C9CE627B7 /* hold-to-seal.ahap */; };
+		DF6CFD3D98C9036440C5C01B /* letter-open.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 00446A517502D7E9EBB2428D /* letter-open.ahap */; };
+		48877B28F7EE973D8EA2DCEE /* letter-seal.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 8113B08BF32C726F0F5EA238 /* letter-seal.ahap */; };
+		4BAF79F39B11AA023F847868 /* pact-sealed.ahap in Resources */ = {isa = PBXBuildFile; fileRef = B5169F17EDAA26D708FAC569 /* pact-sealed.ahap */; };
+		779C42CD7F5E06AB7F8B5580 /* pause-shield.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 65B6DA12EE23D66014F1D428 /* pause-shield.ahap */; };
+		998A879348546815F6C0DEED /* select-card.ahap in Resources */ = {isa = PBXBuildFile; fileRef = 11A5A01FB0AA4FEB5FFFEABA /* select-card.ahap */; };
+		388BAF8C3A62F164D87FFF6D /* task-tick.ahap in Resources */ = {isa = PBXBuildFile; fileRef = F125939A977561AA03A8EACC /* task-tick.ahap */; };
+		79376917676AE97CD0CF5F66 /* wall-new-seal.ahap in Resources */ = {isa = PBXBuildFile; fileRef = BBCB96C244B2258708833CF4 /* wall-new-seal.ahap */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -103,6 +116,19 @@
 		20C3F89DCB5014A1DC5AAE54 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "Pact75/Resources/ja.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
 		CD022182A0C5FA2ECEFD2149 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "Pact75/Resources/de.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
 		E4E581BDA3B54B3B217F4FB5 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "Pact75/Resources/es.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		D1D929351281B225E1603730 /* PactHapticPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactHapticPlayer.swift"; sourceTree = SOURCE_ROOT; };
+		928F1100853AF38372EBB720 /* ZCOOLXiaoWei-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/ZCOOLXiaoWei-Regular.ttf"; sourceTree = SOURCE_ROOT; };
+		071BEE12E33561369A04E898 /* LXGWWenKaiLite-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/LXGWWenKaiLite-Medium.ttf"; sourceTree = SOURCE_ROOT; };
+		9A8678303B818E7E9D4A8B59 /* day-seal-drop.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/day-seal-drop.ahap"; sourceTree = SOURCE_ROOT; };
+		6A093D242A79857236B23198 /* hold-cancel.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/hold-cancel.ahap"; sourceTree = SOURCE_ROOT; };
+		0AAC6DDBD2B24E4C9CE627B7 /* hold-to-seal.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/hold-to-seal.ahap"; sourceTree = SOURCE_ROOT; };
+		00446A517502D7E9EBB2428D /* letter-open.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/letter-open.ahap"; sourceTree = SOURCE_ROOT; };
+		8113B08BF32C726F0F5EA238 /* letter-seal.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/letter-seal.ahap"; sourceTree = SOURCE_ROOT; };
+		B5169F17EDAA26D708FAC569 /* pact-sealed.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/pact-sealed.ahap"; sourceTree = SOURCE_ROOT; };
+		65B6DA12EE23D66014F1D428 /* pause-shield.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/pause-shield.ahap"; sourceTree = SOURCE_ROOT; };
+		11A5A01FB0AA4FEB5FFFEABA /* select-card.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/select-card.ahap"; sourceTree = SOURCE_ROOT; };
+		F125939A977561AA03A8EACC /* task-tick.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/task-tick.ahap"; sourceTree = SOURCE_ROOT; };
+		BBCB96C244B2258708833CF4 /* wall-new-seal.ahap */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = "Pact75/Resources/Haptics/wall-new-seal.ahap"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -148,6 +174,19 @@
 				E0FFB77456F2A9C7B69BA54E /* Inter-500.ttf */,
 				25C163F77D638FB50AD5F743 /* Inter-600.ttf */,
 				970664637991D82EEA01378C /* Inter-700.ttf */,
+				D1D929351281B225E1603730 /* PactHapticPlayer.swift */,
+				928F1100853AF38372EBB720 /* ZCOOLXiaoWei-Regular.ttf */,
+				071BEE12E33561369A04E898 /* LXGWWenKaiLite-Medium.ttf */,
+				9A8678303B818E7E9D4A8B59 /* day-seal-drop.ahap */,
+				6A093D242A79857236B23198 /* hold-cancel.ahap */,
+				0AAC6DDBD2B24E4C9CE627B7 /* hold-to-seal.ahap */,
+				00446A517502D7E9EBB2428D /* letter-open.ahap */,
+				8113B08BF32C726F0F5EA238 /* letter-seal.ahap */,
+				B5169F17EDAA26D708FAC569 /* pact-sealed.ahap */,
+				65B6DA12EE23D66014F1D428 /* pause-shield.ahap */,
+				11A5A01FB0AA4FEB5FFFEABA /* select-card.ahap */,
+				F125939A977561AA03A8EACC /* task-tick.ahap */,
+				BBCB96C244B2258708833CF4 /* wall-new-seal.ahap */,
 				492E56BEABA1D5C90AC00B5E /* Assets.xcassets */,
 				FFDCCBD6C20285DF632BC57A /* PrivacyInfo.xcprivacy */,
 				CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */,
@@ -295,6 +334,18 @@
 				59C6CF390B5F76CAAAE9B260 /* Inter-500.ttf in Resources */,
 				E847B56538204EB8C0EC3145 /* Inter-600.ttf in Resources */,
 				8CA69FBD0359476150284623 /* Inter-700.ttf in Resources */,
+				C0ACAD44F0928256BBC049DF /* ZCOOLXiaoWei-Regular.ttf in Resources */,
+				CC51666A353F023193041BF5 /* LXGWWenKaiLite-Medium.ttf in Resources */,
+				5D1A02FEDE4132AD47C6E577 /* day-seal-drop.ahap in Resources */,
+				71CA62418458DBB1C65C5A34 /* hold-cancel.ahap in Resources */,
+				F961A6740E5BC822DE56B091 /* hold-to-seal.ahap in Resources */,
+				DF6CFD3D98C9036440C5C01B /* letter-open.ahap in Resources */,
+				48877B28F7EE973D8EA2DCEE /* letter-seal.ahap in Resources */,
+				4BAF79F39B11AA023F847868 /* pact-sealed.ahap in Resources */,
+				779C42CD7F5E06AB7F8B5580 /* pause-shield.ahap in Resources */,
+				998A879348546815F6C0DEED /* select-card.ahap in Resources */,
+				388BAF8C3A62F164D87FFF6D /* task-tick.ahap in Resources */,
+				79376917676AE97CD0CF5F66 /* wall-new-seal.ahap in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -323,6 +374,7 @@
 				FD84B2C4D6818C162BD3C55E /* PactShareCardView.swift in Sources */,
 				1A66377B2137FB689D6A4E1A /* PactsLibraryView.swift in Sources */,
 				55F81EB0B1140AE0800C4F23 /* TodayPactView.swift in Sources */,
+				FEB75E848A53C2A004F81439 /* PactHapticPlayer.swift in Sources */,
 				28EA11D19B334F89F1D01D4A /* AmendPactSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

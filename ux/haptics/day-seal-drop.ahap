@@ -67,6 +67,10 @@
           {
             "Time": 0.14,
             "ParameterValue": 0.0
+          },
+          {
+            "Time": 0.145,
+            "ParameterValue": 1.0
           }
         ]
       }

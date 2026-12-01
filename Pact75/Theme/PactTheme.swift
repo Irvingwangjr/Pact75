@@ -1,47 +1,146 @@
 import SwiftUI
 import UIKit
 
-/// Custom OFL 1.1 typography from Soft Journal UX Design Canvas (Fraunces + Caveat + Inter),
-/// with automatic CJK system font fallback for zh-Hans / ja glyphs.
+/// Locale-aware typography pairing Fraunces/Caveat/Inter (Latin) with ZCOOL XiaoWei & LXGW WenKai Lite (zh-Hans)
+/// and Hiragino Mincho ProN & LXGW WenKai Lite (ja) — eliminating stiff PingFang + serif numeral clashes.
 enum PactFonts {
-    static func frauncesBold(_ size: CGFloat) -> Font {
+    private static var activeLanguageCode: String {
+        if let preferred = Bundle.main.preferredLocalizations.first?.lowercased(), !preferred.isEmpty {
+            return preferred
+        }
+        return Locale.current.language.languageCode?.identifier.lowercased() ?? "en"
+    }
+
+    private static var isChinese: Bool { activeLanguageCode.hasPrefix("zh") }
+    private static var isJapanese: Bool { activeLanguageCode.hasPrefix("ja") }
+    private static var isCJK: Bool { isChinese || isJapanese }
+
+    /// Pure Fraunces display serif for engraved numerals & monograms inside wax seals.
+    static func numeralBold(_ size: CGFloat) -> Font {
         .custom("Fraunces-Bold", size: size)
     }
 
-    static func frauncesMedium(_ size: CGFloat) -> Font {
-        .custom("Fraunces-Medium", size: size)
-    }
-
-    static func frauncesItalic(_ size: CGFloat) -> Font {
+    /// Pure Fraunces calligraphic italic for single-letter decorative art glyphs (Q1Swipe).
+    static func latinItalic(_ size: CGFloat) -> Font {
         .custom("Fraunces-MediumItalic", size: size)
     }
 
+    static func frauncesBold(_ size: CGFloat) -> Font {
+        if isChinese { return .custom("ZCOOLXiaoWei-Regular", size: size * 0.96) }
+        if isJapanese { return .custom("HiraMinProN-W6", size: size * 0.88) }
+        return .custom("Fraunces-Bold", size: size)
+    }
+
+    static func frauncesMedium(_ size: CGFloat) -> Font {
+        if isChinese { return .custom("ZCOOLXiaoWei-Regular", size: size * 0.96) }
+        if isJapanese { return .custom("HiraMinProN-W3", size: size * 0.90) }
+        return .custom("Fraunces-Medium", size: size)
+    }
+
+    static func frauncesItalic(_ size: CGFloat) -> Font {
+        if isCJK { return .custom("LXGWWenKaiLite-Medium", size: size * 0.95) }
+        return .custom("Fraunces-MediumItalic", size: size)
+    }
+
     static func frauncesBoldItalic(_ size: CGFloat) -> Font {
-        .custom("Fraunces-BoldItalic", size: size)
+        if isCJK { return .custom("LXGWWenKaiLite-Medium", size: size * 0.95) }
+        return .custom("Fraunces-BoldItalic", size: size)
     }
 
     static func caveatMedium(_ size: CGFloat) -> Font {
-        .custom("Caveat-Medium", size: size)
+        if isCJK { return .custom("LXGWWenKaiLite-Medium", size: size * 0.86) }
+        return .custom("Caveat-Medium", size: size)
     }
 
     static func caveatBold(_ size: CGFloat) -> Font {
-        .custom("Caveat-Bold", size: size)
+        if isCJK { return .custom("LXGWWenKaiLite-Medium", size: size * 0.88) }
+        return .custom("Caveat-Bold", size: size)
     }
 
     static func interRegular(_ size: CGFloat) -> Font {
-        .custom("Inter-Regular", size: size)
+        if isCJK { return .system(size: size, weight: .regular, design: .rounded) }
+        return .custom("Inter-Regular", size: size)
     }
 
     static func interMedium(_ size: CGFloat) -> Font {
-        .custom("Inter-Medium", size: size)
+        if isCJK { return .system(size: size, weight: .medium, design: .rounded) }
+        return .custom("Inter-Medium", size: size)
     }
 
     static func interSemiBold(_ size: CGFloat) -> Font {
-        .custom("Inter-SemiBold", size: size)
+        if isCJK { return .system(size: size, weight: .semibold, design: .rounded) }
+        return .custom("Inter-SemiBold", size: size)
     }
 
     static func interBold(_ size: CGFloat) -> Font {
-        .custom("Inter-Bold", size: size)
+        if isCJK { return .system(size: size, weight: .bold, design: .rounded) }
+        return .custom("Inter-Bold", size: size)
+    }
+}
+
+/// Centered wrapping flow layout (prevents horizontal overflow on long localized tags in German/Spanish/Chinese).
+struct PactFlowLayout: Layout {
+    var spacing: CGFloat = 8
+    var lineSpacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        let rows = computeRows(maxWidth: maxWidth, subviews: subviews)
+        let height = rows.enumerated().reduce(CGFloat(0)) { acc, pair in
+            let rowHeight = pair.element.map(\.size.height).max() ?? 0
+            return acc + rowHeight + (pair.offset > 0 ? lineSpacing : 0)
+        }
+        return CGSize(width: maxWidth.isFinite ? maxWidth : (rows.map { rowWidth($0) }.max() ?? 0), height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let rows = computeRows(maxWidth: bounds.width, subviews: subviews)
+        var y = bounds.minY
+        for row in rows {
+            let rWidth = rowWidth(row)
+            let rHeight = row.map(\.size.height).max() ?? 0
+            var x = bounds.minX + max(0, (bounds.width - rWidth) / 2)
+            for item in row {
+                item.subview.place(at: CGPoint(x: x, y: y + (rHeight - item.size.height) / 2), proposal: ProposedViewSize(item.size))
+                x += item.size.width + spacing
+            }
+            y += rHeight + lineSpacing
+        }
+    }
+
+    private struct RowItem {
+        let subview: LayoutSubview
+        let size: CGSize
+    }
+
+    private func computeRows(maxWidth: CGFloat, subviews: Subviews) -> [[RowItem]] {
+        var rows: [[RowItem]] = []
+        var current: [RowItem] = []
+        var currentWidth: CGFloat = 0
+
+        let itemProposal = ProposedViewSize(width: maxWidth.isFinite ? maxWidth : nil, height: nil)
+        for subview in subviews {
+            let size = subview.sizeThatFits(itemProposal)
+            let needed = current.isEmpty ? size.width : (spacing + size.width)
+            if !current.isEmpty && currentWidth + needed > maxWidth {
+                rows.append(current)
+                current = [RowItem(subview: subview, size: size)]
+                currentWidth = size.width
+            } else {
+                current.append(RowItem(subview: subview, size: size))
+                currentWidth += needed
+            }
+        }
+        if !current.isEmpty {
+            rows.append(current)
+        }
+        return rows
+    }
+
+    private func rowWidth(_ row: [RowItem]) -> CGFloat {
+        row.enumerated().reduce(CGFloat(0)) { acc, pair in
+            acc + pair.element.size.width + (pair.offset > 0 ? spacing : 0)
+        }
     }
 }
 
@@ -320,7 +419,7 @@ struct WaxSealView: View {
                 Text(label)
                     .font(italicLabel
                           ? PactFonts.frauncesItalic(size * (label.count > 2 ? 0.25 : 0.34))
-                          : PactFonts.frauncesBold(size * (label.count > 2 ? 0.25 : 0.31)))
+                          : PactFonts.numeralBold(size * (label.count > 2 ? 0.25 : 0.31)))
                     .monospacedDigit()
                     .foregroundStyle(Color.white.opacity(0.96))
                     .shadow(color: .black.opacity(0.18), radius: 0, x: 0, y: max(0.5, size * 0.012))
@@ -439,8 +538,10 @@ struct FloatingCapsuleTabBar: View {
                             .font(isSelected
                                   ? (theme == .softGirl ? PactFonts.interBold(13) : PactFonts.interSemiBold(13))
                                   : PactFonts.interMedium(13))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(foreground(isSelected: isSelected))
-                            .frame(minWidth: 88, minHeight: 46)
+                            .frame(minWidth: 78, maxWidth: 106, minHeight: 46)
                             .padding(.horizontal, 6)
                             .background(
                                 Capsule()
@@ -506,7 +607,11 @@ struct WaxSealCelebrationOverlay: View {
     let onDismiss: () -> Void
 
     @State private var bgVisible = false
-    @State private var sealLanded = false
+    @State private var sealOffsetY: CGFloat = -420
+    @State private var sealScale: CGFloat = 1.45
+    @State private var sealTilt: Double = -18
+    @State private var sealOpacity: Double = 0
+    @State private var dentVisible = false
     @State private var dentExpanded = false
     @State private var copyVisible = false
     @State private var pendingTasks: [DispatchWorkItem] = []
@@ -555,203 +660,215 @@ struct WaxSealCelebrationOverlay: View {
                     .opacity(copyVisible ? 1 : 0)
             }
 
-            VStack(spacing: theme == .softGirl ? 20 : 24) {
-                // Top Date Label + Subtle Close Button in single header row (zero competing ZStack overlays)
-                ZStack {
-                    if theme == .softGirl {
-                        Text(dateLabel.lowercased())
-                            .font(PactFonts.caveatBold(26))
-                            .foregroundStyle(PactPalette.softRoseText)
-                    } else {
-                        Text(dateLabel)
-                            .font(PactFonts.interSemiBold(13))
-                            .foregroundStyle(PactPalette.waxDeep)
+            GeometryReader { geo in
+                let sealSize = min(theme == .softGirl ? 216 : 208, max(148, geo.size.height * 0.25))
+                VStack(spacing: geo.size.height < 720 ? 14 : (theme == .softGirl ? 18 : 22)) {
+                    // Top Date Label + Subtle Close Button in single header row (44pt HIG hit target)
+                    ZStack {
+                        if theme == .softGirl {
+                            Text(dateLabel.lowercased())
+                                .font(PactFonts.caveatBold(25))
+                                .foregroundStyle(PactPalette.softRoseText)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.horizontal, 48)
+                        } else {
+                            Text(dateLabel)
+                                .font(PactFonts.interSemiBold(13))
+                                .foregroundStyle(PactPalette.waxDeep)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .padding(.horizontal, 48)
+                        }
+
+                        HStack {
+                            Spacer()
+                            Button {
+                                PactHaptics.tick()
+                                onDismiss()
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.system(size: 14, weight: .semibold))
+                                    .foregroundStyle(theme == .softGirl ? PactPalette.softRoseDeep : PactPalette.waxDeep)
+                                    .frame(width: 36, height: 36)
+                                    .background(Color.white.opacity(0.65), in: Circle())
+                                    .frame(width: 44, height: 44)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(String(localized: "common.close"))
+                        }
+                    }
+                    .padding(.top, 8)
+                    .opacity(copyVisible ? 1 : 0)
+
+                    Spacer(minLength: 4)
+
+                    // Giant Dropped Wax Seal + Dent Ripple (synced 1:1 to M2Drop.gif & day-seal-drop.ahap: land at 410ms)
+                    ZStack {
+                        if !reduceMotion {
+                            Ellipse()
+                                .fill((theme == .softGirl ? PactPalette.softStrawberry : PactPalette.waxDeep).opacity(dentExpanded ? 0 : (dentVisible ? 0.34 : 0)))
+                                .frame(width: sealSize * 0.85, height: 40)
+                                .scaleEffect(dentExpanded ? 1.6 : 0.62)
+                                .offset(y: sealSize * 0.36)
+                        }
+
+                        ZStack(alignment: .bottomTrailing) {
+                            WaxSealView(
+                                size: sealSize,
+                                color: sealColor,
+                                label: theme == .softGirl ? nil : "\(dayNumber)",
+                                systemImage: theme == .softGirl ? "heart.fill" : nil,
+                                isSoftGirl: theme == .softGirl,
+                                seed: dayNumber
+                            )
+
+                            if theme == .softGirl {
+                                Text("#\(dayNumber)")
+                                    .font(PactFonts.numeralBold(20))
+                                    .foregroundStyle(PactPalette.softRoseText)
+                                    .padding(.horizontal, 12)
+                                    .padding(.vertical, 5)
+                                    .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    .shadow(color: PactPalette.softRoseText.opacity(0.18), radius: 8, x: 0, y: 4)
+                                    .rotationEffect(.degrees(8))
+                                    .offset(x: 8, y: -12)
+                                    .opacity(copyVisible ? 1 : 0)
+                            }
+                        }
+                        .offset(y: sealOffsetY)
+                        .scaleEffect(sealScale)
+                        .rotationEffect(.degrees(sealTilt))
+                        .opacity(sealOpacity)
                     }
 
-                    HStack {
-                        Spacer()
+                    // Editorial / Soft Girl Headline + Copy
+                    VStack(spacing: 8) {
+                        if theme == .softGirl {
+                            (Text(String(format: String(localized: "celebration.dayPrefixSoftGirl"), dayNumber))
+                                .font(PactFonts.frauncesBold(34))
+                                .foregroundStyle(PactPalette.softInkPrimary)
+                             + Text(" ")
+                             + Text(String(localized: "celebration.sealedWord"))
+                                .font(PactFonts.frauncesBoldItalic(34))
+                                .foregroundStyle(PactPalette.softBerry))
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityIdentifier("waxSealCelebrationTitle")
+
+                            Text(String(localized: "celebration.softGirlPraise"))
+                                .font(PactFonts.caveatBold(24))
+                                .foregroundStyle(Color(pactHex: "#6E3A4A"))
+                                .multilineTextAlignment(.center)
+                        } else {
+                            (Text(String(format: String(localized: "celebration.dayPrefixEditorial"), dayNumber))
+                                .font(PactFonts.frauncesBold(34))
+                                .foregroundStyle(PactPalette.inkPrimary)
+                             + Text(" ")
+                             + Text(String(localized: "celebration.sealedWord"))
+                                .font(PactFonts.frauncesItalic(34))
+                                .foregroundStyle(sealColor))
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityIdentifier("waxSealCelebrationTitle")
+
+                            Text(quote)
+                                .font(PactFonts.interRegular(15))
+                                .foregroundStyle(PactPalette.inkSecondary)
+                                .multilineTextAlignment(.center)
+                                .lineSpacing(3)
+                                .frame(maxWidth: 290)
+                        }
+                    }
+                    .opacity(copyVisible ? 1 : 0)
+                    .offset(y: copyVisible ? 0 : (reduceMotion ? 0 : 10))
+
+                    // Streak Pill (Editorial) vs Sticker Unlock Pill (Soft Girl)
+                    Group {
+                        if theme == .softGirl {
+                            HStack(spacing: 8) {
+                                Image(systemName: "sparkles")
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .foregroundStyle(PactPalette.softStrawberry)
+                                Text(String(format: String(localized: "celebration.stickerUnlockedFormat"), unlockedStickerName))
+                                    .font(PactFonts.interMedium(14))
+                                    .foregroundStyle(PactPalette.softInkPrimary)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                            }
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.84), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        } else {
+                            HStack(spacing: 12) {
+                                Text("\(max(streakCount, 1))")
+                                    .font(PactFonts.numeralBold(24))
+                                    .monospacedDigit()
+                                    .foregroundStyle(PactPalette.inkPrimary)
+
+                                Text(String(format: String(localized: "celebration.streakCollectFormat"), remainingDays))
+                                    .font(PactFonts.interRegular(13))
+                                    .foregroundStyle(PactPalette.inkSecondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            .padding(.horizontal, 18)
+                            .padding(.vertical, 12)
+                            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }
+                    }
+                    .opacity(copyVisible ? 1 : 0)
+                    .offset(y: copyVisible ? 0 : (reduceMotion ? 0 : 10))
+
+                    Spacer(minLength: 8)
+
+                    // Bottom Full-Width Primary CTA + See My Seal Wall Link
+                    VStack(spacing: 8) {
+                        Button {
+                            PactHaptics.tap()
+                            onShare()
+                        } label: {
+                            Text(theme == .softGirl
+                                 ? String(format: String(localized: "celebration.shareDaySoftGirlFormat"), dayNumber)
+                                 : String(format: String(localized: "celebration.shareDayFormat"), dayNumber))
+                                .font(theme == .softGirl ? PactFonts.interBold(16) : PactFonts.interSemiBold(16))
+                                .foregroundStyle(.white)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 54)
+                                .background(
+                                    theme == .softGirl ? PactPalette.softBerry : sealColor,
+                                    in: RoundedRectangle(cornerRadius: theme == .softGirl ? 20 : 16, style: .continuous)
+                                )
+                                .shadow(
+                                    color: (theme == .softGirl ? PactPalette.softStrawberry : sealColor).opacity(0.32),
+                                    radius: 14,
+                                    x: 0,
+                                    y: 8
+                                )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("celebrationShareButton")
+
                         Button {
                             PactHaptics.tick()
-                            onDismiss()
+                            onSeeSealWall()
                         } label: {
-                            Image(systemName: "xmark")
-                                .font(.system(size: 14, weight: .semibold))
+                            Text(String(localized: "celebration.seeSealWall"))
+                                .font(PactFonts.interMedium(15))
                                 .foregroundStyle(theme == .softGirl ? PactPalette.softRoseDeep : PactPalette.waxDeep)
-                                .frame(width: 36, height: 36)
-                                .background(Color.white.opacity(0.65), in: Circle())
-                                .frame(width: 44, height: 44)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: 46)
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel(String(localized: "common.close"))
+                        .accessibilityIdentifier("celebrationDismissButton")
                     }
+                    .opacity(copyVisible ? 1 : 0)
                 }
-                .padding(.top, 12)
-                .opacity(copyVisible ? 1 : 0)
-
-                Spacer(minLength: 8)
-
-                // Giant Dropped Wax Seal + Dent Ripple (M2Drop.dc.html)
-                ZStack {
-                    // Dent ripple on paper impact
-                    if !reduceMotion {
-                        Ellipse()
-                            .fill((theme == .softGirl ? PactPalette.softStrawberry : PactPalette.waxDeep).opacity(dentExpanded ? 0 : (sealLanded ? 0.32 : 0)))
-                            .frame(width: 185, height: 42)
-                            .scaleEffect(dentExpanded ? 1.6 : 0.65)
-                            .offset(y: 78)
-                    }
-
-                    ZStack(alignment: .bottomTrailing) {
-                        WaxSealView(
-                            size: theme == .softGirl ? 224 : 216,
-                            color: sealColor,
-                            label: theme == .softGirl ? nil : "\(dayNumber)",
-                            systemImage: theme == .softGirl ? "heart.fill" : nil,
-                            isSoftGirl: theme == .softGirl,
-                            seed: dayNumber
-                        )
-
-                        // Soft Girl tilted `#14` sticker badge
-                        if theme == .softGirl {
-                            Text("#\(dayNumber)")
-                                .font(PactFonts.caveatBold(22))
-                                .foregroundStyle(PactPalette.softRoseText)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 5)
-                                .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .shadow(color: PactPalette.softRoseText.opacity(0.18), radius: 8, x: 0, y: 4)
-                                .rotationEffect(.degrees(8))
-                                .offset(x: 8, y: -14)
-                                .opacity(copyVisible ? 1 : 0)
-                        }
-                    }
-                    .offset(y: sealLanded ? 0 : (reduceMotion ? 0 : -420))
-                    .scaleEffect(sealLanded ? 1.0 : (reduceMotion ? 1.0 : 1.42))
-                    .rotationEffect(.degrees(sealLanded ? 0 : (reduceMotion ? 0 : -18)))
-                    .opacity(sealLanded ? 1.0 : 0)
-                }
-
-                // Editorial / Soft Girl Headline + Copy
-                VStack(spacing: 10) {
-                    if theme == .softGirl {
-                        (Text(String(format: String(localized: "celebration.dayPrefixSoftGirl"), dayNumber))
-                            .font(PactFonts.frauncesBold(38))
-                            .foregroundStyle(PactPalette.softInkPrimary)
-                         + Text(" ")
-                         + Text(String(localized: "celebration.sealedWord"))
-                            .font(PactFonts.frauncesBoldItalic(38))
-                            .foregroundStyle(PactPalette.softBerry))
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("waxSealCelebrationTitle")
-
-                        Text(String(localized: "celebration.softGirlPraise"))
-                            .font(PactFonts.caveatBold(26))
-                            .foregroundStyle(Color(pactHex: "#6E3A4A"))
-                            .multilineTextAlignment(.center)
-                    } else {
-                        (Text(String(format: String(localized: "celebration.dayPrefixEditorial"), dayNumber))
-                            .font(PactFonts.frauncesBold(36))
-                            .foregroundStyle(PactPalette.inkPrimary)
-                         + Text(" ")
-                         + Text(String(localized: "celebration.sealedWord"))
-                            .font(PactFonts.frauncesItalic(36))
-                            .foregroundStyle(sealColor))
-                        .multilineTextAlignment(.center)
-                        .accessibilityIdentifier("waxSealCelebrationTitle")
-
-                        Text(quote)
-                            .font(PactFonts.interRegular(16))
-                            .foregroundStyle(PactPalette.inkSecondary)
-                            .multilineTextAlignment(.center)
-                            .lineSpacing(3)
-                            .frame(maxWidth: 290)
-                    }
-                }
-                .opacity(copyVisible ? 1 : 0)
-                .offset(y: copyVisible ? 0 : (reduceMotion ? 0 : 12))
-
-                // Streak Pill (Editorial) vs Sticker Unlock Pill (Soft Girl)
-                Group {
-                    if theme == .softGirl {
-                        HStack(spacing: 8) {
-                            Image(systemName: "sparkles")
-                                .font(.system(size: 15, weight: .semibold))
-                                .foregroundStyle(PactPalette.softStrawberry)
-                            Text(String(format: String(localized: "celebration.stickerUnlockedFormat"), unlockedStickerName))
-                                .font(PactFonts.interMedium(14))
-                                .foregroundStyle(PactPalette.softInkPrimary)
-                        }
-                        .padding(.horizontal, 16)
-                        .padding(.vertical, 10)
-                        .background(Color.white.opacity(0.84), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    } else {
-                        HStack(spacing: 12) {
-                            Text("\(max(streakCount, 1))")
-                                .font(PactFonts.frauncesBold(24))
-                                .monospacedDigit()
-                                .foregroundStyle(PactPalette.inkPrimary)
-
-                            Text(String(format: String(localized: "celebration.streakCollectFormat"), remainingDays))
-                                .font(PactFonts.interRegular(13))
-                                .foregroundStyle(PactPalette.inkSecondary)
-                                .multilineTextAlignment(.leading)
-                        }
-                        .padding(.horizontal, 18)
-                        .padding(.vertical, 12)
-                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    }
-                }
-                .opacity(copyVisible ? 1 : 0)
-                .offset(y: copyVisible ? 0 : (reduceMotion ? 0 : 10))
-
-                Spacer(minLength: 16)
-
-                // Bottom Full-Width Primary CTA + See My Seal Wall Link
-                VStack(spacing: 10) {
-                    Button {
-                        PactHaptics.tap()
-                        onShare()
-                    } label: {
-                        Text(theme == .softGirl
-                             ? String(format: String(localized: "celebration.shareDaySoftGirlFormat"), dayNumber)
-                             : String(format: String(localized: "celebration.shareDayFormat"), dayNumber))
-                            .font(theme == .softGirl ? PactFonts.interBold(16) : PactFonts.interSemiBold(16))
-                            .foregroundStyle(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 54)
-                            .background(
-                                theme == .softGirl ? PactPalette.softBerry : sealColor,
-                                in: RoundedRectangle(cornerRadius: theme == .softGirl ? 20 : 16, style: .continuous)
-                            )
-                            .shadow(
-                                color: (theme == .softGirl ? PactPalette.softStrawberry : sealColor).opacity(0.32),
-                                radius: 14,
-                                x: 0,
-                                y: 8
-                            )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("celebrationShareButton")
-
-                    Button {
-                        PactHaptics.tick()
-                        onSeeSealWall()
-                    } label: {
-                        Text(String(localized: "celebration.seeSealWall"))
-                            .font(PactFonts.interMedium(15))
-                            .foregroundStyle(theme == .softGirl ? PactPalette.softRoseDeep : PactPalette.waxDeep)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 48)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("celebrationDismissButton")
-                }
-                .opacity(copyVisible ? 1 : 0)
+                .padding(.horizontal, 24)
+                .padding(.bottom, 16)
+                .frame(width: geo.size.width, height: geo.size.height)
             }
-            .padding(.horizontal, 24)
-            .padding(.bottom, 16)
         }
         .accessibilityAddTraits(.isModal)
         .onAppear {
@@ -782,43 +899,66 @@ struct WaxSealCelebrationOverlay: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: item)
     }
 
+    /// Exact M2Drop.gif + day-seal-drop.ahap timeline:
+    /// 0ms bg fade + AHAP start -> 410ms impact & squash (0.90) + dent ripple -> 500ms rebound (1.05, y:-6) -> 600ms settle (1.0).
+    /// Reduce Motion fades gently in 300ms while preserving the full AHAP haptic sequence!
     private func runM2DropSequence() {
-        PactHaptics.prepareForPress()
+        PactHaptics.daySealDrop()
         withAnimation(.easeOut(duration: 0.22)) {
             bgVisible = true
         }
         if reduceMotion {
+            sealOffsetY = 0
+            sealScale = 1.0
+            sealTilt = 0
             withAnimation(.easeOut(duration: 0.30)) {
-                sealLanded = true
+                sealOpacity = 1.0
                 copyVisible = true
             }
-            schedule(0.25) { PactHaptics.successNotification() }
         } else {
-            withAnimation(PactMotion.sealDropSpring) {
-                sealLanded = true
+            // 0..410ms: drop from above & land with 0.90 squash at exact 410ms AHAP rigid impact
+            withAnimation(.easeIn(duration: 0.08)) {
+                sealOpacity = 1.0
             }
+            withAnimation(.timingCurve(0.20, 0.70, 0.30, 1.0, duration: 0.41)) {
+                sealOffsetY = 0
+                sealScale = 0.90
+                sealTilt = -2
+            }
+            // 410ms: dent ripple + small upward bounce to 1.05
             schedule(0.41) {
-                PactHaptics.rigid()
-                withAnimation(.easeOut(duration: 0.45)) {
+                dentVisible = true
+                withAnimation(.easeOut(duration: 0.48)) {
                     dentExpanded = true
                 }
+                withAnimation(.easeOut(duration: 0.09)) {
+                    sealOffsetY = -6
+                    sealScale = 1.05
+                    sealTilt = 1
+                }
             }
+            // 500ms: settle smoothly to 1.0
+            schedule(0.50) {
+                withAnimation(.easeOut(duration: 0.10)) {
+                    sealOffsetY = 0
+                    sealScale = 1.0
+                    sealTilt = 0
+                }
+            }
+            // 520ms: title & streak/sticker pill fade up
             schedule(0.52) {
                 withAnimation(.easeOut(duration: 0.40)) {
                     copyVisible = true
                 }
             }
-            schedule(0.56) {
-                PactHaptics.successNotification()
-            }
         }
     }
 }
 
+/// Public Haptics facade backed by Core Haptics (`PactHapticPlayer` + 10 `.ahap` files from `ux/haptics/`),
+/// with automatic `UIFeedbackGenerator` fallbacks matching `ux/haptics/README.md`.
+@MainActor
 enum PactHaptics {
-    private static var lastHeavyTimestamp: TimeInterval = 0
-    private static let minimumHeavyInterval: TimeInterval = 0.12
-
     private static let selectionGen = UISelectionFeedbackGenerator()
     private static let softGen = UIImpactFeedbackGenerator(style: .soft)
     private static let lightGen = UIImpactFeedbackGenerator(style: .light)
@@ -828,6 +968,7 @@ enum PactHaptics {
     private static let notifGen = UINotificationFeedbackGenerator()
 
     static func prepareForPress() {
+        PactHapticPlayer.shared.prepare()
         softGen.prepare()
         mediumGen.prepare()
         rigidGen.prepare()
@@ -835,18 +976,24 @@ enum PactHaptics {
         notifGen.prepare()
     }
 
+    /// `select-card.ahap` -> fallback `UISelectionFeedbackGenerator`
     static func selection() {
-        selectionGen.prepare()
-        selectionGen.selectionChanged()
+        PactHapticPlayer.shared.play(.selectCard) {
+            selectionGen.prepare()
+            selectionGen.selectionChanged()
+        }
     }
 
     static func softTick() {
         softGen.impactOccurred()
     }
 
+    /// `task-tick.ahap` -> fallback `.light`
     static func tick() {
-        lightGen.prepare()
-        lightGen.impactOccurred()
+        PactHapticPlayer.shared.play(.taskTick) {
+            lightGen.prepare()
+            lightGen.impactOccurred()
+        }
     }
 
     static func tap() {
@@ -864,21 +1011,84 @@ enum PactHaptics {
         notifGen.notificationOccurred(.success)
     }
 
-    static func waxSealStamp() {
-        let now = Date().timeIntervalSinceReferenceDate
-        guard now - lastHeavyTimestamp >= minimumHeavyInterval else { return }
-        lastHeavyTimestamp = now
-        heavyGen.impactOccurred()
-        notifGen.notificationOccurred(.success)
+    /// `hold-to-seal.ahap` via `makeAdvancedPlayer` (interruptible!). Returns true if Core Haptics drives the ramp.
+    @discardableResult
+    static func startHoldToSeal() -> Bool {
+        PactHapticPlayer.shared.startHoldToSeal()
     }
 
-    static func envelopeSeal() {
-        let now = Date().timeIntervalSinceReferenceDate
-        guard now - lastHeavyTimestamp >= minimumHeavyInterval else { return }
-        lastHeavyTimestamp = now
-        rigidGen.impactOccurred()
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+    /// Immediately stops an in-progress `hold-to-seal.ahap` without firing a cancel cue (used on view disappear).
+    static func stopHoldToSeal() {
+        PactHapticPlayer.shared.stopHoldPlayer()
+    }
+
+    /// Stops `hold-to-seal.ahap` immediately and plays `hold-cancel.ahap` -> fallback `.light`.
+    static func cancelHoldToSeal() {
+        PactHapticPlayer.shared.stopHoldPlayer()
+        PactHapticPlayer.shared.play(.holdCancel) {
+            lightGen.prepare()
+            lightGen.impactOccurred()
+        }
+    }
+
+    /// `pact-sealed.ahap` -> fallback `.heavy` + `.success`
+    static func waxSealStamp() {
+        PactHapticPlayer.shared.stopHoldPlayer()
+        PactHapticPlayer.shared.play(.pactSealed) {
+            heavyGen.impactOccurred()
             notifGen.notificationOccurred(.success)
+        }
+    }
+
+    /// `day-seal-drop.ahap` (0ms tick -> 410ms rigid land -> 560ms success)
+    static func daySealDrop() {
+        PactHapticPlayer.shared.play(.daySealDrop) {
+            lightGen.impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.41) {
+                rigidGen.impactOccurred()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.56) {
+                notifGen.notificationOccurred(.success)
+            }
+        }
+    }
+
+    /// `wall-new-seal.ahap` -> fallback `.light`
+    static func wallNewSeal() {
+        PactHapticPlayer.shared.play(.wallNewSeal) {
+            lightGen.prepare()
+            lightGen.impactOccurred()
+        }
+    }
+
+    /// `pause-shield.ahap` -> fallback `.medium`
+    static func pauseShield() {
+        PactHapticPlayer.shared.play(.pauseShield) {
+            mediumGen.prepare()
+            mediumGen.impactOccurred()
+        }
+    }
+
+    /// `letter-seal.ahap` -> fallback `.rigid` -> `.success`
+    static func envelopeSeal() {
+        PactHapticPlayer.shared.play(.letterSeal) {
+            rigidGen.impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+                notifGen.notificationOccurred(.success)
+            }
+        }
+    }
+
+    /// `letter-open.ahap` -> fallback `.medium` x2 -> `.success`
+    static func letterOpen() {
+        PactHapticPlayer.shared.play(.letterOpen) {
+            mediumGen.impactOccurred()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                mediumGen.impactOccurred()
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.38) {
+                notifGen.notificationOccurred(.success)
+            }
         }
     }
 }

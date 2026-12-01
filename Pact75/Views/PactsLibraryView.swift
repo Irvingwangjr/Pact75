@@ -20,6 +20,7 @@ struct PactsLibraryView: View {
     @AppStorage("dailyReminderMinute") private var reminderMinute: Int = 30
     @State private var showDeveloperSection: Bool = false
     @State private var showingAmendSheet: Bool = false
+    @State private var showingLetterSheet: Bool = false
     @State private var cachedCSVURL: URL? = nil
 
     private var activePact: Pact? {
@@ -66,12 +67,17 @@ struct PactsLibraryView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
-                .padding(.bottom, 120)
+                .padding(.bottom, 148)
             }
         }
         .sheet(isPresented: $showingAmendSheet) {
             if let pact = activePact {
                 AmendPactSheetView(pact: pact, theme: theme)
+            }
+        }
+        .sheet(isPresented: $showingLetterSheet) {
+            if let pact = activePact {
+                openedLetterSheet(pact)
             }
         }
         .task(id: "\(activePact?.id.uuidString ?? "")-\(activePact?.dayLogs.count ?? 0)") {
@@ -88,8 +94,10 @@ struct PactsLibraryView: View {
     private var headerBar: some View {
         HStack(alignment: .center) {
             Text(theme == .softGirl ? String(localized: "tab.me") : String(localized: "pacts.yourPactsHeading"))
-                .font(PactFonts.frauncesBold(32))
+                .font(PactFonts.frauncesBold(30))
                 .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             Spacer()
 
@@ -321,37 +329,104 @@ struct PactsLibraryView: View {
     // MARK: - Sealed Letter to Day 75 Card
 
     private func sealedLetterCard(_ pact: Pact) -> some View {
+        let todayKey = PactCalendarEngine.dateKey(from: Date())
+        let isUnlocked = !pact.letterOpenDateKey.isEmpty && todayKey >= pact.letterOpenDateKey
         let openDateLabel = pact.letterOpenDateKey.isEmpty
-            ? "Day \(pact.targetDays)"
+            ? String(format: String(localized: "today.dayNumberOnlyFormat"), pact.targetDays)
             : PactCalendarEngine.shortLabel(for: pact.letterOpenDateKey)
-        return HStack(spacing: 14) {
-            WaxSealView(
-                size: 46,
-                color: PactPalette.color(forHex: pact.sealColorHex),
-                label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
-                italicLabel: true,
-                systemImage: pact.resolvedEmblem.systemImage,
-                isSoftGirl: theme == .softGirl,
-                seed: 75
-            )
-            VStack(alignment: .leading, spacing: 3) {
-                Text(String(localized: "pacts.sealedLetterTitle"))
-                    .font(PactFonts.interSemiBold(14))
-                    .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(format: String(localized: "pacts.sealedLetterOpensFormat"), openDateLabel))
-                    .font(PactFonts.interRegular(12))
-                    .foregroundStyle(PactPalette.inkSecondary)
+
+        return Button {
+            if isUnlocked {
+                PactHaptics.letterOpen()
+                showingLetterSheet = true
+            } else {
+                PactHaptics.tick()
             }
-            Spacer()
-            Image(systemName: "envelope.fill")
-                .foregroundStyle(PactPalette.inkMuted)
+        } label: {
+            HStack(spacing: 14) {
+                WaxSealView(
+                    size: 46,
+                    color: PactPalette.color(forHex: pact.sealColorHex),
+                    label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
+                    italicLabel: true,
+                    systemImage: pact.resolvedEmblem.systemImage,
+                    isSoftGirl: theme == .softGirl,
+                    seed: 75
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(String(localized: "pacts.sealedLetterTitle"))
+                        .font(PactFonts.interSemiBold(14))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                    Text(isUnlocked
+                         ? String(localized: "pacts.sealedLetterUnlocked")
+                         : String(format: String(localized: "pacts.sealedLetterOpensFormat"), openDateLabel))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(isUnlocked ? sealColor : PactPalette.inkSecondary)
+                }
+                Spacer()
+                Image(systemName: isUnlocked ? "envelope.open.fill" : "envelope.fill")
+                    .foregroundStyle(isUnlocked ? sealColor : PactPalette.inkMuted)
+            }
+            .paperSheet(
+                fill: theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard,
+                border: isUnlocked ? sealColor.opacity(0.45) : PactPalette.paperRule,
+                cornerRadius: 18,
+                padding: 14
+            )
         }
-        .paperSheet(
-            fill: theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard,
-            border: PactPalette.paperRule,
-            cornerRadius: 18,
-            padding: 14
-        )
+        .buttonStyle(.plain)
+        .accessibilityHint(isUnlocked ? Text(String(localized: "pacts.sealedLetterTapToOpen")) : Text(""))
+        .accessibilityIdentifier("sealedLetterCardButton")
+    }
+
+    private func openedLetterSheet(_ pact: Pact) -> some View {
+        NavigationStack {
+            ZStack {
+                PactCanvasBackground(theme: theme)
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack {
+                            WaxSealView(
+                                size: 54,
+                                color: PactPalette.color(forHex: pact.sealColorHex),
+                                label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
+                                italicLabel: true,
+                                systemImage: pact.resolvedEmblem.systemImage,
+                                isSoftGirl: theme == .softGirl,
+                                seed: 75
+                            )
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(String(format: String(localized: "pacts.sealedLetterSheetTitle"), pact.targetDays))
+                                    .font(PactFonts.frauncesBold(22))
+                                    .foregroundStyle(PactPalette.inkPrimary)
+                                Text(PactCalendarEngine.shortLabel(for: pact.startDateKey))
+                                    .font(PactFonts.interRegular(13))
+                                    .foregroundStyle(PactPalette.inkSecondary)
+                            }
+                            Spacer()
+                        }
+
+                        Text(pact.letterToDay75)
+                            .font(PactFonts.frauncesItalic(18))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .lineSpacing(6)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 18)
+                    }
+                    .padding(20)
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "common.done")) {
+                        showingLetterSheet = false
+                    }
+                    .foregroundStyle(sealColor)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     // MARK: - Preferences (Hydration Unit + Daily Reminder)

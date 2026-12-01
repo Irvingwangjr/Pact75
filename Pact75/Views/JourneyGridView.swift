@@ -37,7 +37,7 @@ struct JourneyGridView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 16)
-                .padding(.bottom, 120)
+                .padding(.bottom, 140)
             }
         }
         .sheet(item: $inspectedCell) { cell in
@@ -73,13 +73,15 @@ struct JourneyGridView: View {
                 let countPart = String(format: String(localized: "journey.sealsCountPartFormat"), snapshot.completedDaysCount)
                 let collectedWord = String(localized: "journey.collectedWord")
                 (Text(countPart)
-                    .font(PactFonts.frauncesBold(32))
+                    .font(PactFonts.frauncesBold(30))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
                  + Text(" ")
                  + Text(collectedWord)
-                    .font(PactFonts.frauncesItalic(32))
+                    .font(PactFonts.frauncesItalic(30))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkMuted : PactPalette.inkSecondary))
                 .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
             }
 
             Spacer(minLength: 8)

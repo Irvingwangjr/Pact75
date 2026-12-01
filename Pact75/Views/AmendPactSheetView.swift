@@ -125,10 +125,14 @@ struct AmendPactSheetView: View {
                             Text("+ \(draft.title)")
                                 .font(PactFonts.interSemiBold(15))
                                 .foregroundStyle(PactPalette.sageInk)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         } else {
                             Text(draft.title)
                                 .font(PactFonts.interMedium(15))
                                 .foregroundStyle(PactPalette.inkPrimary)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
 
                         if isModified, let orig {

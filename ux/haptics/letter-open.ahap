@@ -62,11 +62,15 @@
         "ParameterCurveControlPoints": [
           {
             "Time": 0,
-            "ParameterValue": 0.2
+            "ParameterValue": 1.0
           },
           {
             "Time": 0.45,
             "ParameterValue": 0.0
+          },
+          {
+            "Time": 0.46,
+            "ParameterValue": 1.0
           }
         ]
       }

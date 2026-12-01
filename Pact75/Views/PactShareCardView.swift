@@ -75,9 +75,10 @@ struct PactShareCardSheet: View {
         VStack(spacing: 16) {
             HStack {
                 Text(pact.title)
-                    .font(.system(.subheadline, design: .serif, weight: .semibold))
+                    .font(PactFonts.frauncesMedium(15))
                     .foregroundStyle(PactPalette.inkSecondary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 Spacer()
                 Text(PactCalendarEngine.shortLabel(for: snapshot.todayDateKey))
                     .font(.caption.weight(.medium))
@@ -96,8 +97,10 @@ struct PactShareCardSheet: View {
                 )
 
                 Text(String(format: String(localized: "today.dayOfFormat"), snapshot.currentDayNumber, snapshot.targetDays))
-                    .font(.system(size: 36, weight: .bold, design: .serif))
+                    .font(PactFonts.frauncesBold(34))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.72)
                     .foregroundStyle(PactPalette.inkPrimary)
 
                 let pct = Int((snapshot.progressFraction * 100).rounded())
@@ -138,7 +141,7 @@ struct PactShareCardSheet: View {
                 Spacer()
 
                 Text("Pact75")
-                    .font(.system(.footnote, design: .serif, weight: .bold))
+                    .font(PactFonts.numeralBold(14))
                     .foregroundStyle(PactPalette.inkSecondary)
             }
         }
