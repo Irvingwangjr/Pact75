@@ -397,7 +397,9 @@ final class Pact {
     }
 
     func dayLog(for dateKey: String) -> PactDayLog? {
-        dayLogs.first { $0.dateKey == dateKey }
+        dayLogs
+            .filter { $0.dateKey == dateKey }
+            .max { $0.updatedAt < $1.updatedAt }
     }
 }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Root 3-Tab Soft Journal Shell (`Today` · `Journey` · `Pacts`) + 15-Screen Onboarding Gate + QA Routing.
+/// Root 3-Tab Soft Journal Shell (`Today` · `Journey` · `Pacts`) + 16-Screen Onboarding Gate + QA Routing.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store

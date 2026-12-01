@@ -36,14 +36,17 @@ struct PactOnboardingView: View {
 
     // Seal Customization (P1)
     @State private var selectedSealColor: PactSealColor = .rose
+    @State private var hasCustomizedSealColor: Bool = false
+    @State private var hasCustomizedDrafts: Bool = false
     @State private var selectedEmblem: PactSealEmblem = .initial
     @State private var sealPreviewScale: CGFloat = 1.0
     @State private var sealPreviewTwist: Double = 0
     @State private var showingProEmblemNote: Bool = false
 
-    // Binary Card Fly-Out Motion ⭐
+    // Binary Card Fly-Out Motion ⭐ & Cancellable Transitions
     @State private var flyingSide: String? = nil // "left" or "right"
     @State private var quizCardRiseOffset: CGFloat = 0
+    @State private var pendingTransitionWorkItem: DispatchWorkItem? = nil
 
     // Persona Share Render
     @State private var renderedPersonaImage: UIImage?
@@ -129,12 +132,18 @@ struct PactOnboardingView: View {
                 step = max(0, min(totalSteps - 1, newOverride))
             }
         }
-        .onChange(of: step) { _, newStep in
+        .onDisappear {
+            pendingTransitionWorkItem?.cancel()
+            pendingTransitionWorkItem = nil
+        }
+        .onChange(of: step) { oldStep, newStep in
             PactTelemetry.track("onboarding_step_viewed", properties: ["step": newStep])
             if newStep == 9 {
-                selectedSealColor = resolvedPersona.defaultSealColor
+                if oldStep < newStep && !hasCustomizedSealColor {
+                    selectedSealColor = resolvedPersona.defaultSealColor
+                }
                 renderPersonaShareCard()
-            } else if newStep == 10 {
+            } else if newStep == 10 && oldStep < newStep && !hasCustomizedDrafts {
                 let rec = PactTaskLibrary.recommendedTemplate(intensity: intensity, persona: resolvedPersona, quitReason: quitReason)
                 selectedTemplate = rec
                 drafts = PactTaskLibrary.buildCommitments(template: rec, answers: answers)
@@ -404,15 +413,20 @@ struct PactOnboardingView: View {
             flyingSide = side
         }
 
+        let expectedStep = step
         let delay = reduceMotion ? 0.18 : PactMotion.binaryFlyOutDuration
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+        pendingTransitionWorkItem?.cancel()
+        let work = DispatchWorkItem {
             flyingSide = nil
+            guard step == expectedStep else { return }
             quizCardRiseOffset = reduceMotion ? 0 : PactMotion.binaryRiseInOffset
-            step += 1
+            step = expectedStep + 1
             withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .easeOut(duration: PactMotion.binaryRiseInDuration))) {
                 quizCardRiseOffset = 0
             }
         }
+        pendingTransitionWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
     }
 
     // MARK: - Screen 8 (step 7): Why Past Attempts Faded + Matched Feature Card
@@ -650,6 +664,7 @@ struct PactOnboardingView: View {
                         Button {
                             PactHaptics.selection()
                             selectedTemplate = tpl
+                            hasCustomizedDrafts = true
                             drafts = PactTaskLibrary.buildCommitments(template: tpl, answers: answers)
                         } label: {
                             Text(tpl.title)
@@ -726,6 +741,7 @@ struct PactOnboardingView: View {
                         if drafts.count > 1 {
                             Button {
                                 PactHaptics.tick()
+                                hasCustomizedDrafts = true
                                 drafts.remove(at: idx)
                             } label: {
                                 Image(systemName: "xmark.circle.fill")
@@ -751,6 +767,7 @@ struct PactOnboardingView: View {
 
             Button {
                 PactHaptics.tick()
+                hasCustomizedDrafts = true
                 showingTaskLibrary = true
             } label: {
                 Label(String(localized: "onboarding.editor.openLibrary"), systemImage: "plus.circle.fill")
@@ -812,6 +829,7 @@ struct PactOnboardingView: View {
                         let selected = selectedSealColor == col
                         Button {
                             selectedSealColor = col
+                            hasCustomizedSealColor = true
                             animateSealPreview()
                         } label: {
                             VStack(spacing: 6) {
@@ -997,6 +1015,7 @@ struct PactOnboardingView: View {
                 label: selectedEmblem == .initial ? initialLetter : nil,
                 systemImage: selectedEmblem.systemImage
             ) {
+                guard step == 12 else { return }
                 pactAlreadySealed = true
                 goToStep(13)
             }
@@ -1119,6 +1138,35 @@ struct PactOnboardingView: View {
                     isSealed: true
                 )
                 .padding(.vertical, 12)
+
+                VStack(spacing: 10) {
+                    Button {
+                        PactHaptics.tap()
+                        goToStep(15)
+                    } label: {
+                        Text(String(localized: "common.continue"))
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 52)
+                            .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .accessibilityIdentifier("onboardingLetterContinueButton")
+
+                    Button {
+                        PactHaptics.tick()
+                        pendingTransitionWorkItem?.cancel()
+                        pendingTransitionWorkItem = nil
+                        isLetterSealed = false
+                    } label: {
+                        Text(String(localized: "onboarding.letter.editCTA"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(PactPalette.inkSecondary)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 44)
+                    }
+                    .accessibilityIdentifier("onboardingLetterEditButton")
+                }
             } else {
                 TextField(String(localized: "onboarding.letter.placeholder"), text: $letterText, axis: .vertical)
                     .lineLimit(5...9)
@@ -1234,6 +1282,9 @@ struct PactOnboardingView: View {
     // MARK: - Actions & Helpers
 
     private func goToStep(_ next: Int) {
+        pendingTransitionWorkItem?.cancel()
+        pendingTransitionWorkItem = nil
+        flyingSide = nil
         withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .snappy(duration: 0.24))) {
             step = max(0, min(totalSteps - 1, next))
         }
@@ -1293,14 +1344,20 @@ struct PactOnboardingView: View {
         withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .easeInOut(duration: PactMotion.envelopeSealDuration))) {
             isLetterSealed = true
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : PactMotion.envelopeSealDuration + 0.15)) {
+        let expectedStep = step
+        pendingTransitionWorkItem?.cancel()
+        let work = DispatchWorkItem {
+            guard step == expectedStep else { return }
             goToStep(15)
         }
+        pendingTransitionWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : PactMotion.envelopeSealDuration + 0.15), execute: work)
     }
 
     private func adjustTarget(at index: Int, delta: Double) {
         guard drafts.indices.contains(index) else { return }
         PactHaptics.tick()
+        hasCustomizedDrafts = true
         let next = max(drafts[index].stepValue, drafts[index].targetValue + delta)
         drafts[index].targetValue = next
     }

@@ -71,18 +71,22 @@ struct TodayPactView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         heroHeader
-                        dateSwitcher
-                        if isLockedByFreeDayCap {
-                            dayEightUpgradeCard
+                        if snapshot.isBeforeStartDate {
+                            preStartCard
                         } else {
-                            if isStampedComplete {
-                                waxSealBanner
-                            } else if isPausedDay {
-                                pauseShieldBanner
+                            dateSwitcher
+                            if isLockedByFreeDayCap {
+                                dayEightUpgradeCard
+                            } else {
+                                if isStampedComplete {
+                                    waxSealBanner
+                                } else if isPausedDay {
+                                    pauseShieldBanner
+                                }
+                                commitmentsList
+                                pauseDayControl
+                                journalReflectionSection
                             }
-                            commitmentsList
-                            pauseDayControl
-                            journalReflectionSection
                         }
                     }
                     .padding(.horizontal, 20)
@@ -332,6 +336,52 @@ struct TodayPactView: View {
             Spacer()
         }
         .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.4), cornerRadius: 14, padding: 14)
+    }
+
+    private var preStartCard: some View {
+        let startLabel = PactCalendarEngine.shortLabel(for: pact.startDateKey)
+        let daysUntil = max(1, PactCalendarEngine.calendarDaysBetween(snapshot.todayDateKey, pact.startDateKey))
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack(spacing: 12) {
+                WaxSealView(
+                    size: 52,
+                    color: sealColor,
+                    label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
+                    systemImage: pact.resolvedEmblem.systemImage,
+                    seed: 1
+                )
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(String(format: String(localized: "today.preStartTitleFormat"), startLabel))
+                        .font(PactTypography.sectionHeading)
+                        .foregroundStyle(PactPalette.inkPrimary)
+                    Text(String(format: String(localized: "today.preStartSubtitleFormat"), daysUntil))
+                        .font(.subheadline)
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
+            }
+
+            Text(String(localized: "today.preStartBody"))
+                .font(.footnote)
+                .foregroundStyle(PactPalette.inkSecondary)
+
+            Button {
+                PactHaptics.tap()
+                pact.startDateKey = snapshot.todayDateKey
+                if !pact.letterToDay75.isEmpty {
+                    pact.letterOpenDateKey = PactCalendarEngine.addingDays(pact.targetDays - 1, to: snapshot.todayDateKey)
+                }
+                try? modelContext.save()
+            } label: {
+                Text(String(localized: "today.preStartBeginTodayCTA"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 48)
+                    .background(sealColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .accessibilityIdentifier("startPactTodayButton")
+        }
+        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 18)
     }
 
     private var dayEightUpgradeCard: some View {
@@ -673,8 +723,9 @@ struct TodayPactView: View {
         if let existing = pact.dayLog(for: dateKey) {
             return existing
         }
-        let log = PactDayLog(dateKey: dateKey, status: .open, pact: pact)
+        let log = PactDayLog(dateKey: dateKey, status: .open)
         modelContext.insert(log)
+        log.pact = pact
         return log
     }
 

@@ -15,6 +15,7 @@ struct SignatureCanvasView: UIViewRepresentable {
     func makeUIView(context: Context) -> PKCanvasView {
         let canvas = PKCanvasView()
         canvas.drawingPolicy = .anyInput
+        canvas.isScrollEnabled = false
         canvas.backgroundColor = .clear
         canvas.isOpaque = false
         canvas.tool = PKInkingTool(.pen, color: UIColor(PactPalette.inkPrimary), width: 3.2)
@@ -43,13 +44,17 @@ struct SignatureCanvasView: UIViewRepresentable {
 
         func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
             let strokes = !canvasView.drawing.strokes.isEmpty
-            parent.hasDrawing = strokes
+            let data: Data?
             if strokes {
                 let bounds = canvasView.bounds.isEmpty ? CGRect(x: 0, y: 0, width: 300, height: 110) : canvasView.bounds
                 let img = canvasView.drawing.image(from: bounds, scale: 2.0)
-                parent.drawingData = img.pngData()
+                data = img.pngData()
             } else {
-                parent.drawingData = nil
+                data = nil
+            }
+            DispatchQueue.main.async {
+                self.parent.hasDrawing = strokes
+                self.parent.drawingData = data
             }
         }
     }
@@ -70,6 +75,7 @@ struct LongPressWaxSealButton: View {
     @State private var isSealed = false
     @State private var bounceScale: CGFloat = 1.0
     @State private var pressTimer: Timer?
+    @State private var completionWorkItem: DispatchWorkItem?
     @State private var firedMilestones: Set<Int> = []
 
     private let ringSize: CGFloat = 148
@@ -134,6 +140,8 @@ struct LongPressWaxSealButton: View {
         .onDisappear {
             pressTimer?.invalidate()
             pressTimer = nil
+            completionWorkItem?.cancel()
+            completionWorkItem = nil
         }
     }
 
@@ -206,9 +214,10 @@ struct LongPressWaxSealButton: View {
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.48) {
-            onSealed()
-        }
+        completionWorkItem?.cancel()
+        let work = DispatchWorkItem { onSealed() }
+        completionWorkItem = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.48, execute: work)
     }
 }
 

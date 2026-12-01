@@ -24,6 +24,7 @@ struct PactDayCell: Identifiable, Equatable {
 struct PactSnapshot: Equatable {
     let pactTitle: String
     let targetDays: Int
+    let startDateKey: String
     let currentDayNumber: Int
     let completedDaysCount: Int
     let pausedDaysCount: Int
@@ -34,6 +35,10 @@ struct PactSnapshot: Equatable {
     let todayDateKey: String
     let yesterdayDateKey: String
     let cells: [PactDayCell]
+
+    var isBeforeStartDate: Bool {
+        todayDateKey < startDateKey
+    }
 
     var progressFraction: Double {
         guard targetDays > 0 else { return 0 }
@@ -49,12 +54,13 @@ struct PactSnapshot: Equatable {
         return currentDayNumber > AppConfig.freeItemLimit
     }
 
-    /// Only today and yesterday may be edited (earlier dates are read-only history; future dates are upcoming).
+    /// Only today and yesterday on or after startDateKey may be edited (earlier dates are read-only history; future dates are upcoming).
     func isWithinEditableWindow(dateKey: String) -> Bool {
-        dateKey == todayDateKey || dateKey == yesterdayDateKey
+        guard dateKey >= startDateKey else { return false }
+        return dateKey == todayDateKey || dateKey == yesterdayDateKey
     }
 
-    /// Unified editability gate shared by Today & Journey Detail Sheet (prevents Day 8+ paywall bypass).
+    /// Unified editability gate shared by Today & Journey Detail Sheet (prevents Day 8+ paywall bypass and pre-start phantom logs).
     func canEditDate(dateKey: String, isPro: Bool, isSample: Bool) -> Bool {
         guard isWithinEditableWindow(dateKey: dateKey) else { return false }
         if !isSample && requiresProToLog(dateKey: dateKey, isPro: isPro) {
@@ -169,10 +175,10 @@ enum PactCalendarEngine {
             uniquingKeysWith: { a, b in b.updatedAt >= a.updatedAt ? b : a }
         )
 
-        let pausedBeforeToday = pact.dayLogs.filter {
+        let pausedBeforeToday = logByDate.values.filter {
             $0.status == .paused && $0.dateKey >= pact.startDateKey && $0.dateKey < todayKey
         }.count
-        let pausedTotal = pact.dayLogs.filter {
+        let pausedTotal = logByDate.values.filter {
             $0.status == .paused && $0.dateKey >= pact.startDateKey
         }.count
 
@@ -260,6 +266,7 @@ enum PactCalendarEngine {
         return PactSnapshot(
             pactTitle: pact.title,
             targetDays: pact.targetDays,
+            startDateKey: pact.startDateKey,
             currentDayNumber: currentDayNum,
             completedDaysCount: completedDaysCount,
             pausedDaysCount: pausedTotal,

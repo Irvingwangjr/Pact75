@@ -48,6 +48,6 @@ locales:
 review:
   demo_notes: |
     1. Core functionality works 100% offline with zero sign-in and zero HealthKit permissions required in v1.0.
-    2. Built-in "Load Sample Day 14 Pact" toggle in the Pacts tab lets reviewers inspect a realistic 14-day stamped journal, yesterday backfill, pause shield, 4:5 milestone card, and CSV export immediately.
+    2. In the Pacts tab, expand the "Developer / App Review" section at the bottom and toggle "Load Sample Day 14 Pact" to inspect a realistic 14-day sealed journal, yesterday backfill, pause shield, 4:5 milestone card, and CSV export immediately.
     3. Free tier allows creating and completing Days 1–7 of a custom pact with all commitment types (check-offs, oz/mL water counter, reading pages, notes). Day 1–7 history remains readable permanently.
     4. Pact75 Pro (Monthly $2.99, Yearly $19.99 with 7-day free trial, Lifetime $29.99 one-time unlock) uses native StoreKit 2.

@@ -287,7 +287,18 @@ private struct DayDetailSheetView: View {
     }
 
     private var isPaywallLocked: Bool {
-        !pact.isSample && snapshot.requiresProToLog(dateKey: cell.dateKey, isPro: store.isPro)
+        guard cell.state != .upcoming else { return false }
+        return !pact.isSample && snapshot.requiresProToLog(dateKey: cell.dateKey, isPro: store.isPro)
+    }
+
+    private var liveCellState: PactDayCellState {
+        if cell.state == .upcoming { return .upcoming }
+        if log?.status == .paused { return .paused }
+        let items = pact.sortedCommitments
+        let done = PactCalendarEngine.completedCount(for: items, log: log)
+        if !items.isEmpty && done >= items.count { return .completed }
+        if cell.dateKey == snapshot.todayDateKey { return .todayOpen }
+        return .missed
     }
 
     private var canEditDate: Bool {
@@ -423,7 +434,7 @@ private struct DayDetailSheetView: View {
         let text: String
         let bg: Color
         let fg: Color
-        switch cell.state {
+        switch liveCellState {
         case .completed:
             text = String(localized: "journey.legend.stamped")
             bg = PactPalette.sageSoft
@@ -460,8 +471,9 @@ private struct DayDetailSheetView: View {
         if let existing = pact.dayLog(for: cell.dateKey) {
             dayLog = existing
         } else {
-            let created = PactDayLog(dateKey: cell.dateKey, status: .open, pact: pact)
+            let created = PactDayLog(dateKey: cell.dateKey, status: .open)
             modelContext.insert(created)
+            created.pact = pact
             dayLog = created
         }
         dayLog.status = .open

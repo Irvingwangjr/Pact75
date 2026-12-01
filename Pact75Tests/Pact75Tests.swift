@@ -217,17 +217,33 @@ final class Pact75EngineTests: XCTestCase {
         let c1 = PactCommitment(title: "Walk", kind: .check, pact: pact)
         pact.commitments = [c1]
 
-        let older = PactDayLog(dateKey: "2026-01-01", status: .open, progressByCommitmentID: [:], updatedAt: Date(timeIntervalSince1970: 100), pact: pact)
-        let newer = PactDayLog(dateKey: "2026-01-01", status: .completed, progressByCommitmentID: [c1.id.uuidString: 1], updatedAt: Date(timeIntervalSince1970: 200), pact: pact)
-        pact.dayLogs = [older, newer]
+        // Older .paused log superseded by newer .completed log on the exact same dateKey
+        let olderPaused = PactDayLog(dateKey: "2026-01-01", status: .paused, progressByCommitmentID: [:], updatedAt: Date(timeIntervalSince1970: 100), pact: pact)
+        let newerCompleted = PactDayLog(dateKey: "2026-01-01", status: .completed, progressByCommitmentID: [c1.id.uuidString: 1], updatedAt: Date(timeIntervalSince1970: 200), pact: pact)
+        pact.dayLogs = [olderPaused, newerCompleted]
 
         let now = PactCalendarEngine.date(from: "2026-01-02", calendar: cal)!
         let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
         XCTAssertEqual(snap.completedDaysCount, 1)
+        XCTAssertEqual(snap.pausedDaysCount, 0)
+        XCTAssertEqual(snap.currentDayNumber, 2)
+        XCTAssertEqual(pact.dayLog(for: "2026-01-01")?.status, .completed)
 
         let csvURL = try XCTUnwrap(PactCSVExporter.exportURL(pact: pact, now: now, calendar: cal))
         let csv = try String(contentsOf: csvURL, encoding: .utf8)
         XCTAssertTrue(csv.contains("\"2026-01-01\""))
+    }
+
+    func testFutureStartDateBlocksPreStartEditing() {
+        let cal = nyCalendar
+        let pact = Pact(title: "Jan 1 Reset", targetDays: 75, startDateKey: "2027-01-01")
+        pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
+
+        let dec20 = PactCalendarEngine.date(from: "2026-12-20", calendar: cal)!
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: dec20, calendar: cal)
+        XCTAssertTrue(snap.isBeforeStartDate)
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-12-20", isPro: true, isSample: false))
+        XCTAssertFalse(snap.canEditDate(dateKey: "2027-01-01", isPro: true, isSample: false))
     }
 
     // MARK: - 3.1 Hydration oz/mL & Reading Stepper Math

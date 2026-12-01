@@ -78,6 +78,7 @@
 "onboarding.letter.subtitle" = "Seal a few honest words in an envelope. It stays locked until your final day.";
 "onboarding.letter.placeholder" = "Dear future me, I started this pact because…";
 "onboarding.letter.sealCTA" = "Seal inside envelope";
+"onboarding.letter.editCTA" = "Edit letter";
 "onboarding.letter.opensFormat" = "Opens %@";
 
 "onboarding.attribution.title" = "How did you hear about Pact75?";
@@ -105,6 +106,10 @@
 "today.dayEightTitle" = "First 7 Days Complete";
 "today.dayEightBody" = "Your Day 1–7 history stays readable forever. Unlock Pact75 Pro to continue logging Day 8 through completion.";
 "today.dayEightCTA" = "Continue Your Pact";
+"today.preStartTitleFormat" = "Your Pact Starts %@";
+"today.preStartSubtitleFormat" = "Begins in %d day(s) — your first wax seal awaits.";
+"today.preStartBody" = "Your daily commitments unlock automatically on your start date so your 75-day streak stays accurate.";
+"today.preStartBeginTodayCTA" = "Start Today Instead";
 
 "celebration.shareCard" = "Share Milestone";
 "celebration.tapToDismiss" = "Tap anywhere to return to your journal";
