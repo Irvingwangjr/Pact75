@@ -272,14 +272,7 @@ struct TodayPactView: View {
 
     private var waxSealBanner: some View {
         HStack(spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(PactPalette.waxTerracotta)
-                    .frame(width: 44, height: 44)
-                Image(systemName: "seal.fill")
-                    .font(.title3)
-                    .foregroundStyle(PactPalette.paperCanvas)
-            }
+            WaxSealView(size: 52, label: "\(displayDayNumber)", seed: displayDayNumber)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(format: String(localized: "today.waxSealTitleFormat"), displayDayNumber))
@@ -404,7 +397,6 @@ struct TodayPactView: View {
                     Text(commitment.title)
                         .font(.body.weight(.medium))
                         .foregroundStyle(isDone ? PactPalette.inkSecondary : PactPalette.inkPrimary)
-                        .strikethrough(isDone, color: PactPalette.inkMuted)
 
                     Spacer()
                 }

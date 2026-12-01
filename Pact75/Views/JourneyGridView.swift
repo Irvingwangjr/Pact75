@@ -103,20 +103,24 @@ struct JourneyGridView: View {
 
     private var legendRow: some View {
         HStack(spacing: 16) {
-            legendItem(color: PactPalette.sageForest, label: String(localized: "journey.legend.stamped"))
-            legendItem(color: PactPalette.waxTerracotta, label: String(localized: "journey.legend.today"))
-            legendItem(color: PactPalette.inkMuted.opacity(0.45), label: String(localized: "journey.legend.missed"))
+            HStack(spacing: 6) {
+                WaxSealView(size: 14)
+                Text(String(localized: "journey.legend.stamped"))
+            }
+            legendItem(color: PactPalette.waxTerracottaSoft, border: PactPalette.waxTerracotta, label: String(localized: "journey.legend.today"))
+            legendItem(color: PactPalette.paperElevated, border: PactPalette.paperRule, label: String(localized: "journey.legend.missed"))
             Spacer()
         }
         .font(.caption)
         .foregroundStyle(PactPalette.inkSecondary)
     }
 
-    private func legendItem(color: Color, label: String) -> some View {
+    private func legendItem(color: Color, border: Color, label: String) -> some View {
         HStack(spacing: 6) {
             Circle()
                 .fill(color)
-                .frame(width: 8, height: 8)
+                .overlay(Circle().strokeBorder(border, lineWidth: 1))
+                .frame(width: 10, height: 10)
             Text(label)
         }
     }
@@ -149,29 +153,31 @@ struct JourneyGridView: View {
                         .strokeBorder(cellBorder(cell.state), lineWidth: cell.state == .todayOpen ? 2 : 1)
                 )
 
-            VStack(spacing: 2) {
-                Text("\(cell.dayNumber)")
-                    .font(PactTypography.sealNumber)
-                    .monospacedDigit()
-                    .foregroundStyle(cellForeground(cell.state))
+            if cell.state == .completed {
+                // Stamped day: a hand-poured rose wax seal carrying the day number.
+                WaxSealView(size: 42, label: "\(cell.dayNumber)", seed: cell.dayNumber)
+            } else {
+                VStack(spacing: 2) {
+                    Text("\(cell.dayNumber)")
+                        .font(PactTypography.sealNumber)
+                        .monospacedDigit()
+                        .foregroundStyle(cellForeground(cell.state))
 
-                if cell.state == .completed {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white.opacity(0.9))
-                } else if cell.hasNote || cell.hasPhoto {
-                    Circle()
-                        .fill(PactPalette.waxTerracotta)
-                        .frame(width: 4, height: 4)
+                    if cell.hasNote || cell.hasPhoto {
+                        Circle()
+                            .fill(PactPalette.waxTerracotta)
+                            .frame(width: 4, height: 4)
+                    }
                 }
             }
         }
-        .frame(height: 48)
+        .frame(height: 54)
+        .accessibilityLabel(Text("\(cell.dayNumber)"))
     }
 
     private func cellBackground(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.sageForest
+        case .completed: return PactPalette.paperCard
         case .paused: return PactPalette.pauseSoft
         case .todayOpen: return PactPalette.waxTerracottaSoft
         case .missed: return PactPalette.paperElevated
@@ -181,7 +187,7 @@ struct JourneyGridView: View {
 
     private func cellBorder(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.sageForest
+        case .completed: return PactPalette.paperRule
         case .paused: return PactPalette.pauseAmber
         case .todayOpen: return PactPalette.waxTerracotta
         case .missed: return PactPalette.paperRule

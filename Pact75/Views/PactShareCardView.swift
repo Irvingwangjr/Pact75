@@ -83,22 +83,11 @@ struct PactShareCardSheet: View {
 
                 Spacer()
 
-                ZStack {
-                    Circle()
-                        .fill(PactPalette.waxTerracotta)
-                        .frame(width: 48, height: 48)
-                    Circle()
-                        .strokeBorder(PactPalette.paperCanvas.opacity(0.45), lineWidth: 1.2)
-                        .frame(width: 38, height: 38)
-                    Text("\(snapshot.completedDaysCount)")
-                        .font(.system(size: 16, weight: .bold, design: .serif))
-                        .monospacedDigit()
-                        .foregroundStyle(PactPalette.paperCanvas)
-                }
+                WaxSealView(size: 72, label: "\(snapshot.completedDaysCount)", seed: snapshot.completedDaysCount)
             }
 
             Text(String(format: String(localized: "today.dayOfFormat"), snapshot.currentDayNumber, snapshot.targetDays))
-                .font(.system(size: 32, weight: .bold, design: .serif))
+                .font(.system(size: 38, weight: .bold, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(PactPalette.inkPrimary)
 
@@ -126,7 +115,7 @@ struct PactShareCardSheet: View {
                     .monospacedDigit()
                     .foregroundStyle(PactPalette.inkSecondary)
 
-                ForEach(Array(pact.sortedCommitments.prefix(5))) { commitment in
+                ForEach(Array(pact.sortedCommitments.prefix(3))) { commitment in
                     HStack(spacing: 8) {
                         Image(systemName: commitment.symbolName)
                             .font(.caption2.weight(.semibold))
@@ -169,8 +158,8 @@ struct PactShareCardSheet: View {
 
     private func miniDotColor(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.sageForest
-        case .todayOpen: return PactPalette.waxTerracotta
+        case .completed: return PactPalette.waxTerracotta
+        case .todayOpen: return PactPalette.waxTerracotta.opacity(0.4)
         case .paused: return PactPalette.pauseAmber
         case .missed: return PactPalette.paperRule
         case .upcoming: return PactPalette.paperElevated
