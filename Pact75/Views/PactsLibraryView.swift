@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 3 — Active & Archived Pacts Switcher, Multi-Pact Gate, Sample Day-14 Toggle, Units, Reminders & CSV Export.
+/// Tab 3 — Active & Archived Pacts Switcher, Sealed Letter Preview, Preferences, Export & Collapsible Developer / App Review Tools.
 struct PactsLibraryView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
@@ -13,8 +13,9 @@ struct PactsLibraryView: View {
 
     @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
     @AppStorage("dailyReminderEnabled") private var reminderEnabled: Bool = false
-    @AppStorage("dailyReminderHour") private var reminderHour: Int = 20
+    @AppStorage("dailyReminderHour") private var reminderHour: Int = 21
     @AppStorage("dailyReminderMinute") private var reminderMinute: Int = 30
+    @State private var showDeveloperSection: Bool = false
 
     private var activePact: Pact? {
         pacts.first { $0.id == selectedPactID } ?? pacts.first
@@ -39,9 +40,12 @@ struct PactsLibraryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     pactsSection
-                    sampleDataSection
+                    if let pact = activePact, !pact.letterToDay75.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        sealedLetterCard(pact)
+                    }
                     preferencesSection
                     exportAndMembershipSection
+                    developerToolsSection
                     legalFooterSection
                 }
                 .padding(.horizontal, 20)
@@ -91,20 +95,25 @@ struct PactsLibraryView: View {
                 ForEach(Array(pacts.enumerated()), id: \.element.id) { idx, pact in
                     let snap = PactCalendarEngine.buildSnapshot(pact: pact)
                     let isSelected = (pact.id == activePact?.id)
+                    let color = PactPalette.color(forHex: pact.sealColorHex)
 
                     Button {
                         PactHaptics.tick()
                         selectedPactID = pact.id
                     } label: {
                         HStack(spacing: 12) {
-                            ZStack {
-                                Circle()
-                                    .fill(isSelected ? PactPalette.waxTerracotta : PactPalette.paperElevated)
-                                    .frame(width: 40, height: 40)
-                                Text("\(snap.currentDayNumber)")
-                                    .font(PactTypography.sealNumber)
-                                    .monospacedDigit()
-                                    .foregroundStyle(isSelected ? .white : PactPalette.inkPrimary)
+                            if isSelected {
+                                WaxSealView(size: 42, color: color, label: "\(snap.currentDayNumber)", seed: snap.currentDayNumber)
+                            } else {
+                                ZStack {
+                                    Circle()
+                                        .fill(PactPalette.paperElevated)
+                                        .frame(width: 40, height: 40)
+                                    Text("\(snap.currentDayNumber)")
+                                        .font(PactTypography.sealNumber)
+                                        .monospacedDigit()
+                                        .foregroundStyle(PactPalette.inkPrimary)
+                                }
                             }
 
                             VStack(alignment: .leading, spacing: 2) {
@@ -154,27 +163,31 @@ struct PactsLibraryView: View {
         }
     }
 
-    // MARK: - Sample Day 14 Pact Toggle (App Review 2.1 & Demo)
+    // MARK: - Sealed Letter to Day 75 Card
 
-    private var sampleDataSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Toggle(isOn: Binding(
-                get: { hasSamplePact },
-                set: { enabled in
-                    toggleSamplePact(enabled: enabled)
-                }
-            )) {
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(String(localized: "pacts.sampleToggleTitle"))
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                    Text(String(localized: "pacts.sampleToggleCaption"))
-                        .font(.caption)
-                        .foregroundStyle(PactPalette.inkSecondary)
-                }
+    private func sealedLetterCard(_ pact: Pact) -> some View {
+        let openDateLabel = pact.letterOpenDateKey.isEmpty
+            ? "Day \(pact.targetDays)"
+            : PactCalendarEngine.shortLabel(for: pact.letterOpenDateKey)
+        return HStack(spacing: 14) {
+            WaxSealView(
+                size: 46,
+                color: PactPalette.color(forHex: pact.sealColorHex),
+                label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
+                systemImage: pact.resolvedEmblem.systemImage,
+                seed: 75
+            )
+            VStack(alignment: .leading, spacing: 3) {
+                Text(String(localized: "pacts.sealedLetterTitle"))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                Text(String(format: String(localized: "pacts.sealedLetterOpensFormat"), openDateLabel))
+                    .font(.caption)
+                    .foregroundStyle(PactPalette.inkSecondary)
             }
-            .tint(PactPalette.sageForest)
-            .accessibilityIdentifier("samplePactToggle")
+            Spacer()
+            Image(systemName: "envelope.fill")
+                .foregroundStyle(PactPalette.inkMuted)
         }
         .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 14, padding: 14)
     }
@@ -206,9 +219,12 @@ struct PactsLibraryView: View {
                 Divider().overlay(PactPalette.paperRule)
 
                 Toggle(isOn: $reminderEnabled) {
-                    Label(String(localized: "pacts.eveningReminderLabel"), systemImage: "bell")
-                        .font(.body)
-                        .foregroundStyle(PactPalette.inkPrimary)
+                    Label(
+                        String(format: String(localized: "pacts.reminderLabelFormat"), String(format: "%02d:%02d", reminderHour, reminderMinute)),
+                        systemImage: "bell"
+                    )
+                    .font(.body)
+                    .foregroundStyle(PactPalette.inkPrimary)
                 }
                 .tint(PactPalette.sageForest)
                 .onChange(of: reminderEnabled) { _, newValue in
@@ -250,9 +266,7 @@ struct PactsLibraryView: View {
                 onOpenPaywall()
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "seal.fill")
-                        .font(.title3)
-                        .foregroundStyle(PactPalette.waxTerracotta)
+                    WaxSealView(size: 38, label: "75", seed: 75)
 
                     VStack(alignment: .leading, spacing: 2) {
                         Text(store.isPro ? String(localized: "pacts.proActiveTitle") : String(localized: "pacts.upgradeTitle"))
@@ -279,6 +293,54 @@ struct PactsLibraryView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("openPaywallButton")
         }
+    }
+
+    // MARK: - Collapsible Developer / App Review Section (Issue #2.4)
+
+    private var developerToolsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button {
+                PactHaptics.tick()
+                withAnimation(.snappy(duration: 0.2)) {
+                    showDeveloperSection.toggle()
+                }
+            } label: {
+                HStack {
+                    Label(String(localized: "pacts.developerSectionTitle"), systemImage: "wrench.and.screwdriver")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                    Spacer()
+                    Image(systemName: showDeveloperSection ? "chevron.up" : "chevron.down")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(PactPalette.inkMuted)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("developerToolsDisclosureButton")
+
+            if showDeveloperSection {
+                Divider().overlay(PactPalette.paperRule)
+                Toggle(isOn: Binding(
+                    get: { hasSamplePact },
+                    set: { enabled in
+                        toggleSamplePact(enabled: enabled)
+                    }
+                )) {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(String(localized: "pacts.sampleToggleTitle"))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                        Text(String(localized: "pacts.sampleToggleCaption"))
+                            .font(.caption)
+                            .foregroundStyle(PactPalette.inkSecondary)
+                    }
+                }
+                .tint(PactPalette.sageForest)
+                .accessibilityIdentifier("samplePactToggle")
+            }
+        }
+        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 14, padding: 14)
     }
 
     // MARK: - Legal & Privacy Footer

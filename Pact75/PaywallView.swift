@@ -58,17 +58,7 @@ struct PaywallView: View {
 
     private var headerBlock: some View {
         HStack(alignment: .center, spacing: 14) {
-            ZStack {
-                Circle()
-                    .fill(PactPalette.waxTerracotta)
-                    .frame(width: 56, height: 56)
-                Circle()
-                    .strokeBorder(PactPalette.paperCanvas.opacity(0.45), lineWidth: 1.5)
-                    .frame(width: 45, height: 45)
-                Text("75")
-                    .font(.system(size: 20, weight: .bold, design: .serif))
-                    .foregroundStyle(PactPalette.paperCanvas)
-            }
+            WaxSealView(size: 56, label: "75", seed: 75)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(String(localized: "paywall.title"))

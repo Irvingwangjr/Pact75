@@ -17,9 +17,12 @@ Apple's App Store Connect REST API does **not** expose `POST /v1/apps`.
 
 ### Step 2 — Click "App Privacy" Nutrition Label (30 seconds)
 Apple's REST API does not support creating/publishing App Privacy disclosures.
-1. Open **App Store Connect → Your App → App Privacy → Get Started**.
-2. For local-first privacy apps: select **"No, we do not collect data from this app"** → **Save** → **Publish**.
-3. *(Export Compliance is already automated via `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` — no click needed!)*
+1. Open **App Store Connect → Pact75 → App Privacy → Get Started**.
+2. Select **"Yes, we collect data from this app"** and declare **exactly these 2 items** (matching `PrivacyInfo.xcprivacy` and `PactTelemetry.swift`):
+   - **Usage Data → Product Interaction**: Purpose = **Analytics**, Linked to User = **No**, Used for Tracking = **No**.
+   - **Identifiers → Device ID** *(random per-install anonymous UUID)*: Purpose = **Analytics**, Linked to User = **No**, Used for Tracking = **No**.
+3. Click **Save** → **Publish**.
+4. *(Export Compliance is already automated via `ITSAppUsesNonExemptEncryption = NO` in `Info.plist` — no click needed!)*
 
 ### Step 3 — Physical iPhone TestFlight Check + 15-Second Demo Video + First-Time IAP Link (3–4 minutes)
 1. Install Build #1 via **TestFlight** on a real iPhone.

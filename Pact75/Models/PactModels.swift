@@ -68,6 +68,146 @@ enum PactDayStatus: String, Codable {
     case paused
 }
 
+enum PactSealColor: String, CaseIterable, Identifiable, Codable {
+    case rose = "#B04459"
+    case sage = "#47725F"
+    case lavender = "#6A5A8C"
+    case cocoa = "#7A5240"
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .rose: return "Rose"
+        case .sage: return "Sage"
+        case .lavender: return "Lavender"
+        case .cocoa: return "Cocoa"
+        }
+    }
+}
+
+enum PactSealEmblem: String, CaseIterable, Identifiable, Codable {
+    case initial
+    case moon
+    case star
+    case flower
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .initial: return "Initial"
+        case .moon: return "Moon"
+        case .star: return "Star"
+        case .flower: return "Flower"
+        }
+    }
+
+    var systemImage: String? {
+        switch self {
+        case .initial: return nil
+        case .moon: return "moon.fill"
+        case .star: return "sparkle"
+        case .flower: return "camera.macro"
+        }
+    }
+
+    var isProOnly: Bool {
+        self == .flower
+    }
+}
+
+enum PactIntensity: String, CaseIterable, Identifiable, Codable {
+    case soft
+    case medium
+    case hard
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .soft: return "Soft"
+        case .medium: return "Medium"
+        case .hard: return "Bold"
+        }
+    }
+
+    var taskRangeLabel: String {
+        switch self {
+        case .soft: return "3 daily habits"
+        case .medium: return "4 daily habits"
+        case .hard: return "5–6 daily habits"
+        }
+    }
+
+    var effectSummary: String {
+        switch self {
+        case .soft: return "Gentle 3-anchor rhythm built for busy weeks and sustainable streaks."
+        case .medium: return "Balanced 4-anchor routine across movement, hydration, reading, and calm."
+        case .hard: return "Full 5-anchor commitment for a decisive 75-day personal reset."
+        }
+    }
+}
+
+enum PactTone: String, CaseIterable, Identifiable, Codable {
+    case softly
+    case loudly
+
+    var id: String { rawValue }
+}
+
+enum PactPersona: String, CaseIterable, Identifiable, Codable {
+    case softRomantic
+    case quietAchiever
+    case mainCharacter
+    case steadyGardener
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .softRomantic: return "Soft Romantic"
+        case .quietAchiever: return "Quiet Achiever"
+        case .mainCharacter: return "Main Character"
+        case .steadyGardener: return "Steady Gardener"
+        }
+    }
+
+    var tagline: String {
+        switch self {
+        case .softRomantic: return "You turn everyday routines into tiny tactile rituals worth keeping."
+        case .quietAchiever: return "No fanfare needed — you show up quietly and let 75 seals speak."
+        case .mainCharacter: return "You bring bold energy, clear standards, and momentum to every morning."
+        case .steadyGardener: return "Patient, grounded, and resilient — one honest day watered at a time."
+        }
+    }
+
+    var lifestyleTags: [String] {
+        switch self {
+        case .softRomantic: return ["Slow Mornings", "Paper & Ink", "Warm Rituals"]
+        case .quietAchiever: return ["Deep Focus", "Clean Streaks", "Calm Craft"]
+        case .mainCharacter: return ["Glow-Up Arc", "High Energy", "Bold Standards"]
+        case .steadyGardener: return ["Gentle Pace", "Zero Burnout", "Long Horizon"]
+        }
+    }
+
+    var defaultSealColor: PactSealColor {
+        switch self {
+        case .softRomantic: return .rose
+        case .quietAchiever: return .cocoa
+        case .mainCharacter: return .lavender
+        case .steadyGardener: return .sage
+        }
+    }
+
+    var defaultTone: PactTone {
+        switch self {
+        case .mainCharacter: return .loudly
+        case .softRomantic, .quietAchiever, .steadyGardener: return .softly
+        }
+    }
+}
+
 struct PactCommitmentDraft: Identifiable, Hashable {
     let id: UUID
     var title: String
@@ -167,6 +307,21 @@ final class Pact {
     var isSample: Bool
     var createdAt: Date
 
+    // Onboarding v2 & Personalization fields (all defaulted for crash-free SwiftData migration)
+    var displayName: String = ""
+    var persona: String = ""
+    var sealColorHex: String = "#B04459"
+    var sealEmblem: String = "initial"
+    var signatureData: Data? = nil
+    var whyNote: String = ""
+    var letterToDay75: String = ""
+    var letterOpenDateKey: String = ""
+    var reminderTime: String = "21:30"
+    var photoSlotEnabled: Bool = true
+    var intensity: String = "medium"
+    var tone: String = "softly"
+    var attributionSource: String = ""
+
     @Relationship(deleteRule: .cascade, inverse: \PactCommitment.pact)
     var commitments: [PactCommitment]
 
@@ -181,6 +336,19 @@ final class Pact {
         isActive: Bool = true,
         isSample: Bool = false,
         createdAt: Date = Date(),
+        displayName: String = "",
+        persona: String = "",
+        sealColorHex: String = PactSealColor.rose.rawValue,
+        sealEmblem: String = PactSealEmblem.initial.rawValue,
+        signatureData: Data? = nil,
+        whyNote: String = "",
+        letterToDay75: String = "",
+        letterOpenDateKey: String = "",
+        reminderTime: String = "21:30",
+        photoSlotEnabled: Bool = true,
+        intensity: String = PactIntensity.medium.rawValue,
+        tone: String = PactTone.softly.rawValue,
+        attributionSource: String = "",
         commitments: [PactCommitment] = [],
         dayLogs: [PactDayLog] = []
     ) {
@@ -191,6 +359,19 @@ final class Pact {
         self.isActive = isActive
         self.isSample = isSample
         self.createdAt = createdAt
+        self.displayName = displayName
+        self.persona = persona
+        self.sealColorHex = sealColorHex
+        self.sealEmblem = sealEmblem
+        self.signatureData = signatureData
+        self.whyNote = whyNote
+        self.letterToDay75 = letterToDay75
+        self.letterOpenDateKey = letterOpenDateKey
+        self.reminderTime = reminderTime
+        self.photoSlotEnabled = photoSlotEnabled
+        self.intensity = intensity
+        self.tone = tone
+        self.attributionSource = attributionSource
         self.commitments = commitments
         self.dayLogs = dayLogs
     }
@@ -199,8 +380,26 @@ final class Pact {
         commitments.sorted { $0.sortOrder < $1.sortOrder }
     }
 
+    var resolvedSealColor: PactSealColor {
+        PactSealColor(rawValue: sealColorHex) ?? .rose
+    }
+
+    var resolvedEmblem: PactSealEmblem {
+        PactSealEmblem(rawValue: sealEmblem) ?? .initial
+    }
+
+    var initialLetter: String {
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let first = trimmed.first {
+            return String(first).uppercased()
+        }
+        return "P"
+    }
+
     func dayLog(for dateKey: String) -> PactDayLog? {
-        dayLogs.first { $0.dateKey == dateKey }
+        dayLogs
+            .filter { $0.dateKey == dateKey }
+            .max { $0.updatedAt < $1.updatedAt }
     }
 }
 

@@ -9,7 +9,7 @@ final class Pact75EngineTests: XCTestCase {
         return cal
     }
 
-    // MARK: - 1.2 & 6.2 Trademark Firewall
+    // MARK: - 1.3 & 6.3 Trademark Firewall & Zero Diet/Weight Tasks
 
     func testTrademarkFirewallInTemplatesAndCopy() {
         let forbidden = ["75 hard", "75 soft", "andy frisella"]
@@ -20,6 +20,9 @@ final class Pact75EngineTests: XCTestCase {
             corpus.append(preset.subtitle)
             corpus.append(contentsOf: preset.commitments.map(\.title))
         }
+        corpus.append(contentsOf: PactTaskLibrary.allTasks.map(\.title))
+        corpus.append(contentsOf: PactPersona.allCases.map(\.title))
+        corpus.append(contentsOf: PactPersona.allCases.map(\.tagline))
 
         let sample = SamplePactData.createDay14SamplePact()
         corpus.append(sample.title)
@@ -37,11 +40,87 @@ final class Pact75EngineTests: XCTestCase {
         }
     }
 
+    func testTaskLibraryZeroDietAndTwentyFiveTasksAcrossFiveCategories() {
+        XCTAssertEqual(PactTaskLibrary.allTasks.count, 25)
+        XCTAssertEqual(PactTaskCategory.allCases.count, 5)
+        for category in PactTaskCategory.allCases {
+            XCTAssertEqual(PactTaskLibrary.tasks(in: category).count, 5)
+        }
+
+        let forbiddenWellnessTerms = ["calorie", "kcal", "weight", "weigh", "diet", "fasting", "bmi"]
+        let joined = PactTaskLibrary.allTasks.map(\.title).joined(separator: " ").lowercased()
+        for term in forbiddenWellnessTerms {
+            XCTAssertFalse(joined.contains(term), "Forbidden diet/weight term '\(term)' found in task library!")
+        }
+    }
+
+    // MARK: - 1.4 Deterministic Persona, Templates, Start Date & SwiftData Defaults
+
+    func testDeterministicPersonaMappingAndTemplateGeneration() {
+        var loudGym = PactQuizAnswers()
+        loudGym.tone = .loudly
+        loudGym.movementStyle = "gym"
+        XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: loudGym, quitReason: .boredAfterTwoWeeks), .mainCharacter)
+
+        var softMatcha = PactQuizAnswers()
+        softMatcha.morningPour = "matcha"
+        softMatcha.movementStyle = "pilates"
+        softMatcha.memoryStyle = "photo"
+        softMatcha.tone = .softly
+        XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: softMatcha, quitReason: .boredAfterTwoWeeks), .softRomantic)
+
+        var coffeeBusy = PactQuizAnswers()
+        coffeeBusy.morningPour = "coffee"
+        coffeeBusy.movementStyle = "gym"
+        coffeeBusy.memoryStyle = "tick"
+        coffeeBusy.tone = .softly
+        XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: coffeeBusy, quitReason: .tooBusy), .steadyGardener)
+        XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: coffeeBusy, quitReason: .boredAfterTwoWeeks), .quietAchiever)
+
+        // Templates reflect binary answers (Gym -> Workout 45 min, Morning pages -> Morning pages)
+        var morningGym = PactQuizAnswers()
+        morningGym.movementStyle = "gym"
+        morningGym.journalTiming = "morning_pages"
+        let hardTasks = PactTaskLibrary.buildCommitments(template: .hard, answers: morningGym)
+        XCTAssertEqual(hardTasks.count, 5)
+        XCTAssertTrue(hardTasks.contains { $0.title == "Workout 45 min" })
+        XCTAssertTrue(hardTasks.contains { $0.title == "Morning pages" })
+        XCTAssertLessThanOrEqual(hardTasks.count, PactTaskLibrary.maxCommitmentsPerPact)
+
+        let softTasks = PactTaskLibrary.buildCommitments(template: .soft, answers: softMatcha)
+        XCTAssertEqual(softTasks.count, 3)
+        XCTAssertTrue(softTasks.contains { $0.title == "Pilates 30 min" })
+    }
+
+    func testStartDateOptionsResolution() {
+        let cal = nyCalendar
+        // 2026-12-01 is a Tuesday
+        let tue = PactCalendarEngine.date(from: "2026-12-01", calendar: cal)!
+        XCTAssertEqual(PactStartOption.today.resolveStartDateKey(now: tue, calendar: cal), "2026-12-01")
+        XCTAssertEqual(PactStartOption.nextMonday.resolveStartDateKey(now: tue, calendar: cal), "2026-12-07")
+        XCTAssertEqual(PactStartOption.janFirst.resolveStartDateKey(now: tue, calendar: cal), "2027-01-01")
+    }
+
+    func testSwiftDataDefaultFieldsAndEncouragingQuotes() {
+        let legacyStylePact = Pact(title: "Legacy Pact", targetDays: 75, startDateKey: "2026-01-01")
+        XCTAssertEqual(legacyStylePact.displayName, "")
+        XCTAssertEqual(legacyStylePact.sealColorHex, "#B04459")
+        XCTAssertEqual(legacyStylePact.resolvedSealColor, .rose)
+        XCTAssertEqual(legacyStylePact.resolvedEmblem, .initial)
+        XCTAssertEqual(legacyStylePact.initialLetter, "P")
+        XCTAssertTrue(legacyStylePact.photoSlotEnabled)
+
+        // All 8 celebration quotes resolve cleanly without empty strings
+        for day in 1...8 {
+            let quote = TodayPactView.encouragingQuote(for: day)
+            XCTAssertFalse(quote.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+    }
+
     // MARK: - 2.1 DST & Timezone-Safe Day Numbering
 
     func testDeterministicDayNumberingAcrossDSTAndCalendarDays() {
         let cal = nyCalendar
-        // US Spring-Forward DST occurs on 2026-03-08 (23-hour day)
         let startKey = "2026-03-06"
         let pact = Pact(title: "DST Reset", targetDays: 75, startDateKey: startKey)
         pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
@@ -65,7 +144,6 @@ final class Pact75EngineTests: XCTestCase {
         let c1 = PactCommitment(title: "Movement", kind: .check, pact: pact)
         pact.commitments = [c1]
 
-        // Day 1 (Jan 1) complete, Day 2 (Jan 2) complete, Jan 3 PAUSED, Jan 4 complete
         let d1 = PactDayLog(dateKey: "2026-01-01", status: .completed, progressByCommitmentID: [c1.id.uuidString: 1], pact: pact)
         let d2 = PactDayLog(dateKey: "2026-01-02", status: .completed, progressByCommitmentID: [c1.id.uuidString: 1], pact: pact)
         let d3Paused = PactDayLog(dateKey: "2026-01-03", status: .paused, progressByCommitmentID: [:], pact: pact)
@@ -75,14 +153,11 @@ final class Pact75EngineTests: XCTestCase {
         let jan04 = PactCalendarEngine.date(from: "2026-01-04", calendar: cal)!
         let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: jan04, calendar: cal)
 
-        // Jan 4 should be active Day 3 (not Day 4) because Jan 3 was paused!
         XCTAssertEqual(snap.currentDayNumber, 3)
         XCTAssertEqual(snap.pausedDaysCount, 1)
-        // Streak must stay unbroken at 3 (Jan 1 + Jan 2 + Jan 4; pause preserves streak without breaking or inflating)
         XCTAssertEqual(snap.currentStreak, 3)
         XCTAssertEqual(snap.completedDaysCount, 3)
 
-        // Projected end date must shift +1 day from standard 75-day span (74 + 1 = 75 calendar days after Jan 1)
         let expectedEnd = PactCalendarEngine.addingDays(75, to: startKey, calendar: cal)
         XCTAssertEqual(snap.projectedEndDateKey, expectedEnd)
     }
@@ -103,7 +178,6 @@ final class Pact75EngineTests: XCTestCase {
         XCTAssertEqual(beforeBackfill.currentStreak, 0)
         XCTAssertEqual(beforeBackfill.cells[1].state, .missed)
 
-        // Backfill yesterday (Jan 2)
         let yesterdayLog = PactDayLog(dateKey: beforeBackfill.yesterdayDateKey, status: .open, progressByCommitmentID: [c1.id.uuidString: 10], pact: pact)
         PactCalendarEngine.syncStatus(for: yesterdayLog, commitments: pact.sortedCommitments)
         pact.dayLogs.append(yesterdayLog)
@@ -118,31 +192,58 @@ final class Pact75EngineTests: XCTestCase {
 
     func testNorthStarMetricAndWidgetSnapshotSerialization() throws {
         let cal = nyCalendar
-        let sample = SamplePactData.createDay14SamplePact(
-            now: PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!,
-            calendar: cal
-        )
-        let snap = PactCalendarEngine.buildSnapshot(
-            pact: sample,
-            now: PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!,
-            calendar: cal
-        )
+        let now = PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!
+        let sample = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snap = PactCalendarEngine.buildSnapshot(pact: sample, now: now, calendar: cal)
         XCTAssertEqual(snap.currentDayNumber, 14)
         XCTAssertEqual(snap.completedDaysCount, 13)
         XCTAssertEqual(snap.pausedDaysCount, 1)
         XCTAssertTrue(snap.northStarAchieved)
 
-        let widget = PactCalendarEngine.makeWidgetSnapshot(
-            pact: sample,
-            now: PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!,
-            calendar: cal
-        )
+        let widget = PactCalendarEngine.makeWidgetSnapshot(pact: sample, now: now, calendar: cal)
         let encoded = try JSONEncoder().encode(widget)
         let decoded = try JSONDecoder().decode(PactWidgetSnapshot.self, from: encoded)
         XCTAssertEqual(decoded, widget)
         XCTAssertEqual(decoded.dayNumber, 14)
         XCTAssertEqual(decoded.completedToday, 3)
         XCTAssertEqual(decoded.totalToday, 5)
+    }
+
+    // MARK: - 2.5 Duplicate dateKey Crash Safety (Issue #1.6)
+
+    func testDuplicateDateKeyLogsDoNotCrashSnapshotOrCSV() throws {
+        let cal = nyCalendar
+        let pact = Pact(title: "Dup Safe", targetDays: 30, startDateKey: "2026-01-01")
+        let c1 = PactCommitment(title: "Walk", kind: .check, pact: pact)
+        pact.commitments = [c1]
+
+        // Older .paused log superseded by newer .completed log on the exact same dateKey
+        let olderPaused = PactDayLog(dateKey: "2026-01-01", status: .paused, progressByCommitmentID: [:], updatedAt: Date(timeIntervalSince1970: 100), pact: pact)
+        let newerCompleted = PactDayLog(dateKey: "2026-01-01", status: .completed, progressByCommitmentID: [c1.id.uuidString: 1], updatedAt: Date(timeIntervalSince1970: 200), pact: pact)
+        pact.dayLogs = [olderPaused, newerCompleted]
+
+        let now = PactCalendarEngine.date(from: "2026-01-02", calendar: cal)!
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(snap.completedDaysCount, 1)
+        XCTAssertEqual(snap.pausedDaysCount, 0)
+        XCTAssertEqual(snap.currentDayNumber, 2)
+        XCTAssertEqual(pact.dayLog(for: "2026-01-01")?.status, .completed)
+
+        let csvURL = try XCTUnwrap(PactCSVExporter.exportURL(pact: pact, now: now, calendar: cal))
+        let csv = try String(contentsOf: csvURL, encoding: .utf8)
+        XCTAssertTrue(csv.contains("\"2026-01-01\""))
+    }
+
+    func testFutureStartDateBlocksPreStartEditing() {
+        let cal = nyCalendar
+        let pact = Pact(title: "Jan 1 Reset", targetDays: 75, startDateKey: "2027-01-01")
+        pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
+
+        let dec20 = PactCalendarEngine.date(from: "2026-12-20", calendar: cal)!
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: dec20, calendar: cal)
+        XCTAssertTrue(snap.isBeforeStartDate)
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-12-20", isPro: true, isSample: false))
+        XCTAssertFalse(snap.canEditDate(dateKey: "2027-01-01", isPro: true, isSample: false))
     }
 
     // MARK: - 3.1 Hydration oz/mL & Reading Stepper Math
@@ -155,20 +256,17 @@ final class Pact75EngineTests: XCTestCase {
         let mlStr = WaterUnit.ml.formatAmount(fromOz: 64)
         XCTAssertTrue(mlStr.hasSuffix(" mL"))
 
-        // 8 taps of +8 oz completes 64 oz
         XCTAssertFalse(PactCalendarEngine.isCommitmentComplete(water, progress: 56))
         XCTAssertTrue(PactCalendarEngine.isCommitmentComplete(water, progress: 64))
 
-        // Converting +250 mL back to oz accumulates cleanly
         let eightMetricPoursOz = WaterUnit.ml.ozValue(fromDisplay: 250) * 8
         XCTAssertTrue(PactCalendarEngine.isCommitmentComplete(water, progress: eightMetricPoursOz))
 
-        // Reading 2 taps of +5 pages completes 10 pages
         XCTAssertFalse(PactCalendarEngine.isCommitmentComplete(reading, progress: 5))
         XCTAssertTrue(PactCalendarEngine.isCommitmentComplete(reading, progress: 10))
     }
 
-    // MARK: - 3.4 Free Day 7 Cap & Day 1–7 Read Access
+    // MARK: - 3.4 & 4.2 Free Day 7 Cap + Journey Editable Window Guard (Issue #1.1)
 
     func testFreeDaySevenGatePreservesHistoryAndGatesDayEight() {
         let cal = nyCalendar
@@ -183,11 +281,32 @@ final class Pact75EngineTests: XCTestCase {
         let jan08 = PactCalendarEngine.date(from: "2026-01-08", calendar: cal)!
         let snapDay8 = PactCalendarEngine.buildSnapshot(pact: pact, now: jan08, calendar: cal)
         XCTAssertEqual(snapDay8.currentDayNumber, 8)
-        // Day 1–7 remain accessible on Free; Day 8 requires Pro
         XCTAssertFalse(snapDay8.requiresProToLog(dateKey: "2026-01-07", isPro: false))
         XCTAssertTrue(snapDay8.requiresProToLog(dateKey: "2026-01-08", isPro: false))
-        // Pro unlocks Day 8+
         XCTAssertFalse(snapDay8.requiresProToLog(dateKey: "2026-01-08", isPro: true))
+    }
+
+    func testJourneyDayEightPaywallAndEditableWindowGuard() {
+        let cal = nyCalendar
+        let pact = Pact(title: "75-Day Reset", targetDays: 75, startDateKey: "2026-01-01")
+        pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
+
+        // On Day 10 (Jan 10):
+        let jan10 = PactCalendarEngine.date(from: "2026-01-10", calendar: cal)!
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: jan10, calendar: cal)
+
+        // Free user CANNOT edit Day 10 (today) or Day 9 (yesterday) because both are > Day 7
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-01-10", isPro: false, isSample: false))
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-01-09", isPro: false, isSample: false))
+        // Even Pro user CANNOT edit 2+ days ago (Jan 8) or future (Jan 11) — strictly Today & Yesterday only!
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-01-08", isPro: true, isSample: false))
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-01-11", isPro: true, isSample: false))
+        // Pro user CAN edit Today (Jan 10) and Yesterday (Jan 9)
+        XCTAssertTrue(snap.canEditDate(dateKey: "2026-01-10", isPro: true, isSample: false))
+        XCTAssertTrue(snap.canEditDate(dateKey: "2026-01-09", isPro: true, isSample: false))
+        // Sample pact remains editable on Today/Yesterday for App Review 2.1, still read-only on older dates
+        XCTAssertTrue(snap.canEditDate(dateKey: "2026-01-10", isPro: false, isSample: true))
+        XCTAssertFalse(snap.canEditDate(dateKey: "2026-01-05", isPro: false, isSample: true))
     }
 
     // MARK: - 5.4 CSV Export Integrity
@@ -201,12 +320,12 @@ final class Pact75EngineTests: XCTestCase {
         let lines = csv.split(separator: "\n")
 
         XCTAssertEqual(lines.first, "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note")
-        XCTAssertEqual(lines.count, 16) // 1 header + 15 day logs (14 prior + today)
+        XCTAssertEqual(lines.count, 16)
         XCTAssertTrue(csv.contains("\"paused\""))
         XCTAssertTrue(csv.contains("\"completed\""))
     }
 
-    // MARK: - Telemetry Privacy & QA Suppression
+    // MARK: - 6.2 Telemetry Privacy & QA Suppression
 
     func testTelemetryPayloadPrivacyAndQASuppression() {
         XCTAssertTrue(PactTelemetry.isSuppressedForTesting)
