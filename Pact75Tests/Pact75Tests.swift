@@ -1,4 +1,5 @@
 import XCTest
+import CoreHaptics
 @testable import Pact75
 
 final class Pact75EngineTests: XCTestCase {
@@ -29,9 +30,11 @@ final class Pact75EngineTests: XCTestCase {
         corpus.append(contentsOf: sample.commitments.map(\.title))
         corpus.append(contentsOf: sample.dayLogs.map(\.note))
 
-        if let stringsURL = Bundle.main.url(forResource: "Localizable", withExtension: "strings"),
-           let dict = NSDictionary(contentsOf: stringsURL) as? [String: String] {
-            corpus.append(contentsOf: dict.values)
+        for locale in ["en", "zh-Hans", "ja", "de", "es"] {
+            if let stringsURL = Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: locale),
+               let dict = NSDictionary(contentsOf: stringsURL) as? [String: String] {
+                corpus.append(contentsOf: dict.values)
+            }
         }
 
         let joined = corpus.joined(separator: "\n").lowercased()
@@ -77,19 +80,19 @@ final class Pact75EngineTests: XCTestCase {
         XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: coffeeBusy, quitReason: .tooBusy), .steadyGardener)
         XCTAssertEqual(PactTaskLibrary.resolvePersona(answers: coffeeBusy, quitReason: .boredAfterTwoWeeks), .quietAchiever)
 
-        // Templates reflect binary answers (Gym -> Workout 45 min, Morning pages -> Morning pages)
+        // Templates reflect binary answers (Gym -> move.workout, Morning pages -> mind.morningpages)
         var morningGym = PactQuizAnswers()
         morningGym.movementStyle = "gym"
         morningGym.journalTiming = "morning_pages"
         let hardTasks = PactTaskLibrary.buildCommitments(template: .hard, answers: morningGym)
         XCTAssertEqual(hardTasks.count, 5)
-        XCTAssertTrue(hardTasks.contains { $0.title == "Workout 45 min" })
-        XCTAssertTrue(hardTasks.contains { $0.title == "Morning pages" })
+        XCTAssertTrue(hardTasks.contains { $0.title == PactTaskLibrary.task(id: "move.workout").title })
+        XCTAssertTrue(hardTasks.contains { $0.title == PactTaskLibrary.task(id: "mind.morningpages").title })
         XCTAssertLessThanOrEqual(hardTasks.count, PactTaskLibrary.maxCommitmentsPerPact)
 
         let softTasks = PactTaskLibrary.buildCommitments(template: .soft, answers: softMatcha)
         XCTAssertEqual(softTasks.count, 3)
-        XCTAssertTrue(softTasks.contains { $0.title == "Pilates 30 min" })
+        XCTAssertTrue(softTasks.contains { $0.title == PactTaskLibrary.task(id: "move.pilates").title })
     }
 
     func testStartDateOptionsResolution() {
@@ -383,8 +386,74 @@ final class Pact75EngineTests: XCTestCase {
         }
 
         let appFonts = Bundle.main.object(forInfoDictionaryKey: "UIAppFonts") as? [String] ?? []
-        XCTAssertTrue(appFonts.contains("Fraunces-700.ttf"))
-        XCTAssertTrue(appFonts.contains("Caveat-700.ttf"))
-        XCTAssertTrue(appFonts.contains("Inter-600.ttf"))
+        let requiredFonts = [
+            "Fraunces-700.ttf",
+            "Caveat-700.ttf",
+            "Inter-600.ttf",
+            "ZCOOLXiaoWei-Regular.ttf",
+            "LXGWWenKaiLite-Medium.ttf"
+        ]
+        for fontFile in requiredFonts {
+            XCTAssertTrue(appFonts.contains(fontFile), "Missing UIAppFonts entry for \(fontFile)")
+            let stem = (fontFile as NSString).deletingPathExtension
+            XCTAssertNotNil(Bundle.main.url(forResource: stem, withExtension: "ttf"), "Missing bundled font file \(fontFile)")
+        }
+
+        // Verify CoreText runtime registration for both bundled CJK OFL fonts
+        XCTAssertNotNil(UIFont(name: "ZCOOLXiaoWei-Regular", size: 16), "ZCOOLXiaoWei-Regular failed to register with UIFont")
+        XCTAssertNotNil(UIFont(name: "LXGWWenKaiLite-Medium", size: 16), "LXGWWenKaiLite-Medium failed to register with UIFont")
+
+        // Verify all 25 library tasks & sample tasks resolve cleanly (never falling back to raw key names)
+        for task in PactTaskLibrary.allTasks {
+            XCTAssertFalse(task.title.hasPrefix("task."), "Unresolved task localization key: \(task.title)")
+        }
+        let sample = SamplePactData.createDay14SamplePact()
+        XCTAssertFalse(sample.title.hasPrefix("sample."), "Unresolved sample pact title key")
+        for c in sample.commitments {
+            XCTAssertFalse(c.title.hasPrefix("sample."), "Unresolved sample commitment key: \(c.title)")
+        }
+    }
+
+    // MARK: - 7.4 Core Haptics 10-File AHAP Bundle & Pattern Parsing (Issue #6)
+
+    func testAllTenAHAPFilesBundledAndParseWithCoreHaptics() throws {
+        XCTAssertEqual(PactHapticCue.allCases.count, 10)
+        let timedCues: Set<PactHapticCue> = [.holdToSeal, .pactSealed, .daySealDrop, .pauseShield, .letterSeal, .letterOpen]
+        for cue in PactHapticCue.allCases {
+            let url = try XCTUnwrap(cue.bundleURL(in: .main), "Missing bundled AHAP file: \(cue.rawValue).ahap")
+            let pattern = try CHHapticPattern(contentsOf: url)
+            let exported = try pattern.exportDictionary()
+            XCTAssertNotNil(exported[CHHapticPattern.Key.pattern], "AHAP \(cue.rawValue) missing Pattern payload")
+            if timedCues.contains(cue) {
+                XCTAssertGreaterThan(pattern.duration, 0, "Timed AHAP \(cue.rawValue) should have positive duration")
+            } else {
+                XCTAssertGreaterThanOrEqual(pattern.duration, 0)
+            }
+
+            // Guard against HapticIntensityControl curves holding 0.0 and silencing later transient events
+            let rawData = try Data(contentsOf: url)
+            if let root = try JSONSerialization.jsonObject(with: rawData) as? [String: Any],
+               let entries = root["Pattern"] as? [[String: Any]] {
+                let latestTransient = entries.compactMap { entry -> Double? in
+                    guard let ev = entry["Event"] as? [String: Any],
+                          (ev["EventType"] as? String) == "HapticTransient",
+                          let t = ev["Time"] as? Double else { return nil }
+                    return t
+                }.max() ?? -1
+
+                for entry in entries {
+                    guard let curve = entry["ParameterCurve"] as? [String: Any],
+                          (curve["ParameterID"] as? String) == "HapticIntensityControl",
+                          let startT = curve["Time"] as? Double,
+                          let pts = curve["ParameterCurveControlPoints"] as? [[String: Any]],
+                          let lastPt = pts.last,
+                          let relEnd = lastPt["Time"] as? Double,
+                          let endVal = lastPt["ParameterValue"] as? Double else { continue }
+                    if latestTransient > startT + relEnd {
+                        XCTAssertGreaterThan(endVal, 0.5, "AHAP \(cue.rawValue) leaves HapticIntensityControl at \(endVal) before transient at \(latestTransient)s")
+                    }
+                }
+            }
+        }
     }
 }

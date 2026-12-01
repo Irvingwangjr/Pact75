@@ -72,6 +72,7 @@ struct LongPressWaxSealButton: View {
 
     @State private var isPressing = false
     @GestureState private var isGestureActive = false
+    @State private var didCancelCurrentDrag = false
     @State private var progress: CGFloat = 0
     @State private var isSealed = false
     @State private var bounceScale: CGFloat = 1.0
@@ -118,24 +119,29 @@ struct LongPressWaxSealButton: View {
                     .onChanged { value in
                         let dist = hypot(value.translation.width, value.translation.height)
                         if dist > 24 {
+                            didCancelCurrentDrag = true
                             if isPressing && !isSealed {
                                 cancelHold()
                             }
                             return
                         }
-                        if !isPressing && !isSealed {
+                        if !didCancelCurrentDrag && !isPressing && !isSealed {
                             startHold()
                         }
                     }
                     .onEnded { _ in
+                        didCancelCurrentDrag = false
                         if isPressing && !isSealed {
                             cancelHold()
                         }
                     }
             )
             .onChange(of: isGestureActive) { _, active in
-                if !active && isPressing && !isSealed {
-                    cancelHold()
+                if !active {
+                    didCancelCurrentDrag = false
+                    if isPressing && !isSealed {
+                        cancelHold()
+                    }
                 }
             }
             .accessibilityElement(children: .ignore)
@@ -158,6 +164,9 @@ struct LongPressWaxSealButton: View {
             pressTimer = nil
             completionWorkItem?.cancel()
             completionWorkItem = nil
+            isPressing = false
+            didCancelCurrentDrag = false
+            PactHaptics.stopHoldToSeal()
         }
     }
 
@@ -165,6 +174,7 @@ struct LongPressWaxSealButton: View {
         isPressing = true
         firedMilestones.removeAll()
         PactHaptics.prepareForPress()
+        let usingAHAP = PactHaptics.startHoldToSeal()
 
         let start = Date()
         let duration = PactMotion.longPressDuration
@@ -174,18 +184,17 @@ struct LongPressWaxSealButton: View {
             let pct = min(1.0, elapsed / duration)
             progress = CGFloat(pct)
 
-            if pct >= 0.20 && !firedMilestones.contains(20) {
-                firedMilestones.insert(20)
-                PactHaptics.softTick()
-            } else if pct >= 0.45 && !firedMilestones.contains(45) {
-                firedMilestones.insert(45)
-                PactHaptics.softTick()
-            } else if pct >= 0.65 && !firedMilestones.contains(65) {
-                firedMilestones.insert(65)
-                PactHaptics.softTick()
-            } else if pct >= 0.75 && !firedMilestones.contains(75) {
-                firedMilestones.insert(75)
-                PactHaptics.tap()
+            if !usingAHAP {
+                if pct >= 0.25 && !firedMilestones.contains(25) {
+                    firedMilestones.insert(25)
+                    PactHaptics.softTick()
+                } else if pct >= 0.50 && !firedMilestones.contains(50) {
+                    firedMilestones.insert(50)
+                    PactHaptics.softTick()
+                } else if pct >= 0.75 && !firedMilestones.contains(75) {
+                    firedMilestones.insert(75)
+                    PactHaptics.tap()
+                }
             }
 
             if pct >= 1.0 {
@@ -200,7 +209,7 @@ struct LongPressWaxSealButton: View {
         pressTimer?.invalidate()
         pressTimer = nil
         isPressing = false
-        PactHaptics.tick()
+        PactHaptics.cancelHoldToSeal()
         withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: PactMotion.sealResetSpring)) {
             progress = 0
         }
@@ -275,16 +284,18 @@ struct PactPersonaCardCanvas: View {
                 .lineSpacing(3)
                 .padding(.horizontal, 8)
 
-            HStack(spacing: 8) {
+            PactFlowLayout(spacing: 8, lineSpacing: 8) {
                 ForEach(persona.lifestyleTags, id: \.self) { tag in
                     Text(tag)
                         .font(PactFonts.interRegular(13))
                         .foregroundStyle(PactPalette.inkPrimary)
+                        .lineLimit(1)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 6)
                         .background(PactPalette.paperCard, in: Capsule())
                 }
             }
+            .frame(maxWidth: .infinity)
 
             Text("Pact75")
                 .font(PactFonts.frauncesBold(13))

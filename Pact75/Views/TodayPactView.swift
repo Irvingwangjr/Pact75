@@ -130,7 +130,7 @@ struct TodayPactView: View {
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 14)
-                .padding(.bottom, 118)
+                .padding(.bottom, 134)
             }
         }
         .fullScreenCover(isPresented: $showingCelebration) {
@@ -284,12 +284,14 @@ struct TodayPactView: View {
     private var softGirlHeroHeader: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(PactCalendarEngine.weekdayFullDateLabel(for: selectedDateKey).lowercased())
-                .font(PactFonts.caveatBold(24))
+                .font(PactFonts.caveatBold(23))
                 .foregroundStyle(PactPalette.softRoseText)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
 
             heroDayCompositeText(
-                primarySize: 44,
-                secondarySize: 26,
+                primarySize: 42,
+                secondarySize: 24,
                 primaryColor: PactPalette.softInkPrimary,
                 secondaryColor: PactPalette.softInkMuted
             )
@@ -300,6 +302,7 @@ struct TodayPactView: View {
                 .monospacedDigit()
                 .padding(.top, 2)
         }
+        .padding(.trailing, 86)
     }
 
     private var softGirlMoodTiles: some View {
@@ -377,6 +380,8 @@ struct TodayPactView: View {
             .font(PactFonts.frauncesItalic(secondarySize))
             .foregroundStyle(secondaryColor))
         .monospacedDigit()
+        .lineLimit(1)
+        .minimumScaleFactor(0.72)
         .contentTransition(.numericText())
         .accessibilityIdentifier("todayHeroDayTitle")
     }
@@ -465,12 +470,16 @@ struct TodayPactView: View {
                 Text(String(format: String(localized: "today.waxSealTitleFormat"), displayDayNumber))
                     .font(PactFonts.interSemiBold(15))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Text(String(localized: "today.waxSealSubtitle"))
                     .font(PactFonts.interRegular(13))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkSecondary : PactPalette.inkSecondary)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            Spacer()
+            Spacer(minLength: 6)
 
             Button {
                 PactHaptics.tap()
@@ -478,12 +487,15 @@ struct TodayPactView: View {
             } label: {
                 Text(String(localized: "common.share"))
                     .font(PactFonts.interSemiBold(13))
+                    .lineLimit(1)
                     .foregroundStyle(.white)
                     .padding(.horizontal, 14)
                     .frame(minHeight: 36)
                     .background(sealColor, in: Capsule())
             }
             .buttonStyle(.plain)
+            .fixedSize(horizontal: true, vertical: false)
+            .layoutPriority(1)
         }
         .paperSheet(
             fill: theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.waxTerracottaSoft,
@@ -645,12 +657,16 @@ struct TodayPactView: View {
                         Text(commitment.title)
                             .font(PactFonts.interRegular(16))
                             .foregroundStyle(isComplete ? PactPalette.inkSecondary : PactPalette.inkPrimary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("\(currentStr) / \(targetStr)")
                             .font(PactFonts.interRegular(13))
                             .monospacedDigit()
                             .foregroundStyle(PactPalette.inkSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: 6)
 
                     if progress > 0 {
                         Button {
@@ -671,12 +687,16 @@ struct TodayPactView: View {
                     } label: {
                         Text(isComplete ? String(localized: "common.done") : stepDisplay)
                             .font(PactFonts.interSemiBold(14))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(.white)
-                            .padding(.horizontal, 14)
-                            .frame(minWidth: 68, minHeight: 44)
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 64, minHeight: 44)
                             .background(isComplete ? PactPalette.sageForest : sealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .buttonStyle(.plain)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("waterAddButton")
                 }
 
@@ -708,21 +728,27 @@ struct TodayPactView: View {
                         Text(commitment.title)
                             .font(PactFonts.interRegular(16))
                             .foregroundStyle(isComplete ? PactPalette.inkSecondary : PactPalette.inkPrimary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text("\(currentInt) / \(targetInt) \(unit)")
                             .font(PactFonts.interRegular(13))
                             .monospacedDigit()
                             .foregroundStyle(PactPalette.inkSecondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
-                    Spacer(minLength: 8)
+                    Spacer(minLength: 6)
 
                     Button {
                         adjustNumeric(commitment, delta: commitment.stepValue)
                     } label: {
                         Text(isComplete ? String(localized: "common.done") : "+ \(stepInt) \(unit)")
                             .font(PactFonts.interSemiBold(14))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(isComplete ? .white : PactPalette.inkPrimary)
-                            .padding(.horizontal, 14)
-                            .frame(minWidth: 72, minHeight: 44)
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 68, minHeight: 44)
                             .background(isComplete ? PactPalette.sageForest : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -730,6 +756,8 @@ struct TodayPactView: View {
                             )
                     }
                     .buttonStyle(.plain)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(1)
                     .accessibilityIdentifier("counterAdd_\(index)")
                 }
 
@@ -754,11 +782,15 @@ struct TodayPactView: View {
                     Text(commitment.title)
                         .font(PactFonts.interRegular(16))
                         .foregroundStyle(isComplete ? PactPalette.inkSecondary : PactPalette.inkPrimary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Text(String(localized: "today.photoTaskSubtitle"))
                         .font(PactFonts.interRegular(12))
                         .foregroundStyle(PactPalette.inkMuted)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 8)
+                Spacer(minLength: 6)
 
                 PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                     if isComplete, let fname = activeLog?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
@@ -774,8 +806,11 @@ struct TodayPactView: View {
                     } else {
                         Text(String(localized: "today.photoSnapCTA"))
                             .font(PactFonts.interSemiBold(14))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(PactPalette.inkPrimary)
-                            .frame(minWidth: 72, minHeight: 44)
+                            .padding(.horizontal, 12)
+                            .frame(minWidth: 68, minHeight: 44)
                             .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -783,6 +818,8 @@ struct TodayPactView: View {
                             )
                     }
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
                 .simultaneousGesture(TapGesture().onEnded {
                     photoTargetCommitmentID = commitment.id
                 })
@@ -793,19 +830,27 @@ struct TodayPactView: View {
         case .avoid:
             let slipped = !isComplete
             VStack(alignment: .leading, spacing: 8) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(commitment.title)
                             .font(PactFonts.interRegular(16))
                             .foregroundStyle(PactPalette.inkPrimary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(String(localized: "today.avoidSubtitle"))
                             .font(PactFonts.interRegular(12))
                             .foregroundStyle(PactPalette.inkMuted)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
-                    Spacer()
+                    Spacer(minLength: 6)
                     Text(slipped ? String(localized: "today.avoidSlippedLabel") : String(localized: "today.avoidKeptLabel"))
-                        .font(PactFonts.interSemiBold(14))
+                        .font(PactFonts.interSemiBold(13))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                         .foregroundStyle(slipped ? PactPalette.pauseAmber : PactPalette.sageForest)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(1)
                 }
 
                 Button {
@@ -891,11 +936,14 @@ struct TodayPactView: View {
                         Text(commitment.title)
                             .font(PactFonts.interSemiBold(16))
                             .foregroundStyle(PactPalette.softInkPrimary)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.85)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(softGirlSubtitle(for: commitment, progress: progress, isComplete: isComplete))
                             .font(PactFonts.interRegular(13))
                             .foregroundStyle(PactPalette.softInkSecondary)
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                     }
 
                     Spacer(minLength: 6)
@@ -912,12 +960,15 @@ struct TodayPactView: View {
                 } label: {
                     Text(waterUnit == .oz ? "+ 8 oz" : "+ 250 mL")
                         .font(PactFonts.interBold(13))
+                        .lineLimit(1)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 38)
                         .background(PactPalette.softStrawberry, in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
                 .accessibilityIdentifier("waterAddButton")
             } else if (commitment.kind == .pages || commitment.kind == .minutes) && !isComplete {
                 let unit = commitment.kind == .pages ? String(localized: "unit.pagesShort") : String(localized: "unit.minutesShort")
@@ -926,22 +977,28 @@ struct TodayPactView: View {
                 } label: {
                     Text("+ \(Int(commitment.stepValue.rounded())) \(unit)")
                         .font(PactFonts.interBold(13))
+                        .lineLimit(1)
                         .foregroundStyle(PactPalette.softBerry)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 38)
                         .background(Color.white.opacity(0.85), in: Capsule())
                 }
                 .buttonStyle(.plain)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
                 .accessibilityIdentifier("counterAdd_\(index)")
             } else if commitment.kind == .photo && !isComplete {
                 PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
                     Text(String(localized: "today.photoSnapCTA"))
                         .font(PactFonts.interBold(13))
+                        .lineLimit(1)
                         .foregroundStyle(PactPalette.softBerry)
                         .padding(.horizontal, 12)
                         .frame(minHeight: 38)
                         .background(Color.white.opacity(0.85), in: Capsule())
                 }
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
                 .simultaneousGesture(TapGesture().onEnded {
                     photoTargetCommitmentID = commitment.id
                 })
@@ -1072,8 +1129,11 @@ struct TodayPactView: View {
                              ? String(localized: "today.addPhoto")
                              : String(localized: "today.changePhoto"))
                             .font(PactFonts.interMedium(14))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
                     }
+                    .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 48)
                     .background(theme == .softGirl ? Color.white.opacity(0.82) : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1112,7 +1172,10 @@ struct TodayPactView: View {
                      ? String(localized: "today.resumeTodayShort")
                      : String(localized: "today.pauseTodayShort"))
                     .font(PactFonts.interMedium(14))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .foregroundStyle(isPausedDay ? PactPalette.sageForest : PactPalette.pauseAmber)
+                    .padding(.horizontal, 8)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 48)
                     .background(
@@ -1251,7 +1314,7 @@ struct TodayPactView: View {
             PactHaptics.tick()
         } else {
             log.status = .paused
-            PactHaptics.tap()
+            PactHaptics.pauseShield()
             if !pact.isSample {
                 PactTelemetry.track("pause_day_used", properties: [
                     "day_number": displayDayNumber,

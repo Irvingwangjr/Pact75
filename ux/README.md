@@ -2,11 +2,12 @@
 
 所有设计都在这个目录里，在 GitHub 上直接打开就能看，不依赖任何外部链接。改设计时更新这里，并在 PR 里和代码一起 review。
 
-- `screens/`：每块画板的 PNG（390×844 @2x），按页面分文件夹
-- `source/`：画板源码（`.dc.html`）和 `canvas.json`（布局、页面、标题、便签），改设计就改这里
-- `source/tools/render.js` + `source/support.js`：把源码重新渲染成 PNG 的脚本（见文末）
-
-> PNG 是静态截图。动画和震动的规格见「3. 动效与震动」里的规格表，以及 issue #2、#3。
+| 目录 | 内容 | 怎么看 |
+|---|---|---|
+| `screens/` | 每块画板的 PNG（390×844 @2x），按页面分文件夹 | GitHub 上直接看，下文已内嵌 |
+| `motion/` | 关键交互的 GIF 录屏 | GitHub 上直接看，见「3. 动效与震动」 |
+| `source/` | 可交互的 HTML 原型源码 + `canvas.json` | 本地运行，见「可交互原型」 |
+| `haptics/` | 每个关键时刻的震动文件（苹果 AHAP 格式） | 真机播放，见 `haptics/README.md` |
 
 ![改版前后对比](screens/0-before-after.jpg)
 
@@ -36,9 +37,16 @@
 规则：每个答案都要改变点什么（任务、语气、火漆、提醒、日期）；不问身体数据；不做假进度条；引导中不请求评分；不出现无来源的统计数字。
 
 ## 3. 动效与震动
-| 长按盖章 | 当天落章 | 二选一飞卡 |
+右上角的小标签显示**此刻应该触发的震动类型**（浏览器本身没法震动）。对应的震动文件见 `haptics/`。
+
+| 长按盖章（先提前松手取消，再按满 1 秒） | 当天最后一项完成 → 火漆落下 | 二选一飞卡 |
 |---|---|---|
-| <img src="screens/3-motion-haptics/M1Hold.png" width="200"> | <img src="screens/3-motion-haptics/M2Drop.png" width="200"> | <img src="screens/3-motion-haptics/M3Fly.png" width="200"> |
+| <img src="motion/M1Hold.gif" width="230"> | <img src="motion/M2Drop.gif" width="230"> | <img src="motion/M3Fly.gif" width="230"> |
+| `hold-to-seal.ahap` → `hold-cancel.ahap` / `pact-sealed.ahap` | `task-tick.ahap` → `day-seal-drop.ahap` | `select-card.ahap` |
+
+| 挑火漆印（实时预览） | 5 种任务类型 |
+|---|---|
+| <img src="motion/Q4Seal.gif" width="230"> | <img src="motion/T3Types.gif" width="230"> |
 
 <img src="screens/3-motion-haptics/MotionSpec.png" width="820">
 
@@ -56,12 +64,16 @@
 
 B 版的变化：粉色到蜜桃色的渐变、手写体点缀、闺蜜语气文案（emoji 只用在文案里，不当图标）、贴纸、盖章时的花瓣效果、生活方式照片位。
 
-## 重新渲染 PNG
-改了 `source/` 下的画板之后：
+## 可交互原型
+```bash
+cd ux/source && python3 -m http.server 8765
+# 浏览器打开 http://127.0.0.1:8765/ ，首页列出所有画板，标了 interactive 的可以点
+```
+大多数画板直接双击 `.dc.html` 也能打开；`AToday`、`ASealed` 引用了其他画板，必须用本地服务器打开。`support.js` 是一个轻量运行时：支持 `{{}}` 占位、`sc-for`、`sc-if`、`dc-import`、点击 / 按下 / 松开事件和 `setState` 重新渲染。
 
+## 改设计后重新生成 PNG
 ```bash
 cd ux/source && python3 -m http.server 8765 &
 node tools/render.js "$PWD" ../screens-new   # 按 canvas.json 的 order 逐块截图
 ```
-
-渲染完把新图按页面挪到 `screens/` 对应的文件夹里。`support.js` 只是一个用于截图的简化渲染器，只支持 `{{}}` 占位、`sc-for`、`sc-if`、`dc-import` 这几种语法；交互和动画不会被渲染。
+渲染完把新图按页面挪到 `screens/` 对应的文件夹里。GIF 用 Playwright 录屏后再用 ffmpeg 转换。

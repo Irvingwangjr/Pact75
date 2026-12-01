@@ -58,6 +58,9 @@ struct ContentView: View {
                                     withAnimation(.snappy(duration: 0.24)) {
                                         selectedTab = .journey
                                     }
+                                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.16) {
+                                        PactHaptics.wallNewSeal()
+                                    }
                                 }
                             )
                         case .journey:

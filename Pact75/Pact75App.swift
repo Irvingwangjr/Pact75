@@ -14,6 +14,9 @@ struct Pact75App: App {
             UserDefaults.standard.set(false, forKey: "hasCompletedPactOnboarding")
             UserDefaults.standard.set(WaterUnit.oz.rawValue, forKey: "waterUnit")
             UserDefaults.standard.set(PactVisualTheme.editorial.rawValue, forKey: "pactVisualTheme")
+        } else if UserDefaults.standard.object(forKey: "waterUnit") == nil {
+            let defaultUnit: WaterUnit = Locale.current.measurementSystem == .us ? .oz : .ml
+            UserDefaults.standard.set(defaultUnit.rawValue, forKey: "waterUnit")
         }
 
         let schema = Schema([

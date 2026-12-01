@@ -93,7 +93,10 @@ struct PactOnboardingView: View {
 
     private var pactTitle: String {
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return name.isEmpty ? "\(targetDays)-Day Personal Reset" : "\(name)'s \(targetDays)-Day Pact"
+        if name.isEmpty {
+            return String(format: String(localized: "onboarding.pactTitle.unnamedFormat"), targetDays)
+        }
+        return String(format: String(localized: "onboarding.pactTitle.namedFormat"), name, targetDays)
     }
 
     var body: some View {
@@ -348,6 +351,8 @@ struct PactOnboardingView: View {
                  + Text(String(localized: "quiz.thatWord"))
                     .font(PactFonts.frauncesBold(34))
                     .foregroundStyle(PactPalette.inkPrimary))
+                .lineLimit(2)
+                .minimumScaleFactor(0.75)
 
                 Text(question.prompt)
                     .font(PactFonts.interRegular(15))
@@ -384,24 +389,26 @@ struct PactOnboardingView: View {
                 ZStack {
                     Color(pactHex: option.tintHex)
                     Text(option.glyph)
-                        .font(PactFonts.frauncesItalic(64))
+                        .font(PactFonts.latinItalic(60))
                         .foregroundStyle(Color(pactHex: option.inkHex))
                 }
                 .frame(maxWidth: .infinity)
-                .frame(height: 196)
+                .frame(height: 172)
 
-                VStack(alignment: .leading, spacing: 2) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(option.title)
-                        .font(PactFonts.frauncesBold(20))
+                        .font(PactFonts.frauncesBold(19))
                         .foregroundStyle(PactPalette.inkPrimary)
                         .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                     Text(option.subtitle)
                         .font(PactFonts.interRegular(13))
                         .foregroundStyle(PactPalette.inkSecondary)
                         .lineLimit(2)
+                        .minimumScaleFactor(0.85)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(16)
+                .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
+                .padding(14)
                 .background(PactPalette.paperCard)
             }
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
@@ -533,8 +540,11 @@ struct PactOnboardingView: View {
                             startOption = opt
                         } label: {
                             Text(opt.title)
-                                .font(.subheadline.weight(.semibold))
+                                .font(PactFonts.interSemiBold(14))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                                 .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
+                                .padding(.horizontal, 6)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 44)
                                 .background(selected ? PactPalette.inkPrimary : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -565,8 +575,10 @@ struct PactOnboardingView: View {
                             PactHaptics.selection()
                             targetDays = days
                         } label: {
-                            Text("\(days)d")
-                                .font(.subheadline.weight(.semibold))
+                            Text(String(format: String(localized: "onboarding.daysShortFormat"), days))
+                                .font(PactFonts.interSemiBold(14))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
                                 .monospacedDigit()
                                 .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
                                 .frame(maxWidth: .infinity)
@@ -732,12 +744,16 @@ struct PactOnboardingView: View {
                             Text(item.title)
                                 .font(PactFonts.interMedium(15))
                                 .foregroundStyle(PactPalette.inkPrimary)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                             Text(commitmentMetaLabel(item))
                                 .font(PactFonts.interRegular(12))
                                 .foregroundStyle(PactPalette.inkSecondary)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.85)
                         }
 
-                        Spacer()
+                        Spacer(minLength: 6)
 
                         if item.kind == .water || item.kind == .pages || item.kind == .minutes {
                             HStack(spacing: 6) {
@@ -762,6 +778,7 @@ struct PactOnboardingView: View {
                                 .buttonStyle(.plain)
                             }
                             .foregroundStyle(PactPalette.inkPrimary)
+                            .fixedSize(horizontal: true, vertical: false)
                         }
 
                         if drafts.count > 1 {
@@ -872,7 +889,9 @@ struct PactOnboardingView: View {
                                             .strokeBorder(selected ? PactPalette.inkPrimary : Color.clear, lineWidth: 2)
                                     )
                                 Text(col.displayName)
-                                    .font(.caption.weight(selected ? .semibold : .regular))
+                                    .font(PactFonts.interMedium(12))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .foregroundStyle(PactPalette.inkPrimary)
                             }
                             .frame(maxWidth: .infinity)
@@ -911,7 +930,7 @@ struct PactOnboardingView: View {
                                                 .font(.title3)
                                         } else {
                                             Text(initialLetter)
-                                                .font(.system(.title3, design: .serif, weight: .bold))
+                                                .font(PactFonts.numeralBold(20))
                                         }
                                     }
                                     .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
@@ -934,7 +953,9 @@ struct PactOnboardingView: View {
                                     }
                                 }
                                 Text(emb.displayName)
-                                    .font(.caption.weight(selected ? .semibold : .regular))
+                                    .font(PactFonts.interMedium(12))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .foregroundStyle(PactPalette.inkPrimary)
                             }
                             .frame(maxWidth: .infinity)
@@ -1068,8 +1089,8 @@ struct PactOnboardingView: View {
 
     private var reminderExplainerScreen: some View {
         let person = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewName = person.isEmpty ? "Mia" : person
-        let timeLabel = answers.prefersMorningReminder ? "8:00 AM" : "9:30 PM"
+        let previewName = person.isEmpty ? String(localized: "onboarding.name.defaultPreview") : person
+        let timeLabel = answers.defaultReminderTimeString
 
         return VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 8) {
@@ -1242,9 +1263,12 @@ struct PactOnboardingView: View {
                         PactHaptics.selection()
                         selectedAttribution = source
                     } label: {
-                        Text(source)
-                            .font(.subheadline.weight(.semibold))
+                        Text(PactTaskLibrary.localizedAttributionLabel(for: source))
+                            .font(PactFonts.interSemiBold(14))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                             .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
+                            .padding(.horizontal, 8)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 48)
                             .background(selected ? activeSealColor : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))

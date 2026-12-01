@@ -4,7 +4,7 @@
 > 1. **Before implementing any new feature, screen, or bugfix**, add its leaf nodes to this tree first.
 > 2. **Before committing or shipping to TestFlight**, every leaf node MUST be backed by automated tests (`Pact75Tests`, `Pact75UITests`, or `preflight_audit.py`) and marked `✅` (zero open gaps or unchecked items).
 
-## Feature × State Coverage Tree (25 / 25 = 100% Automated ✅)
+## Feature × State Coverage Tree (29 / 29 = 100% Automated ✅)
 
 ```text
 Pact75 Test Coverage Tree (100% Automated)
@@ -40,13 +40,19 @@ Pact75 Test Coverage Tree (100% Automated)
 │   ├── 5.3 Paywall 顶部 56pt WaxSealView + 吸底首屏免滚动 CTA + 恢复购买 ................. ✅ XCUITest + 📸
 │   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 完整导出 ........................................ ✅ XCTest + XCUITest
 │
-└── 6. 合规、埋点与发版红线 (Compliance & Preflight Gate + Issue #1)
-    ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数 / 3.1.2(c) EULA 链接 ........ ✅ preflight_audit CI
-    ├── 6.2 隐私清单声明 ProductInteraction + DeviceID 且 QA 静默 PostHog 匿名载荷 ........ ✅ XCTest + preflight CI
-    └── 6.3 商标防火墙（零 75 Hard / 75 Soft）+ 零 HealthKit + AppIcon 接线 ............... ✅ XCTest + preflight CI
+├── 6. 合规、埋点与发版红线 (Compliance & Preflight Gate + Issue #1)
+│   ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数 / 3.1.2(c) EULA 链接 ........ ✅ preflight_audit CI
+│   ├── 6.2 隐私清单声明 ProductInteraction + DeviceID 且 QA 静默 PostHog 匿名载荷 ........ ✅ XCTest + preflight CI
+│   └── 6.3 商标防火墙（零 75 Hard / 75 Soft）+ 零 HealthKit + AppIcon 接线 ............... ✅ XCTest + preflight CI
+│
+└── 7. 视觉、多语、触觉 AHAP 与微调契约 (Soft Journal UX + Issue #6)
+    ├── 7.1 克制项（Avoid）默认达成 + 未来日期不误判完成 .................................. ✅ XCTest (Unit)
+    ├── 7.2 修订契约每周最多 1 次冷却校验（不抹除历史印章） ................................ ✅ XCTest (Unit)
+    ├── 7.3 5 语言完整打包（含 25 项任务库与示例契约）+ 拉丁/CJK OFL 字体注册 ............. ✅ XCTest + 📸
+    └── 7.4 Core Haptics 10 份 AHAP 打包与 CHHapticPattern 解析 + 降级回退 ................ ✅ XCTest (Unit)
 ```
 
-## Traceability Checklist (25 / 25 Automated)
+## Traceability Checklist (29 / 29 Automated)
 
 - [x] `1.1` Full 16-screen onboarding personalized flow completes under 90s (`Pact75FlowUITests.testOnboardingFullPersonalizedPathUnderNinetySeconds`)
 - [x] `1.2` Full-skip onboarding path completes under 30s with safe defaults (`Pact75FlowUITests.testOnboardingFullSkipPathUnderThirtySeconds`)
@@ -73,3 +79,7 @@ Pact75 Test Coverage Tree (100% Automated)
 - [x] `6.1` `Localizable.strings` lint, format-specifier parity, Info.plist, metadata limits & 3.1.2(c) EULA URL (`preflight_audit.py`)
 - [x] `6.2` Privacy manifest declares `ProductInteraction` + `DeviceID` and QA suppresses PostHog telemetry (`Pact75EngineTests.testTelemetryPayloadPrivacyAndQASuppression`, `preflight_audit.py`)
 - [x] `6.3` Zero trademark strings, zero HealthKit entitlements, wired AppIcon (`Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`, `preflight_audit.py`)
+- [x] `7.1` Avoid tasks default to kept without falsely completing unlogged future days (`Pact75EngineTests.testAvoidTaskDefaultKeptAndUpcomingSafety`)
+- [x] `7.2` Weekly amendment cooldown prevents >1 amendment per 7 days while preserving past seals (`Pact75EngineTests.testPactWeeklyAmendmentGuard`)
+- [x] `7.3` All 5 locales (including 25 library tasks & sample pact) and OFL Latin + CJK fonts (`ZCOOLXiaoWei`, `LXGWWenKaiLite`) bundled and registered (`Pact75EngineTests.testFiveLocalesAndBundledFontsPresent`)
+- [x] `7.4` All 10 Core Haptics `.ahap` cues bundled in `Pact75.app` and parsed cleanly via `CHHapticPattern(contentsOf:)` (`Pact75EngineTests.testAllTenAHAPFilesBundledAndParseWithCoreHaptics`)
