@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Choose your seal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 24px 32px 24px; gap: 20px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1">Choose your <span style="font-style: italic; font-weight: 500; color: #B04459">seal</span>.</h1>
+    <p style="margin: 0; font-size: 15px; color: #6E5F5A">You’ll press it on every day you keep.</p>
+  </div>
+
+  <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+    <svg width="200" height="200" viewBox="0 0 100 100" aria-hidden="true" style="transform: rotate(-6deg); filter: drop-shadow(0 12px 14px rgba(46,36,34,0.22))">
+      <defs><linearGradient id="sheenQ" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.32"></stop><stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.22"></stop></linearGradient></defs>
+      <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="{{wax}}"></path>
+      <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="url(#sheenQ)"></path>
+      <circle cx="50" cy="51" r="31" fill="none" stroke="#000" stroke-opacity="0.15" stroke-width="3"></circle>
+      <circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="2"></circle>
+      <sc-if value="{{isInitial}}" hint-placeholder-val="{{ true }}"><text x="50" y="61" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-weight="500" font-size="32" fill="#fff">M</text></sc-if>
+      <sc-if value="{{isMoon}}" hint-placeholder-val="{{ false }}"><path d="M57 34 A17 17 0 1 0 57 66 A13 13 0 1 1 57 34 Z" fill="#fff" fill-opacity="0.92"></path></sc-if>
+      <sc-if value="{{isStar}}" hint-placeholder-val="{{ false }}"><path d="M50 33 L54.5 45 L67 45.5 L57 53 L60.5 65 L50 58 L39.5 65 L43 53 L33 45.5 L45.5 45 Z" fill="#fff" fill-opacity="0.92"></path></sc-if>
+      <sc-if value="{{isBloom}}" hint-placeholder-val="{{ false }}"><g fill="#fff" fill-opacity="0.92"><circle cx="50" cy="40" r="7"></circle><circle cx="59.5" cy="47" r="7"></circle><circle cx="56" cy="58" r="7"></circle><circle cx="44" cy="58" r="7"></circle><circle cx="40.5" cy="47" r="7"></circle></g><circle cx="50" cy="50" r="5" fill="{{wax}}"></circle></sc-if>
+    </svg>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 600; color: #6E5F5A">Wax</div>
+    <div style="display: flex; gap: 12px">
+      <sc-for list="{{colors}}" as="c" hint-placeholder-count="4">
+        <button type="button" onClick="{{c.pick}}" aria-label="{{c.name}}" style="width: 52px; height: 52px; border-radius: 26px; border: {{c.ring}}; background: #FFFDFB; padding: 4px; cursor: pointer; box-sizing: border-box">
+          <span style="display: block; width: 100%; height: 100%; border-radius: 22px; background: {{c.hex}}"></span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <div style="font-size: 13px; font-weight: 600; color: #6E5F5A">Emblem</div>
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+      <sc-for list="{{emblems}}" as="e" hint-placeholder-count="4">
+        <button type="button" onClick="{{e.pick}}" style="min-height: 52px; border-radius: 16px; border: {{e.ring}}; background: {{e.bg}}; font: 500 14px Inter, sans-serif; color: #2E2422; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px">
+          <span>{{e.name}}</span>
+          <span style="font-size: 11px; color: #8E3346">{{e.tag}}</span>
+        </button>
+      </sc-for>
+    </div>
+  </div>
+
+  <a href="Q5Sign.dc.html" style="min-height: 54px; border-radius: 16px; background: #2E2422; color: #FFFDFB; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">This is my seal</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { color: '#B04459', emblem: 'initial' }; }
+  renderVals() {
+    const cs = [
+      { name: 'Rose', hex: '#B04459' }, { name: 'Sage', hex: '#47725F' },
+      { name: 'Lavender', hex: '#6A5A8C' }, { name: 'Cocoa', hex: '#7A5240' }
+    ];
+    const es = [
+      { id: 'initial', name: 'Initial', tag: '' }, { id: 'moon', name: 'Moon', tag: '' },
+      { id: 'star', name: 'Star', tag: '' }, { id: 'bloom', name: 'Bloom', tag: 'Pro' }
+    ];
+    const s = this.state;
+    return {
+      wax: s.color,
+      isInitial: s.emblem === 'initial', isMoon: s.emblem === 'moon', isStar: s.emblem === 'star', isBloom: s.emblem === 'bloom',
+      colors: cs.map((c) => ({ ...c, pick: () => this.setState({ color: c.hex }), ring: c.hex === s.color ? '2px solid #2E2422' : '1px solid #ECE0D8' })),
+      emblems: es.map((e) => ({ ...e, pick: () => this.setState({ emblem: e.id }), ring: e.id === s.emblem ? '1.5px solid #B04459' : '1px solid #ECE0D8', bg: e.id === s.emblem ? '#F9E6E9' : '#FFFDFB' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

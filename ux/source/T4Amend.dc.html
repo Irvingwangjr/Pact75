@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Amend the pact</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 20px 28px 20px; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 30px; line-height: 1.1">Amend your <span style="font-style: italic; font-weight: 500; color: #B04459">pact</span></h1>
+    <p style="margin: 0; font-size: 15px; line-height: 1.45; color: #6E5F5A">Life changes. Your promise can too — deliberately. Changes start tomorrow; your past seals stay as they are.</p>
+  </div>
+
+  <div style="background: #FFFDFB; border: 1px solid #ECE0D8; border-radius: 20px; padding: 6px 0">
+    <div style="padding: 10px 16px; display: flex; justify-content: space-between; font-size: 15px"><span>Pilates</span><span style="color: #6E5F5A">30 min</span></div>
+    <div style="padding: 10px 16px; display: flex; justify-content: space-between; font-size: 15px"><span>Water</span><span style="color: #6E5F5A">64 oz</span></div>
+    <div style="padding: 10px 16px; display: flex; justify-content: space-between; font-size: 15px; background: #F7ECDD"><span><span style="text-decoration: line-through; color: #7A6B65">Read</span>&#160;&#160;Read</span><span><span style="text-decoration: line-through; color: #7A6B65">10 pages</span>&#160;&#160;<b>5 pages</b></span></div>
+    <div style="padding: 10px 16px; display: flex; justify-content: space-between; font-size: 15px; background: #E6F0EA"><span>+ Stretch</span><span style="color: #2F5A47; font-weight: 600">new · 10 min</span></div>
+    <div style="padding: 10px 16px; display: flex; justify-content: space-between; font-size: 15px"><span>Night journal</span><span style="color: #6E5F5A">check</span></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 8px">
+    <label for="why" style="font-size: 13px; font-weight: 600; color: #6E5F5A">Why the change? (only you see this)</label>
+    <input id="why" type="text" value="Exam month — keeping it doable." style="min-height: 48px; border: 1px solid #ECE0D8; border-radius: 14px; padding: 0 14px; font: 15px Inter, sans-serif; background: #FFFDFB; color: #2E2422">
+  </div>
+
+  <div style="background: #FFFDFB; border: 1px solid #ECE0D8; border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px">
+    <div style="font-size: 13px; font-weight: 600; color: #6E5F5A">Pact history</div>
+    <div style="font-size: 14px; display: flex; justify-content: space-between"><span>Signed</span><span style="color: #6E5F5A">Day 1 · Jan 1</span></div>
+    <div style="font-size: 14px; display: flex; justify-content: space-between"><span style="color: #B04459; font-weight: 600">Amendment 1</span><span style="color: #6E5F5A">from Day 15 · Jan 15</span></div>
+  </div>
+
+  <div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; align-items: center">
+    <a href="M1Hold.dc.html" style="align-self: stretch; min-height: 54px; border-radius: 16px; background: #B04459; color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Hold to re-seal</a>
+    <div style="font-size: 12px; color: #7A6B65">Max one amendment a week · no change can erase a seal</div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

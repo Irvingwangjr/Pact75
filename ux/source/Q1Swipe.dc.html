@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This or that</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 24px 32px 24px; gap: 22px">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 13px; color: #6E5F5A">Getting to know you</div>
+    <div style="font-size: 13px; font-weight: 600; color: #B04459">{{step}} / 6</div>
+  </div>
+  <div style="height: 4px; border-radius: 2px; background: #ECE0D8"><div style="height: 4px; border-radius: 2px; background: #B04459; width: {{pct}}"></div></div>
+
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1.1">This <span style="font-style: italic; font-weight: 500; color: #B04459">or</span> that?</h1>
+    <p style="margin: 0; font-size: 15px; color: #6E5F5A">{{prompt}}</p>
+  </div>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+    <button type="button" onClick="{{pickA}}" style="border: 1px solid #ECE0D8; border-radius: 22px; background: #FFFDFB; padding: 0; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; text-align: left">
+      <div style="flex-grow: 1; background: {{a.tint}}; display: flex; align-items: center; justify-content: center">
+        <span style="font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 64px; color: {{a.ink}}">{{a.glyph}}</span>
+      </div>
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 20px; color: #2E2422">{{a.label}}</span>
+        <span style="font-size: 13px; color: #6E5F5A">{{a.sub}}</span>
+      </div>
+    </button>
+    <button type="button" onClick="{{pickB}}" style="border: 1px solid #ECE0D8; border-radius: 22px; background: #FFFDFB; padding: 0; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; text-align: left">
+      <div style="flex-grow: 1; background: {{b.tint}}; display: flex; align-items: center; justify-content: center">
+        <span style="font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 64px; color: {{b.ink}}">{{b.glyph}}</span>
+      </div>
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 2px">
+        <span style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 20px; color: #2E2422">{{b.label}}</span>
+        <span style="font-size: 13px; color: #6E5F5A">{{b.sub}}</span>
+      </div>
+    </button>
+  </div>
+
+  <div style="background: #F9E6E9; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #8E3346; line-height: 1.4">{{effect}}</div>
+
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <button type="button" onClick="{{back}}" style="min-height: 44px; padding: 0 12px; border: none; background: transparent; color: #6E5F5A; font: 500 15px Inter, sans-serif; cursor: pointer">Back</button>
+    <a href="Q2Quit.dc.html" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; color: #6E5F5A; font-size: 15px; text-decoration: none">Skip</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { i: 0 }; }
+  renderVals() {
+    const pairs = [
+      { prompt: 'Your ideal morning starts with…', effect: 'Shapes your default tasks: a slow ritual vs. an early win.',
+        a: { label: 'Matcha', sub: 'slow & soft', glyph: 'm', tint: '#E6F0EA', ink: '#47725F' },
+        b: { label: 'Coffee', sub: 'up & out', glyph: 'c', tint: '#F7ECDD', ink: '#97693A' } },
+      { prompt: 'You move best with…', effect: 'Sets your movement task: 30-min pilates or a 45-min workout.',
+        a: { label: 'Pilates', sub: 'mat & breath', glyph: 'p', tint: '#F9E6E9', ink: '#B04459' },
+        b: { label: 'Gym', sub: 'lift & sweat', glyph: 'g', tint: '#F5EDE7', ink: '#6E5F5A' } },
+      { prompt: 'You reflect best…', effect: 'Sets your daily reminder: 8:00 am or 9:30 pm.',
+        a: { label: 'Morning pages', sub: 'fresh start', glyph: 'a', tint: '#F7ECDD', ink: '#97693A' },
+        b: { label: 'Night journal', sub: 'wind down', glyph: 'n', tint: '#E9E4F2', ink: '#6A5A8C' } },
+      { prompt: 'Cheer me on…', effect: 'Sets the voice of every message: gentle or hype.',
+        a: { label: 'Softly', sub: 'you’ve got this', glyph: 's', tint: '#E6F0EA', ink: '#47725F' },
+        b: { label: 'Loudly', sub: 'LOCK IN', glyph: 'L', tint: '#F9E6E9', ink: '#B04459' } },
+      { prompt: 'You stay on track best…', effect: 'Decides whether we suggest inviting a witness.',
+        a: { label: 'Solo', sub: 'my quiet thing', glyph: 'i', tint: '#F5EDE7', ink: '#6E5F5A' },
+        b: { label: 'With a friend', sub: 'keep me honest', glyph: 'w', tint: '#F9E6E9', ink: '#B04459' } },
+      { prompt: 'You like to remember days…', effect: 'Turns on a daily photo slot, or keeps it tick-only.',
+        a: { label: 'A photo', sub: 'see my glow up', glyph: 'f', tint: '#E9E4F2', ink: '#6A5A8C' },
+        b: { label: 'Just a tick', sub: 'keep it light', glyph: 't', tint: '#E6F0EA', ink: '#47725F' } }
+    ];
+    const i = this.state.i;
+    const p = pairs[i];
+    const next = () => this.setState({ i: (i + 1) % pairs.length });
+    return {
+      step: String(i + 1), pct: Math.round((i + 1) * 100 / pairs.length) + '%', prompt: p.prompt, effect: p.effect, a: p.a, b: p.b,
+      pickA: next, pickB: next, back: () => this.setState({ i: Math.max(0, i - 1) })
+    };
+  }
+}
+</script>
+</body>
+</html>

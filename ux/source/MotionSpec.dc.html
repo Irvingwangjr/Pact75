@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Motion and haptics spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 800px; height: 844px; box-sizing: border-box; background: #FFFDFB; font-family: Inter, system-ui, sans-serif; color: #2E2422; padding: 40px; display: flex; flex-direction: column; gap: 20px">
+  <div style="display: flex; flex-direction: column; gap: 6px">
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 30px">Motion &amp; haptics spec</h1>
+    <p style="margin: 0; font-size: 14px; color: #6E5F5A">SwiftUI springs and UIKit feedback generators. One authored ritual — the seal — gets the richest feel; everything else stays light.</p>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 150px 1fr 140px 170px; border: 1px solid #ECE0D8; border-radius: 14px; overflow: hidden; font-size: 13px; line-height: 1.4">
+    <div style="padding: 10px 12px; background: #F5EDE7; font-weight: 600">Moment</div>
+    <div style="padding: 10px 12px; background: #F5EDE7; font-weight: 600">Animation</div>
+    <div style="padding: 10px 12px; background: #F5EDE7; font-weight: 600">Timing</div>
+    <div style="padding: 10px 12px; background: #F5EDE7; font-weight: 600">Haptic</div>
+
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="9">
+      <div style="padding: 10px 12px; border-top: 1px solid #ECE0D8; font-weight: 600">{{r.m}}</div>
+      <div style="padding: 10px 12px; border-top: 1px solid #ECE0D8">{{r.a}}</div>
+      <div style="padding: 10px 12px; border-top: 1px solid #ECE0D8; font-family: ui-monospace, Menlo, monospace; font-size: 12px">{{r.t}}</div>
+      <div style="padding: 10px 12px; border-top: 1px solid #ECE0D8; font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: #8E3346">{{r.h}}</div>
+    </sc-for>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; font-size: 13px; line-height: 1.45">
+    <div style="background: #F9E6E9; border-radius: 14px; padding: 14px 16px">
+      <div style="font-weight: 600; margin-bottom: 4px">Reduce Motion on</div>
+      Drops, flights and wobbles become 200–300 ms cross-fades. Haptics stay — they carry the meaning.
+    </div>
+    <div style="background: #E6F0EA; border-radius: 14px; padding: 14px 16px">
+      <div style="font-weight: 600; margin-bottom: 4px">Rules</div>
+      Call <span style="font-family: ui-monospace, Menlo, monospace">prepare()</span> on touch-down. Never fire two strong haptics within 120 ms. No haptics while scrolling. Respect the system haptics switch.
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":800,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { rows: [
+      { m: 'This-or-that tap', a: 'Picked card lifts 1.05, flies off ±460 px with 14° tilt; other card sinks. Next pair rises 60 px.', t: '300 ms out · 280 ms in · easeInOut', h: '.selectionChanged()' },
+      { m: 'Hold to seal (during)', a: 'Ring fills; seal presses down to 0.94, shadow shortens.', t: 'holdMs 1000 · linear', h: 'soft ×3 → medium at 75%' },
+      { m: 'Hold released early', a: 'Ring springs back to 0, seal returns.', t: 'spring(0.3, 0.8)', h: '.light' },
+      { m: 'Pact sealed', a: 'Seal pops 1.12 → 0.98 → 1; “Pact sealed.” fades up.', t: '450 ms · spring(0.45, 0.6)', h: '.heavy + .success' },
+      { m: 'Task ticked', a: 'Check scales 0.6 → 1, row tints sage.', t: '180 ms · easeOut', h: '.light' },
+      { m: 'Last task → day sealed', a: 'Pink sheet fades in; seal drops from above, lands at 68%, small bounce; dent ripple; title fades up at 520 ms.', t: '600 ms drop · spring(0.6, 0.65)', h: '.rigid at land (≈410 ms) → .success +150 ms' },
+      { m: 'New seal on wall', a: 'Seal scales in 0.4 → 1 with −8° settle; neighbours nudge 2 px.', t: '300 ms · spring(0.35, 0.7)', h: '.light' },
+      { m: 'Pause shield on', a: 'Amber shield slides over the day, counter freezes.', t: '250 ms · easeOut', h: '.medium' },
+      { m: 'Day 75 letter opens', a: 'Seal cracks in two, flap lifts, paper slides up.', t: '900 ms sequence', h: '.medium ×2 (crack) → .success' }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

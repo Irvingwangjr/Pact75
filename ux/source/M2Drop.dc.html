@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Day sealed drop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+@keyframes bgIn{from{opacity:0}to{opacity:1}}
+@keyframes sealDrop{0%{transform:translateY(-460px) scale(1.5) rotate(-24deg);opacity:0}12%{opacity:1}68%{transform:translateY(0) scale(.9) rotate(-6deg)}84%{transform:translateY(-6px) scale(1.05) rotate(-9deg)}100%{transform:translateY(0) scale(1) rotate(-8deg)}}
+@keyframes dent{0%{transform:scale(.6);opacity:0}68%{transform:scale(.6);opacity:0}72%{opacity:.55}100%{transform:scale(1.6);opacity:0}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes hapA{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+@keyframes hapB{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; position: relative; overflow: hidden">
+  <div style="position: absolute; top: 20px; right: 20px; z-index: 5; min-height: 32px; padding: 0 12px; border-radius: 16px; background: {{chipBg}}; color: {{chipFg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; animation: {{chipAnim}}">
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M8 6v12M12 3v18M16 6v12M20 9v6"></path></svg>
+    <span>{{haptic}}</span>
+  </div>
+
+  <div style="padding: 72px 20px 0 20px; display: flex; flex-direction: column; gap: 16px">
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 34px">Day 14 <span style="font-weight: 500; font-style: italic; color: #6E5F5A; font-size: 24px">of 75</span></div>
+    <div style="background: #FFFDFB; border: 1px solid #ECE0D8; border-radius: 20px">
+      <div style="padding: 16px; border-bottom: 1px solid #F5EDE7; color: #6E5F5A">✓&#160;&#160;45 min movement</div>
+      <div style="padding: 16px; border-bottom: 1px solid #F5EDE7; color: #6E5F5A">✓&#160;&#160;64 oz water</div>
+      <div style="padding: 16px; border-bottom: 1px solid #F5EDE7; color: #6E5F5A">✓&#160;&#160;Read 10 pages</div>
+      <div style="padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <span>Night journal</span>
+        <button type="button" onClick="{{complete}}" style="min-height: 44px; padding: 0 16px; border-radius: 14px; border: none; background: #B04459; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Mark done</button>
+      </div>
+    </div>
+    <div style="font-size: 14px; color: #6E5F5A">Tap “Mark done” on the last task to see the seal drop.</div>
+  </div>
+
+  <sc-if value="{{sealed}}" hint-placeholder-val="{{ false }}">
+    <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background: #F9E6E9; animation: {{bgAnim}}; display: flex; flex-direction: column; align-items: center; padding: 150px 24px 40px 24px; box-sizing: border-box; gap: 30px">
+      <div style="position: relative; width: 220px; height: 220px">
+        <div style="position: absolute; left: 20px; top: 150px; width: 180px; height: 40px; border-radius: 50%; background: rgba(142,51,70,0.25); animation: {{dentAnim}}"></div>
+        <div style="position: absolute; left: 0; top: 0; width: 220px; height: 220px; animation: {{dropAnim}}; filter: drop-shadow(0 14px 18px rgba(176,68,89,0.35))">
+          <svg width="220" height="220" viewBox="0 0 100 100" aria-hidden="true">
+            <defs><linearGradient id="sheenM2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"></stop><stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.22"></stop></linearGradient></defs>
+            <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="#B04459"></path>
+            <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="url(#sheenM2)"></path>
+            <circle cx="50" cy="51" r="31" fill="none" stroke="#000" stroke-opacity="0.16" stroke-width="3"></circle>
+            <circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity="0.3" stroke-width="2"></circle>
+            <text x="50" y="59" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="26" fill="#fff">14</text>
+          </svg>
+        </div>
+      </div>
+      <div style="text-align: center; display: flex; flex-direction: column; gap: 10px; animation: {{textAnim}}">
+        <div style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 36px">Day 14 <span style="font-style: italic; font-weight: 500; color: #B04459">sealed.</span></div>
+        <div style="font-size: 16px; color: #6E5F5A; line-height: 1.45">You kept your promise today.</div>
+      </div>
+      <button type="button" onClick="{{replay}}" style="margin-top: auto; min-height: 48px; padding: 0 20px; border-radius: 24px; border: 1px solid #ECE0D8; background: #FFFDFB; color: #2E2422; font: 500 15px Inter, sans-serif; cursor: pointer">Replay</button>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"reduceMotion":{"editor":"boolean","default":false},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sealed: false, haptic: 'No haptic', pulse: 0 }; this.timers = []; }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  buzz(label, at) {
+    this.timers.push(setTimeout(() => this.setState((s) => ({ haptic: label, pulse: s.pulse + 1 })), at));
+    this.timers.push(setTimeout(() => this.setState({ haptic: 'No haptic' }), at + 650));
+  }
+  renderVals() {
+    const rm = this.props.reduceMotion ?? false;
+    const complete = () => {
+      this.timers.forEach(clearTimeout); this.timers = [];
+      this.setState({ sealed: true });
+      this.buzz('.light (tick)', 0);
+      if (rm) { this.buzz('.success', 250); } else { this.buzz('.rigid (lands)', 410); this.buzz('.success', 560); }
+    };
+    const replay = () => { this.timers.forEach(clearTimeout); this.timers = []; this.setState({ sealed: false, haptic: 'No haptic' }); };
+    const active = this.state.haptic !== 'No haptic';
+    return {
+      complete, replay, sealed: this.state.sealed,
+      bgAnim: 'bgIn 220ms ease-out both',
+      dropAnim: rm ? 'bgIn 300ms ease-out both' : 'sealDrop 600ms cubic-bezier(.2,.7,.3,1) both',
+      dentAnim: rm ? 'none' : 'dent 900ms ease-out both',
+      textAnim: rm ? 'fadeUp 300ms ease-out both' : 'fadeUp 420ms 520ms ease-out both',
+      haptic: this.state.haptic,
+      chipBg: active ? '#B04459' : '#F5EDE7',
+      chipFg: active ? '#FFFFFF' : '#6E5F5A',
+      chipAnim: active ? ((this.state.pulse % 2) ? 'hapA 420ms ease-out' : 'hapB 420ms ease-out') : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>
