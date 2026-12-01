@@ -1,4 +1,4 @@
-/* Pact75 — Editorial Paper & Wax Seal (English US) */
+/* Pact75 — Soft Journal & Rose Wax Seal (English US) */
 
 "tab.today" = "Today";
 "tab.journey" = "Journey";
@@ -8,6 +8,7 @@
 "common.close" = "Close";
 "common.done" = "Done";
 "common.continue" = "Continue";
+"common.skip" = "Skip";
 "common.add" = "Add";
 "common.remove" = "Remove";
 "common.share" = "Share";
@@ -22,27 +23,74 @@
 "commitment.pagesTargetFormat" = "%d pages / day";
 "commitment.minutesTargetFormat" = "%d min / day";
 
-"onboarding.step1.title" = "Choose Your Pact";
-"onboarding.step1.subtitle" = "Pick a focused horizon. You can tailor every daily commitment next.";
-"onboarding.step2.title" = "Set Your Commitments";
-"onboarding.step2.subtitle" = "Keep what matters, remove what doesn't, or add your own daily anchors.";
-"onboarding.step3.title" = "Seal Your Pact";
-"onboarding.step3.subtitle" = "Your progress stays 100% private on this iPhone with fair pause protection.";
-"onboarding.pactNameLabel" = "Pact Title";
-"onboarding.pactNamePlaceholder" = "75-Day Personal Reset";
-"onboarding.addCustomHeader" = "Add a Custom Commitment";
+/* Onboarding v2 (16 Screens) */
+"onboarding.name.title" = "Every pact starts with a name";
+"onboarding.name.subtitle" = "We'll emboss your initial onto your personal wax seal and Day 75 certificate.";
+"onboarding.name.placeholder" = "Your first name";
+"onboarding.name.sealCaption" = "Your personal wax seal preview";
+"onboarding.name.footer" = "About a minute · no account needed";
+
+"onboarding.quit.title" = "What made past challenges fade?";
+"onboarding.schedule.title" = "When do you begin?";
+"onboarding.schedule.startLabel" = "Start Date";
+"onboarding.schedule.durationLabel" = "Challenge Horizon";
+"onboarding.schedule.intensityLabel" = "Daily Intensity";
+
+"onboarding.persona.title" = "Your Pact Persona";
+"onboarding.persona.shareCTA" = "Share my persona";
+"onboarding.persona.looksLikeMe" = "Looks like me";
+
+"onboarding.step2.title" = "Your Daily Commitments";
+"onboarding.editor.subtitle" = "Tailored from your answers. Swap templates, tweak targets, or keep it light.";
+"onboarding.editor.maxReachedHint" = "Fewer habits make 75 days much easier to keep (max 6).";
+"onboarding.editor.openLibrary" = "Add from library or write your own";
+"onboarding.library.title" = "Habit Library";
+"onboarding.addCustomHeader" = "Write Your Own Commitment";
 "onboarding.addCustomPlaceholder" = "e.g., No late caffeine, 20 min stretch";
 "onboarding.commitmentType" = "Commitment Type";
-"onboarding.dateSpanFormat" = "%d days • %@ to %@";
-"onboarding.fairPromise" = "Yesterday backfill & Pause Day shields keep honest rest days from erasing weeks of effort.";
-"onboarding.signPactCTA" = "Sign My Pact";
 
+"onboarding.seal.title" = "Choose Your Wax Seal";
+"onboarding.seal.subtitle" = "Every completed day earns a fresh hand-poured seal on your 75-day wall.";
+"onboarding.seal.colorLabel" = "Wax Color";
+"onboarding.seal.emblemLabel" = "Emblem";
+"onboarding.seal.proEmblemHint" = "Flower emblem unlocks with Pact75 Pro after Day 1.";
+
+"onboarding.step3.title" = "Sign & Seal Your Pact";
+"onboarding.sign.subtitle" = "Draw your signature below, then press and hold the wax seal to make it official.";
+"onboarding.dateSpanFormat" = "%d days • %@ to %@";
+"onboarding.sign.signatureLabel" = "Your Signature";
+"onboarding.sign.clear" = "Clear";
+"onboarding.sign.drawHint" = "Sign with your finger";
+"onboarding.sign.holdToSeal" = "Press and hold wax seal to sign your pact";
+"onboarding.sign.holdHint" = "Press and hold seal for 1 second";
+"onboarding.sign.sealedLabel" = "Pact sealed.";
+"onboarding.sign.addWitness" = "Add a witness?";
+"onboarding.sign.witnessShareBody" = "I just sealed %@ (%d days) on Pact75. Be my witness!";
+
+"onboarding.reminder.title" = "One gentle nudge a day";
+"onboarding.reminder.subtitle" = "We preset your reminder based on your rhythm. Change it anytime in Pacts.";
+"onboarding.reminder.sampleBodyFormat" = "%@, Day 14 is waiting for its seal…";
+"onboarding.reminder.promise" = "Once a day. Never marketing or guilt trips.";
+"onboarding.reminder.enableCTAFormat" = "Remind me at %@";
+"onboarding.reminder.notNow" = "Not now";
+
+"onboarding.letter.titleFormat" = "Write a note to Day %d you";
+"onboarding.letter.subtitle" = "Seal a few honest words in an envelope. It stays locked until your final day.";
+"onboarding.letter.placeholder" = "Dear future me, I started this pact because…";
+"onboarding.letter.sealCTA" = "Seal inside envelope";
+"onboarding.letter.opensFormat" = "Opens %@";
+
+"onboarding.attribution.title" = "How did you hear about Pact75?";
+"onboarding.attribution.subtitle" = "Optional — helps an indie studio know where to share helpful guides.";
+"onboarding.startDayOneCTA" = "Start Day 1";
+
+/* Today & Wax Seal Celebration */
 "today.dayOfFormat" = "Day %d of %d";
 "today.streakFormat" = "%d-day streak";
 "today.completedFractionFormat" = "%d of %d done";
 "today.pill.today" = "Today";
 "today.pill.yesterday" = "Yesterday";
-"today.waxSealTitleFormat" = "Day %d Stamped";
+"today.waxSealTitleFormat" = "Day %d Sealed";
 "today.waxSealSubtitle" = "Every commitment complete. Your streak is sealed.";
 "today.pauseBannerTitle" = "Pause Day Shield Active";
 "today.pauseBannerSubtitle" = "Day counter is frozen and your streak stays protected.";
@@ -58,11 +106,23 @@
 "today.dayEightBody" = "Your Day 1–7 history stays readable forever. Unlock Pact75 Pro to continue logging Day 8 through completion.";
 "today.dayEightCTA" = "Continue Your Pact";
 
-"journey.stampedHeroFormat" = "%d of %d Stamped";
+"celebration.shareCard" = "Share Milestone";
+"celebration.tapToDismiss" = "Tap anywhere to return to your journal";
+"seal.celebration.quote1" = "Day %d sealed. You kept your promise.";
+"seal.celebration.quote2" = "Another warm wax seal pressed onto your wall.";
+"seal.celebration.quote3" = "Quiet consistency beats perfection every time.";
+"seal.celebration.quote4" = "Day %d is yours forever — well earned.";
+"seal.celebration.quote5" = "Small promises kept daily build unshakeable trust.";
+"seal.celebration.quote6" = "You showed up for yourself on Day %d.";
+"seal.celebration.quote7" = "One more seal closer to the finish line.";
+"seal.celebration.quote8" = "Rest easy tonight. Your Day %d pact is complete.";
+
+/* Journey */
+"journey.stampedHeroFormat" = "%d of %d Sealed";
 "journey.metric.streak" = "Current Streak";
 "journey.metric.best" = "Best Streak";
 "journey.metric.targetEnd" = "Target Finish";
-"journey.legend.stamped" = "Stamped";
+"journey.legend.stamped" = "Sealed";
 "journey.legend.today" = "Today";
 "journey.legend.missed" = "Missed";
 "journey.legend.paused" = "Paused";
@@ -70,33 +130,40 @@
 "journey.shareCard" = "Share Card";
 "journey.pauseUsedFormat" = "%d Pause Day shield used — target end date shifted automatically.";
 "journey.privatePhotosHeading" = "Private Check-In Photos";
+"journey.historyReadOnlyNotice" = "History is read-only. Only Today and Yesterday can be edited.";
 
+/* Share Card */
 "share.sheetTitle" = "Milestone Card";
 "share.previewTitleFormat" = "Pact75 • Day %d of %d";
 "share.exportCardCTA" = "Share 4:5 Milestone Card";
-"share.privacyCaption" = "Pure typography and stamp wall — never includes private notes or check-in photos.";
+"share.privacyCaption" = "Pure typography and wax seal wall — never includes private notes or check-in photos.";
 
+/* Pacts & Settings */
 "pacts.newPact" = "New Pact";
 "pacts.yourPactsHeading" = "Your Pacts";
 "pacts.freeOneActiveLabel" = "1 active pact on Free";
-"pacts.rowMetaFormat" = "%d/%d stamped • %d-day streak";
+"pacts.rowMetaFormat" = "%d/%d sealed • %d-day streak";
+"pacts.sealedLetterTitle" = "Sealed Letter to Future You";
+"pacts.sealedLetterOpensFormat" = "Locked until %@";
+"pacts.developerSectionTitle" = "Developer / App Review";
 "pacts.sampleToggleTitle" = "Load Sample Day 14 Pact";
-"pacts.sampleToggleCaption" = "Preview a realistic 14-day stamped journal with Pause Day & streak history.";
+"pacts.sampleToggleCaption" = "Preview a realistic 14-day sealed journal with Pause Day & streak history.";
 "pacts.preferencesHeading" = "Preferences";
 "pacts.waterUnitLabel" = "Hydration Unit";
-"pacts.eveningReminderLabel" = "Evening Reminder (8:30 PM)";
+"pacts.reminderLabelFormat" = "Daily Reminder (%@)";
 "pacts.exportCSV" = "Export Journal CSV";
 "pacts.proActiveTitle" = "Pact75 Pro Active";
 "pacts.proActiveCaption" = "Full duration, multi-pact library & pause shields unlocked.";
 "pacts.upgradeTitle" = "Unlock Pact75 Pro";
 "pacts.upgradeCaption" = "75+ day runs, simultaneous pacts & Lifetime one-time unlock.";
 
+/* Paywall */
 "paywall.title" = "Keep Your Pact Unbroken";
 "paywall.subtitle" = "Honest pricing — subscribe or unlock forever with a single one-time payment.";
 "paywall.benefit.fullJourney" = "Log Day 8 through Day 75, 90, or 365 without limits";
 "paywall.benefit.multiPacts" = "Run multiple simultaneous custom pacts";
-"paywall.benefit.pauseShield" = "Unlimited Pause Day shields & yesterday grace backfill";
-"paywall.benefit.export" = "Full CSV journal export & 4:5 editorial milestone cards";
+"paywall.benefit.pauseShield" = "Keep pause shields & yesterday backfill beyond Day 7";
+"paywall.benefit.export" = "Full CSV journal export & custom wax seal emblems";
 "paywall.plan.yearly" = "Yearly Pro";
 "paywall.plan.yearlySubtitle" = "7-day free trial, then billed annually";
 "paywall.plan.lifetime" = "Lifetime Unlock";

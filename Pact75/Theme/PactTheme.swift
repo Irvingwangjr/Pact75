@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Soft Journal design tokens (DESIGN.md v2): cream paper, rose wax seals & soft sage.
-/// Token names are kept from v1 for source stability; values were retuned for the
-/// 18–34 self-care / "glow up" audience. All text pairs stay ≥ 4.5:1 (WCAG AA).
+/// All colors & fonts route through `PactPalette` / `PactTypography` so themes can swap cleanly.
+/// All text pairs stay >= 4.5:1 (WCAG AA).
 enum PactPalette {
     static let paperCanvas = Color(pactHex: "#FBF6F1")
     static let paperCard = Color(pactHex: "#FFFDFB")
@@ -14,7 +14,7 @@ enum PactPalette {
     static let inkSecondary = Color(pactHex: "#6E5F5A")
     static let inkMuted = Color(pactHex: "#7A6B65")
 
-    /// Rose wax — primary CTA & wax seal (5.5:1 with white text).
+    /// Rose wax — primary CTA & default wax seal (5.5:1 with white text).
     static let waxTerracotta = Color(pactHex: "#B04459")
     static let waxTerracottaSoft = Color(pactHex: "#F9E6E9")
 
@@ -22,8 +22,28 @@ enum PactPalette {
     static let sageForest = Color(pactHex: "#47725F")
     static let sageSoft = Color(pactHex: "#E6F0EA")
 
+    /// Additional seal colors (Onboarding v2 P1).
+    static let sealLavender = Color(pactHex: "#6A5A8C")
+    static let sealCocoa = Color(pactHex: "#7A5240")
+
     static let pauseAmber = Color(pactHex: "#97693A")
     static let pauseSoft = Color(pactHex: "#F7ECDD")
+
+    static func color(for sealColor: PactSealColor) -> Color {
+        switch sealColor {
+        case .rose: return waxTerracotta
+        case .sage: return sageForest
+        case .lavender: return sealLavender
+        case .cocoa: return sealCocoa
+        }
+    }
+
+    static func color(forHex hex: String) -> Color {
+        if let known = PactSealColor(rawValue: hex) {
+            return color(for: known)
+        }
+        return hex.isEmpty ? waxTerracotta : Color(pactHex: hex)
+    }
 }
 
 extension Color {
@@ -40,9 +60,32 @@ extension Color {
 
 enum PactTypography {
     static let heroDay = Font.system(size: 38, weight: .bold, design: .serif)
+    static let onboardingTitle = Font.system(size: 32, weight: .bold, design: .serif)
     static let sectionHeading = Font.system(.title3, design: .serif, weight: .semibold)
     static let cardTitle = Font.system(.headline, design: .default, weight: .semibold)
     static let sealNumber = Font.system(.subheadline, design: .serif, weight: .bold)
+}
+
+/// Centralized motion constants matching UX Spec v2 (Section 3) + Reduce Motion graceful fallback.
+enum PactMotion {
+    static let binaryFlyOutDuration: Double = 0.30
+    static let binaryRiseInDuration: Double = 0.28
+    static let binaryFlyOutDistance: CGFloat = 460
+    static let binaryFlyOutTiltDegrees: Double = 14
+    static let binaryRiseInOffset: CGFloat = 60
+
+    static let longPressDuration: Double = 1.0
+    static let envelopeSealDuration: Double = 0.70
+
+    static let sealResetSpring = Animation.spring(response: 0.30, dampingFraction: 0.80)
+    static let sealSuccessSpring = Animation.spring(response: 0.45, dampingFraction: 0.60)
+    static let emblemChangeSpring = Animation.spring(response: 0.22, dampingFraction: 0.72)
+    static let initialBounceSpring = Animation.spring(response: 0.20, dampingFraction: 0.65)
+    static let reduceMotionFade = Animation.easeInOut(duration: 0.24)
+
+    static func transition(reduceMotion: Bool, standard: Animation) -> Animation {
+        reduceMotion ? reduceMotionFade : standard
+    }
 }
 
 /// Elevation declared ONCE via crisp 1pt warm paper ruling (no ghost shadows, no nested cards).
@@ -99,7 +142,7 @@ struct WaxSealShape: Shape {
 }
 
 /// Tactile wax seal drawn natively (no bitmap assets), used for stamped days,
-/// the daily completion banner and share cards.
+/// daily completion overlay, onboarding preview, paywall badge and share cards.
 struct WaxSealView: View {
     var size: CGFloat
     var color: Color = PactPalette.waxTerracotta
@@ -107,9 +150,12 @@ struct WaxSealView: View {
     var systemImage: String? = nil
     /// Deterministic per-seal variation so a wall of seals looks hand-stamped.
     var seed: Int = 0
+    /// Controls shadow shortening during tactile press-down (1.0 normal, 0.35 pressed).
+    var shadowScale: CGFloat = 1.0
 
-    private var tilt: Double { Double((seed * 37) % 15) - 7 }
-    private var phase: Double { Double((seed * 53) % 100) / 100 * 2 * .pi }
+    private var safeSeed: Int { abs(seed % 10_000) }
+    private var tilt: Double { Double((safeSeed * 37) % 15) - 7 }
+    private var phase: Double { Double((safeSeed * 53) % 100) / 100 * 2 * .pi }
 
     var body: some View {
         ZStack {
@@ -125,7 +171,12 @@ struct WaxSealView: View {
                             )
                         )
                 )
-                .shadow(color: color.opacity(0.30), radius: size * 0.05, x: 0, y: size * 0.04)
+                .shadow(
+                    color: color.opacity(0.30),
+                    radius: size * 0.05 * shadowScale,
+                    x: 0,
+                    y: size * 0.04 * shadowScale
+                )
 
             // Embossed inner ring: dark groove + light lip.
             Circle()
@@ -136,16 +187,17 @@ struct WaxSealView: View {
                 .inset(by: size * 0.17)
                 .stroke(Color.white.opacity(0.30), lineWidth: max(0.75, size * 0.022))
 
-            if let label {
+            if let label, !label.isEmpty {
                 Text(label)
-                    .font(.system(size: size * (label.count > 2 ? 0.26 : 0.32), weight: .bold, design: .serif))
+                    .font(.system(size: size * (label.count > 2 ? 0.25 : 0.32), weight: .bold, design: .serif))
                     .monospacedDigit()
-                    .foregroundStyle(Color.white.opacity(0.94))
+                    .foregroundStyle(Color.white.opacity(0.95))
                     .shadow(color: .black.opacity(0.18), radius: 0, x: 0, y: max(0.5, size * 0.012))
             } else if let systemImage {
                 Image(systemName: systemImage)
-                    .font(.system(size: size * 0.32, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.94))
+                    .font(.system(size: size * 0.34, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.95))
+                    .shadow(color: .black.opacity(0.16), radius: 0, x: 0, y: max(0.5, size * 0.012))
             }
         }
         .frame(width: size, height: size)
@@ -154,17 +206,179 @@ struct WaxSealView: View {
     }
 }
 
+/// Renders a crisp monochrome template tab icon matching `WaxSealShape` (Issue #2.5).
+enum WaxSealTabIcon {
+    static let templateImage: UIImage = {
+        let size = CGSize(width: 24, height: 24)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        let img = renderer.image { ctx in
+            let rect = CGRect(origin: .zero, size: size).insetBy(dx: 1.5, dy: 1.5)
+            let path = WaxSealShape(lobes: 11, wobble: 0.055, phase: 0.6).path(in: rect)
+            let cg = ctx.cgContext
+            cg.setStrokeColor(UIColor.label.cgColor)
+            cg.setLineWidth(1.7)
+            cg.addPath(path.cgPath)
+            cg.strokePath()
+
+            let inner = rect.insetBy(dx: 4.5, dy: 4.5)
+            cg.setLineWidth(1.2)
+            cg.strokeEllipse(in: inner)
+        }
+        return img.withRenderingMode(.alwaysTemplate)
+    }()
+}
+
+/// Full-screen Soft Journal wax-seal celebration overlay triggered on day completion (Issue #2.1).
+struct WaxSealCelebrationOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    let dayNumber: Int
+    let sealColor: Color
+    let quote: String
+    let onShare: () -> Void
+    let onDismiss: () -> Void
+
+    @State private var appeared = false
+
+    var body: some View {
+        ZStack {
+            PactPalette.inkPrimary.opacity(appeared ? 0.38 : 0)
+                .ignoresSafeArea()
+                .onTapGesture { dismissWithFeedback() }
+
+            VStack(spacing: 22) {
+                WaxSealView(size: 160, color: sealColor, label: "\(dayNumber)", seed: dayNumber)
+                    .scaleEffect(appeared ? 1.0 : (reduceMotion ? 1.0 : 1.18))
+                    .offset(y: appeared ? 0 : (reduceMotion ? 0 : -110))
+                    .opacity(appeared ? 1.0 : 0)
+
+                VStack(spacing: 8) {
+                    Text(String(format: String(localized: "today.waxSealTitleFormat"), dayNumber))
+                        .font(PactTypography.heroDay)
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .monospacedDigit()
+                        .accessibilityIdentifier("waxSealCelebrationTitle")
+
+                    Text(quote)
+                        .font(.body)
+                        .foregroundStyle(PactPalette.inkSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 12)
+                }
+                .opacity(appeared ? 1.0 : 0)
+                .offset(y: appeared ? 0 : (reduceMotion ? 0 : 14))
+
+                HStack(spacing: 12) {
+                    Button {
+                        PactHaptics.tap()
+                        onShare()
+                    } label: {
+                        Label(String(localized: "celebration.shareCard"), systemImage: "square.and.arrow.up")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 46)
+                            .background(sealColor, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("celebrationShareButton")
+
+                    Button {
+                        dismissWithFeedback()
+                    } label: {
+                        Text(String(localized: "common.done"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .padding(.horizontal, 18)
+                            .frame(minHeight: 46)
+                            .background(PactPalette.paperElevated, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("celebrationDismissButton")
+                }
+                .opacity(appeared ? 1.0 : 0)
+
+                Text(String(localized: "celebration.tapToDismiss"))
+                    .font(.caption)
+                    .foregroundStyle(PactPalette.inkMuted)
+                    .opacity(appeared ? 1.0 : 0)
+            }
+            .padding(28)
+            .frame(maxWidth: 340)
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 24, padding: 0)
+            .padding(.horizontal, 24)
+        }
+        .onAppear {
+            withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: PactMotion.sealSuccessSpring)) {
+                appeared = true
+            }
+        }
+    }
+
+    private func dismissWithFeedback() {
+        PactHaptics.tick()
+        onDismiss()
+    }
+}
+
 enum PactHaptics {
+    private static var lastHeavyTimestamp: TimeInterval = 0
+    private static let minimumHeavyInterval: TimeInterval = 0.12
+
+    private static let selectionGen = UISelectionFeedbackGenerator()
+    private static let softGen = UIImpactFeedbackGenerator(style: .soft)
+    private static let lightGen = UIImpactFeedbackGenerator(style: .light)
+    private static let mediumGen = UIImpactFeedbackGenerator(style: .medium)
+    private static let rigidGen = UIImpactFeedbackGenerator(style: .rigid)
+    private static let heavyGen = UIImpactFeedbackGenerator(style: .heavy)
+    private static let notifGen = UINotificationFeedbackGenerator()
+
+    static func prepareForPress() {
+        softGen.prepare()
+        mediumGen.prepare()
+        heavyGen.prepare()
+        notifGen.prepare()
+    }
+
+    static func selection() {
+        selectionGen.prepare()
+        selectionGen.selectionChanged()
+    }
+
+    static func softTick() {
+        softGen.impactOccurred()
+    }
+
     static func tick() {
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        lightGen.prepare()
+        lightGen.impactOccurred()
     }
 
     static func tap() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        mediumGen.prepare()
+        mediumGen.impactOccurred()
+    }
+
+    static func rigid() {
+        rigidGen.prepare()
+        rigidGen.impactOccurred()
     }
 
     static func waxSealStamp() {
-        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let now = Date().timeIntervalSinceReferenceDate
+        guard now - lastHeavyTimestamp >= minimumHeavyInterval else { return }
+        lastHeavyTimestamp = now
+        heavyGen.impactOccurred()
+        notifGen.notificationOccurred(.success)
+    }
+
+    static func envelopeSeal() {
+        let now = Date().timeIntervalSinceReferenceDate
+        guard now - lastHeavyTimestamp >= minimumHeavyInterval else { return }
+        lastHeavyTimestamp = now
+        rigidGen.impactOccurred()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) {
+            notifGen.notificationOccurred(.success)
+        }
     }
 }

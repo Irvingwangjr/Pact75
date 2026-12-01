@@ -1,16 +1,21 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 2 — 75-Day Editorial Stamp Wall, Tap-to-Inspect Day Detail Sheet & Milestone Share Card Entry.
+/// Tab 2 — 75-Day Soft Journal Wax Seal Collection Wall, Tap-to-Inspect Sheet (with Day-8 Pro gate & Today/Yesterday-only editing).
 struct JourneyGridView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var pact: Pact
     let onOpenShareCard: () -> Void
+    let onOpenPaywall: () -> Void
 
     @State private var inspectedCell: PactDayCell?
 
     private var snapshot: PactSnapshot {
         PactCalendarEngine.buildSnapshot(pact: pact)
+    }
+
+    private var sealColor: Color {
+        PactPalette.color(forHex: pact.sealColorHex)
     }
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 5)
@@ -45,14 +50,22 @@ struct JourneyGridView: View {
                     } label: {
                         Label(String(localized: "journey.shareCard"), systemImage: "seal.fill")
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PactPalette.waxTerracotta)
+                            .foregroundStyle(sealColor)
                     }
                     .accessibilityIdentifier("journeyShareCardButton")
                 }
             }
             .sheet(item: $inspectedCell) { cell in
-                DayDetailSheetView(pact: pact, cell: cell)
-                    .presentationDetents([.medium, .large])
+                DayDetailSheetView(
+                    pact: pact,
+                    cell: cell,
+                    snapshot: snapshot,
+                    onOpenPaywall: {
+                        inspectedCell = nil
+                        onOpenPaywall()
+                    }
+                )
+                .presentationDetents([.medium, .large])
             }
         }
     }
@@ -103,29 +116,25 @@ struct JourneyGridView: View {
 
     private var legendRow: some View {
         HStack(spacing: 16) {
-            HStack(spacing: 6) {
-                WaxSealView(size: 14)
-                Text(String(localized: "journey.legend.stamped"))
-            }
-            legendItem(color: PactPalette.waxTerracottaSoft, border: PactPalette.waxTerracotta, label: String(localized: "journey.legend.today"))
-            legendItem(color: PactPalette.paperElevated, border: PactPalette.paperRule, label: String(localized: "journey.legend.missed"))
+            legendItem(color: sealColor, label: String(localized: "journey.legend.stamped"))
+            legendItem(color: sealColor.opacity(0.45), label: String(localized: "journey.legend.today"))
+            legendItem(color: PactPalette.inkMuted.opacity(0.45), label: String(localized: "journey.legend.missed"))
             Spacer()
         }
         .font(.caption)
         .foregroundStyle(PactPalette.inkSecondary)
     }
 
-    private func legendItem(color: Color, border: Color, label: String) -> some View {
+    private func legendItem(color: Color, label: String) -> some View {
         HStack(spacing: 6) {
             Circle()
                 .fill(color)
-                .overlay(Circle().strokeBorder(border, lineWidth: 1))
-                .frame(width: 10, height: 10)
+                .frame(width: 8, height: 8)
             Text(label)
         }
     }
 
-    // MARK: - 5-Column Paper Stamp Wall
+    // MARK: - 5-Column Wax Seal Collection Wall
 
     private var stampWallCard: some View {
         LazyVGrid(columns: columns, spacing: 10) {
@@ -146,17 +155,21 @@ struct JourneyGridView: View {
 
     private func stampCellView(_ cell: PactDayCell) -> some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(cellBackground(cell.state))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .strokeBorder(cellBorder(cell.state), lineWidth: cell.state == .todayOpen ? 2 : 1)
-                )
-
             if cell.state == .completed {
-                // Stamped day: a hand-poured rose wax seal carrying the day number.
-                WaxSealView(size: 42, label: "\(cell.dayNumber)", seed: cell.dayNumber)
+                WaxSealView(
+                    size: 48,
+                    color: sealColor,
+                    label: "\(cell.dayNumber)",
+                    seed: cell.dayNumber
+                )
             } else {
+                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                    .fill(cellBackground(cell.state))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .strokeBorder(cellBorder(cell.state), lineWidth: cell.state == .todayOpen ? 2 : 1)
+                    )
+
                 VStack(spacing: 2) {
                     Text("\(cell.dayNumber)")
                         .font(PactTypography.sealNumber)
@@ -165,7 +178,7 @@ struct JourneyGridView: View {
 
                     if cell.hasNote || cell.hasPhoto {
                         Circle()
-                            .fill(PactPalette.waxTerracotta)
+                            .fill(sealColor)
                             .frame(width: 4, height: 4)
                     }
                 }
@@ -189,7 +202,7 @@ struct JourneyGridView: View {
         switch state {
         case .completed: return PactPalette.paperRule
         case .paused: return PactPalette.pauseAmber
-        case .todayOpen: return PactPalette.waxTerracotta
+        case .todayOpen: return sealColor
         case .missed: return PactPalette.paperRule
         case .upcoming: return PactPalette.paperRule.opacity(0.65)
         }
@@ -199,7 +212,7 @@ struct JourneyGridView: View {
         switch state {
         case .completed: return .white
         case .paused: return PactPalette.pauseAmber
-        case .todayOpen: return PactPalette.waxTerracotta
+        case .todayOpen: return sealColor
         case .missed: return PactPalette.inkMuted
         case .upcoming: return PactPalette.inkSecondary.opacity(0.65)
         }
@@ -257,20 +270,32 @@ struct JourneyGridView: View {
     }
 }
 
-// MARK: - Day Detail Inspection & Backfill Sheet
+// MARK: - Day Detail Inspection & Guarded Backfill Sheet (Issue #1.1)
 
 private struct DayDetailSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @Environment(StoreManager.self) private var store
+
     @Bindable var pact: Pact
     let cell: PactDayCell
+    let snapshot: PactSnapshot
+    let onOpenPaywall: () -> Void
 
     private var log: PactDayLog? {
         pact.dayLog(for: cell.dateKey)
     }
 
+    private var isPaywallLocked: Bool {
+        !pact.isSample && snapshot.requiresProToLog(dateKey: cell.dateKey, isPro: store.isPro)
+    }
+
     private var canEditDate: Bool {
-        cell.state != .upcoming
+        snapshot.canEditDate(dateKey: cell.dateKey, isPro: store.isPro, isSample: pact.isSample)
+    }
+
+    private var sealColor: Color {
+        PactPalette.color(forHex: pact.sealColorHex)
     }
 
     var body: some View {
@@ -290,6 +315,45 @@ private struct DayDetailSheetView: View {
                         statusBadge
                     }
 
+                    if isPaywallLocked {
+                        VStack(alignment: .leading, spacing: 12) {
+                            HStack(spacing: 10) {
+                                WaxSealView(size: 38, color: sealColor, label: "\(cell.dayNumber)", seed: cell.dayNumber)
+                                Text(String(localized: "today.dayEightTitle"))
+                                    .font(PactTypography.cardTitle)
+                                    .foregroundStyle(PactPalette.inkPrimary)
+                            }
+                            Text(String(localized: "today.dayEightBody"))
+                                .font(.footnote)
+                                .foregroundStyle(PactPalette.inkSecondary)
+                            Button {
+                                onOpenPaywall()
+                            } label: {
+                                Text(String(localized: "today.dayEightCTA"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(minHeight: 46)
+                                    .background(sealColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            }
+                            .accessibilityIdentifier("journeyDetailUpgradeButton")
+                        }
+                        .paperSheet(fill: PactPalette.paperCard, border: sealColor.opacity(0.4), cornerRadius: 14, padding: 16)
+                    } else if !snapshot.isWithinEditableWindow(dateKey: cell.dateKey) && cell.state != .upcoming {
+                        HStack(spacing: 8) {
+                            Image(systemName: "lock.fill")
+                                .font(.caption)
+                                .foregroundStyle(PactPalette.inkMuted)
+                            Text(String(localized: "journey.historyReadOnlyNotice"))
+                                .font(.caption)
+                                .foregroundStyle(PactPalette.inkSecondary)
+                        }
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(PactPalette.paperElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    }
+
                     VStack(spacing: 0) {
                         let items = pact.sortedCommitments
                         ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
@@ -304,7 +368,7 @@ private struct DayDetailSheetView: View {
                                         .foregroundStyle(isDone ? PactPalette.sageForest : PactPalette.paperRule)
                                     Text(item.title)
                                         .font(.body)
-                                        .foregroundStyle(PactPalette.inkPrimary)
+                                        .foregroundStyle(canEditDate ? PactPalette.inkPrimary : PactPalette.inkSecondary)
                                     Spacer()
                                 }
                                 .padding(.horizontal, 14)
@@ -312,6 +376,7 @@ private struct DayDetailSheetView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(!canEditDate)
+                            .accessibilityIdentifier("dayDetailRow_\(idx)")
 
                             if idx < items.count - 1 {
                                 Divider().overlay(PactPalette.paperRule).padding(.leading, 44)
@@ -345,7 +410,7 @@ private struct DayDetailSheetView: View {
                     Button(String(localized: "common.done")) {
                         dismiss()
                     }
-                    .foregroundStyle(PactPalette.waxTerracotta)
+                    .foregroundStyle(sealColor)
                     .accessibilityIdentifier("dayDetailCloseButton")
                 }
             }
@@ -366,7 +431,7 @@ private struct DayDetailSheetView: View {
         case .todayOpen:
             text = String(localized: "today.pill.today")
             bg = PactPalette.waxTerracottaSoft
-            fg = PactPalette.waxTerracotta
+            fg = sealColor
         case .paused:
             text = String(localized: "journey.legend.paused")
             bg = PactPalette.pauseSoft
@@ -389,13 +454,13 @@ private struct DayDetailSheetView: View {
     }
 
     private func toggleBackfill(_ commitment: PactCommitment, currentlyDone: Bool) {
+        guard canEditDate else { return }
         PactHaptics.tick()
         let dayLog: PactDayLog
         if let existing = pact.dayLog(for: cell.dateKey) {
             dayLog = existing
         } else {
             let created = PactDayLog(dateKey: cell.dateKey, status: .open, pact: pact)
-            pact.dayLogs.append(created)
             modelContext.insert(created)
             dayLog = created
         }

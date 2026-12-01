@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// 4:5 Editorial Wax-Seal Milestone Share Card.
-/// Strictly pure typography + wax seal + stamp progress grid (zero body/weight comparison layouts).
+/// 4:5 Soft Journal Wax-Seal Milestone Share Card (Issue #2.2).
+/// Hero WaxSealView (~35% of card width) + bold "Day X of 75" centerpiece — Instagram Story ready.
 struct PactShareCardSheet: View {
     @Environment(\.dismiss) private var dismiss
     let pact: Pact
@@ -12,13 +12,17 @@ struct PactShareCardSheet: View {
         PactCalendarEngine.buildSnapshot(pact: pact)
     }
 
+    private var sealColor: Color {
+        PactPalette.color(forHex: pact.sealColorHex)
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 18) {
                 Spacer(minLength: 4)
 
                 editorialCardCanvas
-                    .frame(maxWidth: 330)
+                    .frame(maxWidth: 336)
                     .aspectRatio(4.0 / 5.0, contentMode: .fit)
                     .accessibilityIdentifier("shareCardCanvas")
 
@@ -35,7 +39,7 @@ struct PactShareCardSheet: View {
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 52)
-                            .background(PactPalette.waxTerracotta, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .background(sealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
                     .padding(.horizontal, 20)
                 }
@@ -68,28 +72,40 @@ struct PactShareCardSheet: View {
     }
 
     private var editorialCardCanvas: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(pact.title)
-                        .font(.system(.headline, design: .serif, weight: .semibold))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                        .lineLimit(1)
-
-                    Text(PactCalendarEngine.shortLabel(for: snapshot.todayDateKey))
-                        .font(.caption)
-                        .foregroundStyle(PactPalette.inkSecondary)
-                }
-
+        VStack(spacing: 16) {
+            HStack {
+                Text(pact.title)
+                    .font(.system(.subheadline, design: .serif, weight: .semibold))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .lineLimit(1)
                 Spacer()
-
-                WaxSealView(size: 72, label: "\(snapshot.completedDaysCount)", seed: snapshot.completedDaysCount)
+                Text(PactCalendarEngine.shortLabel(for: snapshot.todayDateKey))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(PactPalette.inkMuted)
             }
 
-            Text(String(format: String(localized: "today.dayOfFormat"), snapshot.currentDayNumber, snapshot.targetDays))
-                .font(.system(size: 38, weight: .bold, design: .serif))
-                .monospacedDigit()
-                .foregroundStyle(PactPalette.inkPrimary)
+            Spacer(minLength: 2)
+
+            // Hero Wax Seal (~35% of card width) + Bold Day Counter centerpiece
+            VStack(spacing: 12) {
+                WaxSealView(
+                    size: 118,
+                    color: sealColor,
+                    label: "\(snapshot.completedDaysCount)",
+                    seed: snapshot.completedDaysCount
+                )
+
+                Text(String(format: String(localized: "today.dayOfFormat"), snapshot.currentDayNumber, snapshot.targetDays))
+                    .font(.system(size: 36, weight: .bold, design: .serif))
+                    .monospacedDigit()
+                    .foregroundStyle(PactPalette.inkPrimary)
+
+                let pct = Int((snapshot.progressFraction * 100).rounded())
+                Text("\(snapshot.completedDaysCount) of \(snapshot.targetDays) seals collected • \(pct)%")
+                    .font(.caption.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(PactPalette.inkSecondary)
+            }
 
             // Compact 10-column visual stamp field
             let miniCols = Array(repeating: GridItem(.flexible(), spacing: 4), count: 10)
@@ -97,7 +113,7 @@ struct PactShareCardSheet: View {
                 ForEach(snapshot.cells) { cell in
                     RoundedRectangle(cornerRadius: 3, style: .continuous)
                         .fill(miniDotColor(cell.state))
-                        .frame(height: 11)
+                        .frame(height: 10)
                 }
             }
             .padding(10)
@@ -107,29 +123,7 @@ struct PactShareCardSheet: View {
                     .strokeBorder(PactPalette.paperRule, lineWidth: 1)
             )
 
-            // Signed daily commitments summary — balances the 4:5 editorial poster cleanly
-            VStack(alignment: .leading, spacing: 6) {
-                let pct = Int((snapshot.progressFraction * 100).rounded())
-                Text("\(snapshot.completedDaysCount) of \(snapshot.targetDays) days stamped • \(pct)%")
-                    .font(.caption.weight(.semibold))
-                    .monospacedDigit()
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                ForEach(Array(pact.sortedCommitments.prefix(3))) { commitment in
-                    HStack(spacing: 8) {
-                        Image(systemName: commitment.symbolName)
-                            .font(.caption2.weight(.semibold))
-                            .foregroundStyle(PactPalette.sageForest)
-                            .frame(width: 14)
-                        Text(commitment.title)
-                            .font(.caption)
-                            .foregroundStyle(PactPalette.inkPrimary)
-                            .lineLimit(1)
-                    }
-                }
-            }
-
-            Spacer(minLength: 4)
+            Spacer(minLength: 2)
 
             Divider().overlay(PactPalette.paperRule)
 
@@ -139,7 +133,7 @@ struct PactShareCardSheet: View {
                     systemImage: "flame.fill"
                 )
                 .font(.footnote.weight(.semibold))
-                .foregroundStyle(PactPalette.waxTerracotta)
+                .foregroundStyle(sealColor)
 
                 Spacer()
 
@@ -148,18 +142,18 @@ struct PactShareCardSheet: View {
                     .foregroundStyle(PactPalette.inkSecondary)
             }
         }
-        .padding(20)
-        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .padding(22)
+        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 18, style: .continuous)
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(PactPalette.paperRule, lineWidth: 1.5)
         )
     }
 
     private func miniDotColor(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.waxTerracotta
-        case .todayOpen: return PactPalette.waxTerracotta.opacity(0.4)
+        case .completed: return sealColor
+        case .todayOpen: return sealColor.opacity(0.42)
         case .paused: return PactPalette.pauseAmber
         case .missed: return PactPalette.paperRule
         case .upcoming: return PactPalette.paperElevated

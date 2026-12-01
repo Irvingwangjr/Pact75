@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Root 3-Tab Editorial Shell (`Today` · `Journey` · `Pacts`) + 30-Second Onboarding Gate + QA Screen Routing.
+/// Root 3-Tab Soft Journal Shell (`Today` · `Journey` · `Pacts`) + 15-Screen Onboarding Gate + QA Routing.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
@@ -20,6 +20,8 @@ struct ContentView: View {
     @State private var showingPaywall: Bool = false
     @State private var showingShareCard: Bool = false
     @State private var showingNewPactSheet: Bool = false
+    @State private var showingCelebration: Bool = false
+    @State private var qaInitialOnboardingStep: Int? = nil
     @State private var didApplyQAArgs: Bool = false
 
     private var activePact: Pact? {
@@ -32,7 +34,10 @@ struct ContentView: View {
     var body: some View {
         Group {
             if !hasCompletedOnboarding || pacts.isEmpty {
-                PactOnboardingView(isModalCreation: false) { created in
+                PactOnboardingView(
+                    isModalCreation: false,
+                    initialStepOverride: qaInitialOnboardingStep
+                ) { created in
                     selectedPactID = created.id
                     hasCompletedOnboarding = true
                     selectedTab = .today
@@ -41,17 +46,23 @@ struct ContentView: View {
                 TabView(selection: $selectedTab) {
                     TodayPactView(
                         pact: pact,
+                        showingCelebration: $showingCelebration,
                         onOpenPaywall: { openPaywall(trigger: "day_eight_gate") },
                         onOpenShareCard: { openShareCard(for: pact) }
                     )
                     .tabItem {
-                        Label(String(localized: "tab.today"), systemImage: "seal")
+                        Label {
+                            Text(String(localized: "tab.today"))
+                        } icon: {
+                            Image(uiImage: WaxSealTabIcon.templateImage)
+                        }
                     }
                     .tag(Tab.today)
 
                     JourneyGridView(
                         pact: pact,
-                        onOpenShareCard: { openShareCard(for: pact) }
+                        onOpenShareCard: { openShareCard(for: pact) },
+                        onOpenPaywall: { openPaywall(trigger: "journey_day_eight_gate") }
                     )
                     .tabItem {
                         Label(String(localized: "tab.journey"), systemImage: "square.grid.3x3")
@@ -69,7 +80,7 @@ struct ContentView: View {
                     }
                     .tag(Tab.pacts)
                 }
-                .tint(PactPalette.waxTerracotta)
+                .tint(PactPalette.color(forHex: pact.sealColorHex))
                 .sheet(isPresented: $showingPaywall) {
                     PaywallView()
                 }
@@ -125,7 +136,7 @@ struct ContentView: View {
         showingShareCard = true
     }
 
-    /// Supports deterministic Simulator Visual QA & XCUITest launch arguments (`-qaResetState`, `-qaSeedSample`, `-qaScreen`).
+    /// Supports deterministic Simulator Visual QA & XCUITest launch arguments.
     private func applyQALaunchArgumentsIfNeeded() {
         guard !didApplyQAArgs else { return }
         didApplyQAArgs = true
@@ -147,9 +158,39 @@ struct ContentView: View {
             let screen = args[screenIdx + 1].lowercased()
             switch screen {
             case "onboarding":
+                qaInitialOnboardingStep = 0
+                hasCompletedOnboarding = false
+            case "onboarding_quiz":
+                qaInitialOnboardingStep = 1
+                hasCompletedOnboarding = false
+            case "onboarding_persona":
+                qaInitialOnboardingStep = 9
+                hasCompletedOnboarding = false
+            case "onboarding_editor":
+                qaInitialOnboardingStep = 10
+                hasCompletedOnboarding = false
+            case "onboarding_sealpick":
+                qaInitialOnboardingStep = 11
+                hasCompletedOnboarding = false
+            case "onboarding_sign":
+                qaInitialOnboardingStep = 12
+                hasCompletedOnboarding = false
+            case "onboarding_reminder":
+                qaInitialOnboardingStep = 13
+                hasCompletedOnboarding = false
+            case "onboarding_letter":
+                qaInitialOnboardingStep = 14
+                hasCompletedOnboarding = false
+            case "onboarding_attribution":
+                qaInitialOnboardingStep = 15
                 hasCompletedOnboarding = false
             case "today":
                 selectedTab = .today
+            case "sealcelebration":
+                selectedTab = .today
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingCelebration = true
+                }
             case "journey":
                 selectedTab = .journey
             case "sharecard":

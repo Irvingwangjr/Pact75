@@ -132,9 +132,18 @@ capture_screen() {
   printf "  [OK] %-12s -> %s (%d KB)\n" "$name" "$out" "$((bytes / 1024))"
 }
 
-# Capture all 6 core Pact75 screens deterministically
-capture_screen "onboarding" 2.0 -qaResetState -qaScreen onboarding
+# Capture all core Soft Journal + Onboarding v2 screens deterministically
+capture_screen "onboarding_name" 2.0 -qaResetState -qaScreen onboarding
+capture_screen "onboarding_quiz" 2.0 -qaResetState -qaScreen onboarding_quiz
+capture_screen "onboarding_persona" 2.0 -qaResetState -qaScreen onboarding_persona
+capture_screen "onboarding_editor" 2.0 -qaResetState -qaScreen onboarding_editor
+capture_screen "onboarding_sealpick" 2.0 -qaResetState -qaScreen onboarding_sealpick
+capture_screen "onboarding_sign" 2.0 -qaResetState -qaScreen onboarding_sign
+capture_screen "onboarding_reminder" 2.0 -qaResetState -qaScreen onboarding_reminder
+capture_screen "onboarding_letter" 2.0 -qaResetState -qaScreen onboarding_letter
+capture_screen "onboarding_attribution" 2.0 -qaResetState -qaScreen onboarding_attribution
 capture_screen "today" 2.0 -qaSeedSample -qaScreen today
+capture_screen "sealcelebration" 2.5 -qaSeedSample -qaScreen sealcelebration
 capture_screen "journey" 2.0 -qaSeedSample -qaScreen journey
 capture_screen "sharecard" 2.5 -qaSeedSample -qaScreen sharecard
 capture_screen "pacts" 2.0 -qaSeedSample -qaScreen pacts

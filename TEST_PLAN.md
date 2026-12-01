@@ -4,58 +4,72 @@
 > 1. **Before implementing any new feature, screen, or bugfix**, add its leaf nodes to this tree first.
 > 2. **Before committing or shipping to TestFlight**, every leaf node MUST be backed by automated tests (`Pact75Tests`, `Pact75UITests`, or `preflight_audit.py`) and marked `✅` (zero open gaps or unchecked items).
 
-## Feature × State Coverage Tree (18 / 18 = 100% Automated ✅)
+## Feature × State Coverage Tree (25 / 25 = 100% Automated ✅)
 
 ```text
 Pact75 Test Coverage Tree (100% Automated)
-├── 1. 首次启动 & 30秒签约流 (3-Step Onboarding & Wax Seal)
-│   ├── 1.1 3步引导（周期 30/60/75/90 -> 自定义习惯 -> 盖火漆印签约）进入 Day 1 .. ✅ XCUITest + 📸
-│   └── 1.2 自定义契约模板（零 75 Hard / 75 Soft 商标词泄漏校验） ................ ✅ XCTest (Unit)
+├── 1. 16 屏个性化引导问卷、任务库与重点特效 (Issue #3 UX Spec v2)
+│   ├── 1.1 完整正常路径（名字 -> 二选一×6飞出 -> 放弃原因 -> 开始+强度 -> 人格卡 -> 编辑器+25任务库 -> 挑火漆 -> 签名长按盖章 -> 提醒 -> 第75天信 -> 渠道）≤ 90s .. ✅ XCUITest + 📸
+│   ├── 1.2 全跳过路径（每步默认合理值，无付费墙、无身体数据）≤ 30s ......................... ✅ XCUITest
+│   ├── 1.3 25 项 5 分类任务库（零卡路里/体重/节食、零 75 Hard/Soft 商标词） ............... ✅ XCTest (Unit)
+│   ├── 1.4 确定性 4 人格映射 + 5 模板生成 + 3 种开始日期 + SwiftData 默认值迁移 .......... ✅ XCTest (Unit)
+│   └── 1.5 动效与震动（PactMotion / PactHaptics，减弱动态效果降级保留震动） ............... ✅ XCTest + 📸
 │
-├── 2. 确定性日历与防丢天数引擎 (PactCalendarEngine)
-│   ├── 2.1 YYYY-MM-DD 本地日历跨夏令时/跨时区不漂移、不跳回 Day 1 .............. ✅ XCTest (Unit)
-│   ├── 2.2 休假日暂停保护（Pause Shield 冻结天数并顺延结束日，不断连胜） ....... ✅ XCTest (Unit)
-│   ├── 2.3 昨天补打卡（Yesterday Grace Backfill）实时重算连胜与印章墙 ......... ✅ XCTest + XCUITest
-│   └── 2.4 北极星指标（≥7 天完整盖章统计）与 Widget 快照序列化完整性 ........... ✅ XCTest (Unit)
+├── 2. 确定性日历与防丢天数引擎 (PactCalendarEngine + Issue #1)
+│   ├── 2.1 YYYY-MM-DD 本地日历跨夏令时/跨时区不漂移、不跳回 Day 1 ......................... ✅ XCTest (Unit)
+│   ├── 2.2 休假日暂停保护（Pause Shield 冻结天数并顺延结束日，不断连胜） .................. ✅ XCTest (Unit)
+│   ├── 2.3 昨天补打卡（Yesterday Grace Backfill）实时重算连胜与印章墙 .................... ✅ XCTest + XCUITest
+│   ├── 2.4 北极星指标（≥7 天完整盖章统计）与 Widget 快照序列化完整性 ...................... ✅ XCTest (Unit)
+│   └── 2.5 重复 dateKey 日志防崩溃（uniquingKeysWith 合并） ............................... ✅ XCTest (Unit)
 │
-├── 3. 今日契约页 (Today Tab)
-│   ├── 3.1 普通勾选 + 饮水 oz/mL 计量条（+8oz/+250mL）+ 阅读页数步进（+5页） .. ✅ XCTest + XCUITest + 📸
-│   ├── 3.2 当日全完成触发火漆印章完成态 + 每日笔记保存 ........................ ✅ XCUITest + 📸
-│   ├── 3.3 昨天切换条补打卡与休假暂停开关即时生效 ............................. ✅ XCUITest
-│   └── 3.4 免费前 7 天全功能开放，第 8 天优雅引导 Pro（1–7 天历史永久可读） ... ✅ XCTest (Unit)
+├── 3. 今日契约页 & 盖章完成反馈 (Today Tab + Issue #2)
+│   ├── 3.1 普通勾选（无删除线）+ 饮水 oz/mL 计量条 + 阅读页数步进 ........................ ✅ XCTest + XCUITest + 📸
+│   ├── 3.2 当日全完成弹出 160pt 火漆盖章动画浮层（8 句本地化鼓励文案 + 分享入口） ........ ✅ XCTest + XCUITest + 📸
+│   ├── 3.3 昨天切换条补打卡与休假暂停开关即时生效 ........................................ ✅ XCUITest
+│   ├── 3.4 免费前 7 天开放，第 8 天优雅引导 Pro（1–7 天历史永久可读） ..................... ✅ XCTest (Unit)
+│   └── 3.5 主视图零 Sample 痕迹 + Today Tab 自定义 WaxSealShape 轮廓图标 ................. ✅ XCUITest + 📸
 │
-├── 4. 75天印章日历墙与分享 (Journey Tab)
-│   ├── 4.1 75格实体手账印章墙渲染 + 点击历史日期回看/补打弹窗 ................ ✅ XCUITest + 📸
-│   └── 4.2 4:5 纯印章里程碑海报打开/关闭（零身材对比模板合规校验） ............ ✅ XCUITest + 📸
+├── 4. 75天火漆印收集墙与分享 (Journey Tab + Issue #1 & #2)
+│   ├── 4.1 75格火漆印收集墙渲染 + 点击历史日期回看弹窗 ................................... ✅ XCUITest + 📸
+│   ├── 4.2 网格详情页复用第 8 天 Pro 校验且仅允许编辑今天/昨天（前天及更早只读） .......... ✅ XCTest (Unit)
+│   └── 4.3 4:5 大火漆印里程碑海报（35% 卡片宽 WaxSealView + 零身材对比模板） .............. ✅ XCUITest + 📸
 │
-├── 5. 多契约库、设置、付费墙与导出 (Pacts Tab & StoreKit 2)
-│   ├── 5.1 1键加载「Day 14 示例契约」供审核 2.1 与录屏演示（并支持清除还原） .. ✅ XCUITest + 📸
-│   ├── 5.2 非 Pro 尝试并行开启第 2 个契约 -> 弹出 Paywall ..................... ✅ XCUITest
-│   ├── 5.3 Paywall 吸底首屏免滚动 CTA + 恢复购买无闪退 + 关闭返回 ............. ✅ XCUITest + 📸
-│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 完整导出（含日期/状态/进度/笔记） .... ✅ XCTest + XCUITest
+├── 5. 多契约库、设置、付费墙与导出 (Pacts Tab & StoreKit 2 + Issue #2)
+│   ├── 5.1 「Developer / App Review」折叠区 1 键加载 Day 14 示例契约 ..................... ✅ XCUITest + 📸
+│   ├── 5.2 非 Pro 尝试并行开启第 2 个契约 -> 弹出 Paywall ................................ ✅ XCUITest
+│   ├── 5.3 Paywall 顶部 56pt WaxSealView + 吸底首屏免滚动 CTA + 恢复购买 ................. ✅ XCUITest + 📸
+│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 完整导出 ........................................ ✅ XCTest + XCUITest
 │
-└── 6. 合规与发版红线 (Compliance & Preflight Gate)
-    ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数红线 ............. ✅ preflight_audit CI
-    └── 6.2 商标防火墙（零 75 Hard / 75 Soft）+ 零 HealthKit + AppIcon 接线 .... ✅ XCTest + preflight CI
+└── 6. 合规、埋点与发版红线 (Compliance & Preflight Gate + Issue #1)
+    ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数 / 3.1.2(c) EULA 链接 ........ ✅ preflight_audit CI
+    ├── 6.2 隐私清单声明 ProductInteraction + DeviceID 且 QA 静默 PostHog 匿名载荷 ........ ✅ XCTest + preflight CI
+    └── 6.3 商标防火墙（零 75 Hard / 75 Soft）+ 零 HealthKit + AppIcon 接线 ............... ✅ XCTest + preflight CI
 ```
 
-## Traceability Checklist (18 / 18 Automated)
+## Traceability Checklist (25 / 25 Automated)
 
-- [x] `1.1` 3-step onboarding (Duration -> Custom Commitments -> Sign Wax Seal) reaches Day 1 Today screen (`Pact75FlowUITests.testOnboardingSignPactReachesDayOne`)
-- [x] `1.2` Preset templates & metadata contain zero trademarked terms (`Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`)
+- [x] `1.1` Full 16-screen onboarding personalized flow completes under 90s (`Pact75FlowUITests.testOnboardingFullPersonalizedPathUnderNinetySeconds`)
+- [x] `1.2` Full-skip onboarding path completes under 30s with safe defaults (`Pact75FlowUITests.testOnboardingFullSkipPathUnderThirtySeconds`)
+- [x] `1.3` 25-task 5-category library contains zero calorie/weight/diet or trademark terms (`Pact75EngineTests.testTaskLibraryZeroDietAndTwentyFiveTasksAcrossFiveCategories`, `Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`)
+- [x] `1.4` Deterministic 4-persona mapping, 5-template generation, start date options & SwiftData defaults (`Pact75EngineTests.testDeterministicPersonaMappingAndTemplateGeneration`, `Pact75EngineTests.testStartDateOptionsResolution`, `Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
+- [x] `1.5` Centralized `PactMotion` & `PactHaptics` with Reduce Motion fade fallback (`Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
 - [x] `2.1` DST & timezone-safe YYYY-MM-DD day numbering never resets to Day 1 (`Pact75EngineTests.testDeterministicDayNumberingAcrossDSTAndCalendarDays`)
 - [x] `2.2` Pause Day shield freezes day counter and extends target end date cleanly (`Pact75EngineTests.testPauseDayFreezesDayNumberAndPreservesStreak`)
-- [x] `2.3` Yesterday backfill updates streak, completion count, and stamp grid live (`Pact75EngineTests.testYesterdayBackfillUpdatesStreakAndGrid`, `Pact75FlowUITests.testTodayHydrationReadingBackfillAndPauseFlow`)
+- [x] `2.3` Yesterday backfill updates streak, completion count, and stamp grid live (`Pact75EngineTests.testYesterdayBackfillUpdatesStreakAndGrid`, `Pact75FlowUITests.testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow`)
 - [x] `2.4` North Star 7-day completion metric & WidgetSnapshot JSON round-trip (`Pact75EngineTests.testNorthStarMetricAndWidgetSnapshotSerialization`)
-- [x] `3.1` Check-off, oz/mL hydration counter (+8oz/+250mL), and reading page stepper (+5) (`Pact75EngineTests.testHydrationAndReadingProgressCompletion`, `Pact75FlowUITests.testTodayHydrationReadingBackfillAndPauseFlow`)
-- [x] `3.2` Completing all daily commitments stamps Wax Seal and persists daily note (`Pact75FlowUITests.testTodayHydrationReadingBackfillAndPauseFlow`)
-- [x] `3.3` Today/Yesterday segmented switcher and Pause Day toggle work live (`Pact75FlowUITests.testTodayHydrationReadingBackfillAndPauseFlow`)
-- [x] `3.4` Free 7-day cap preserves Days 1–7 read access permanently and gates Day 8+ cleanly (`Pact75EngineTests.testFreeDaySevenGatePreservesHistoryAndGatesDayEight`)
-- [x] `4.1` 75-day stamp grid renders and opens day detail sheet on tap (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
-- [x] `4.2` 4:5 Editorial Wax-Seal Milestone Share Card opens/closes cleanly without body-comparison copy (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
-- [x] `5.1` Pacts tab "Load Sample Day 14 Pact" populates realistic 14-day journal (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
+- [x] `2.5` Duplicate `dateKey` logs merge safely without crashing snapshot or CSV (`Pact75EngineTests.testDuplicateDateKeyLogsDoNotCrashSnapshotOrCSV`)
+- [x] `3.1` Check-off (no strikethrough), oz/mL hydration counter, and reading page stepper (`Pact75EngineTests.testHydrationAndReadingProgressCompletion`, `Pact75FlowUITests.testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow`)
+- [x] `3.2` Completing all daily commitments triggers 160pt Wax Seal celebration overlay with 8 localized quotes (`Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`, `Pact75FlowUITests.testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow`)
+- [x] `3.3` Today/Yesterday segmented switcher and Pause Day toggle work live (`Pact75FlowUITests.testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow`)
+- [x] `3.4` Free 7-day cap preserves Days 1–7 read access permanently and gates Day 8+ (`Pact75EngineTests.testFreeDaySevenGatePreservesHistoryAndGatesDayEight`)
+- [x] `3.5` Zero Sample badge in main Today view & custom `WaxSealShape` Today tab icon (`Pact75FlowUITests.testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow`)
+- [x] `4.1` 75-day wax seal collection wall renders and opens day detail sheet on tap (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
+- [x] `4.2` Journey detail sheet enforces Day 8+ Pro paywall & Today/Yesterday-only editable window (`Pact75EngineTests.testJourneyDayEightPaywallAndEditableWindowGuard`)
+- [x] `4.3` 4:5 Hero Wax Seal Milestone Share Card opens/closes cleanly without body-comparison copy (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
+- [x] `5.1` Collapsible "Developer / App Review" section loads Sample Day 14 Pact (`Pact75FlowUITests.testSampleDay14JourneyStampWallAndShareCardFlow`)
 - [x] `5.2` Non-Pro attempting simultaneous 2nd active pact presents Paywall (`Pact75FlowUITests.testMultiPactPaywallStickyCTAAndUnitSwitchFlow`)
-- [x] `5.3` Paywall sticky above-the-fold CTA & Restore Purchases hittable without scroll (`Pact75FlowUITests.testMultiPactPaywallStickyCTAAndUnitSwitchFlow`)
+- [x] `5.3` Paywall 56pt WaxSealView badge + sticky above-the-fold CTA & Restore Purchases (`Pact75FlowUITests.testMultiPactPaywallStickyCTAAndUnitSwitchFlow`)
 - [x] `5.4` oz <-> mL unit switch and CSV exporter header/rows integrity (`Pact75EngineTests.testCSVExporterHeaderAndRows`, `Pact75FlowUITests.testMultiPactPaywallStickyCTAAndUnitSwitchFlow`)
-- [x] `6.1` `Localizable.strings` lint, format-specifier parity, Info.plist & metadata char limits (`preflight_audit.py`)
-- [x] `6.2` Zero trademark strings, zero HealthKit entitlements, wired AppIcon (`Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`, `preflight_audit.py`)
+- [x] `6.1` `Localizable.strings` lint, format-specifier parity, Info.plist, metadata limits & 3.1.2(c) EULA URL (`preflight_audit.py`)
+- [x] `6.2` Privacy manifest declares `ProductInteraction` + `DeviceID` and QA suppresses PostHog telemetry (`Pact75EngineTests.testTelemetryPayloadPrivacyAndQASuppression`, `preflight_audit.py`)
+- [x] `6.3` Zero trademark strings, zero HealthKit entitlements, wired AppIcon (`Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`, `preflight_audit.py`)

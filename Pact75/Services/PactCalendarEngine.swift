@@ -48,6 +48,20 @@ struct PactSnapshot: Equatable {
         }
         return currentDayNumber > AppConfig.freeItemLimit
     }
+
+    /// Only today and yesterday may be edited (earlier dates are read-only history; future dates are upcoming).
+    func isWithinEditableWindow(dateKey: String) -> Bool {
+        dateKey == todayDateKey || dateKey == yesterdayDateKey
+    }
+
+    /// Unified editability gate shared by Today & Journey Detail Sheet (prevents Day 8+ paywall bypass).
+    func canEditDate(dateKey: String, isPro: Bool, isSample: Bool) -> Bool {
+        guard isWithinEditableWindow(dateKey: dateKey) else { return false }
+        if !isSample && requiresProToLog(dateKey: dateKey, isPro: isPro) {
+            return false
+        }
+        return true
+    }
 }
 
 struct PactWidgetSnapshot: Codable, Equatable {
@@ -150,7 +164,10 @@ enum PactCalendarEngine {
         let yesterdayKey = addingDays(-1, to: todayKey, calendar: calendar)
         let commitments = pact.sortedCommitments
         let totalCommitments = commitments.count
-        let logByDate = Dictionary(uniqueKeysWithValues: pact.dayLogs.map { ($0.dateKey, $0) })
+        let logByDate = Dictionary(
+            pact.dayLogs.map { ($0.dateKey, $0) },
+            uniquingKeysWith: { a, b in b.updatedAt >= a.updatedAt ? b : a }
+        )
 
         let pausedBeforeToday = pact.dayLogs.filter {
             $0.status == .paused && $0.dateKey >= pact.startDateKey && $0.dateKey < todayKey
@@ -282,9 +299,12 @@ enum PactCSVExporter {
         var lines: [String] = [
             "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note"
         ]
-        let logByDate = Dictionary(uniqueKeysWithValues: pact.dayLogs.map { ($0.dateKey, $0) })
-        let sortedLogs = pact.dayLogs.sorted { $0.dateKey < $1.dateKey }
-        let cellDayByDate = Dictionary(uniqueKeysWithValues: snap.cells.map { ($0.dateKey, $0.dayNumber) })
+        let logByDate = Dictionary(
+            pact.dayLogs.map { ($0.dateKey, $0) },
+            uniquingKeysWith: { a, b in b.updatedAt >= a.updatedAt ? b : a }
+        )
+        let sortedLogs = logByDate.values.sorted { $0.dateKey < $1.dateKey }
+        let cellDayByDate = Dictionary(snap.cells.map { ($0.dateKey, $0.dayNumber) }, uniquingKeysWith: { a, _ in a })
 
         for log in sortedLogs {
             let dayStr = cellDayByDate[log.dateKey].map(String.init) ?? ""

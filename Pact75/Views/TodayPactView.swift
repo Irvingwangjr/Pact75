@@ -3,13 +3,14 @@ import SwiftData
 import PhotosUI
 import StoreKit
 
-/// Tab 1 — Daily Editorial Checklist, Hydration/Reading Counters, Yesterday Backfill, Pause Day Shield & Wax Seal.
+/// Tab 1 — Daily Soft Journal Checklist, Hydration/Reading Counters, Yesterday Backfill, Pause Day Shield & Wax Seal Celebration.
 struct TodayPactView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
     @Environment(StoreManager.self) private var store
 
     @Bindable var pact: Pact
+    @Binding var showingCelebration: Bool
     let onOpenPaywall: () -> Void
     let onOpenShareCard: () -> Void
 
@@ -17,7 +18,7 @@ struct TodayPactView: View {
     @State private var selectedDateOffset: Int = 0 // 0 = Today, -1 = Yesterday
     @State private var noteDraft: String = ""
     @State private var selectedPhotoItem: PhotosPickerItem?
-    @State private var didCelebrateToday: Bool = false
+    @State private var celebrationQuote: String = ""
 
     private var waterUnit: WaterUnit {
         WaterUnit(rawValue: waterUnitRaw) ?? .oz
@@ -25,6 +26,10 @@ struct TodayPactView: View {
 
     private var snapshot: PactSnapshot {
         PactCalendarEngine.buildSnapshot(pact: pact)
+    }
+
+    private var sealColor: Color {
+        PactPalette.color(forHex: pact.sealColorHex)
     }
 
     private var selectedDateKey: String {
@@ -56,35 +61,53 @@ struct TodayPactView: View {
     }
 
     private var isLockedByFreeDayCap: Bool {
-        // Sample Day 14 pact remains interactive for App Review 2.1 & demo recording!
         guard !pact.isSample else { return false }
         return snapshot.requiresProToLog(dateKey: selectedDateKey, isPro: store.isPro)
     }
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    heroHeader
-                    dateSwitcher
-                    if isLockedByFreeDayCap {
-                        dayEightUpgradeCard
-                    } else {
-                        if isStampedComplete {
-                            waxSealBanner
-                        } else if isPausedDay {
-                            pauseShieldBanner
+            ZStack {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        heroHeader
+                        dateSwitcher
+                        if isLockedByFreeDayCap {
+                            dayEightUpgradeCard
+                        } else {
+                            if isStampedComplete {
+                                waxSealBanner
+                            } else if isPausedDay {
+                                pauseShieldBanner
+                            }
+                            commitmentsList
+                            pauseDayControl
+                            journalReflectionSection
                         }
-                        commitmentsList
-                        pauseDayControl
-                        journalReflectionSection
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.top, 12)
+                    .padding(.bottom, 32)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
+                .background(PactPalette.paperCanvas.ignoresSafeArea())
+
+                if showingCelebration {
+                    WaxSealCelebrationOverlay(
+                        dayNumber: displayDayNumber,
+                        sealColor: sealColor,
+                        quote: celebrationQuote.isEmpty ? Self.encouragingQuote(for: displayDayNumber) : celebrationQuote,
+                        onShare: {
+                            showingCelebration = false
+                            onOpenShareCard()
+                        },
+                        onDismiss: {
+                            showingCelebration = false
+                        }
+                    )
+                    .transition(.opacity)
+                    .zIndex(10)
+                }
             }
-            .background(PactPalette.paperCanvas.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -105,6 +128,9 @@ struct TodayPactView: View {
             }
             .onAppear {
                 syncNoteFromLog()
+                if celebrationQuote.isEmpty {
+                    celebrationQuote = Self.encouragingQuote(for: displayDayNumber)
+                }
             }
             .onChange(of: selectedDateKey) { _, _ in
                 syncNoteFromLog()
@@ -131,7 +157,7 @@ struct TodayPactView: View {
         }
     }
 
-    // MARK: - Hero Header (Editorial Serif, Zero Kicker)
+    // MARK: - Hero Header (Soft Journal Serif, Zero Kicker)
 
     private var heroHeader: some View {
         HStack(alignment: .bottom, spacing: 12) {
@@ -149,7 +175,7 @@ struct TodayPactView: View {
                         systemImage: "flame.fill"
                     )
                     .font(.subheadline.weight(.medium))
-                    .foregroundStyle(PactPalette.waxTerracotta)
+                    .foregroundStyle(sealColor)
                     .monospacedDigit()
 
                     Text("•")
@@ -164,23 +190,20 @@ struct TodayPactView: View {
 
             Spacer(minLength: 8)
 
-            // Compact circular progress ring
             ZStack {
                 Circle()
                     .stroke(PactPalette.paperRule, lineWidth: 5)
                 Circle()
                     .trim(from: 0, to: commitments.isEmpty ? 0 : CGFloat(completedTodayCount) / CGFloat(commitments.count))
                     .stroke(
-                        isPausedDay ? PactPalette.pauseAmber : (isStampedComplete ? PactPalette.waxTerracotta : PactPalette.sageForest),
+                        isPausedDay ? PactPalette.pauseAmber : (isStampedComplete ? sealColor : PactPalette.sageForest),
                         style: StrokeStyle(lineWidth: 5, lineCap: .round)
                     )
                     .rotationEffect(.degrees(-90))
                     .animation(.snappy(duration: 0.25), value: completedTodayCount)
 
                 if isStampedComplete {
-                    Image(systemName: "seal.fill")
-                        .font(.title3)
-                        .foregroundStyle(PactPalette.waxTerracotta)
+                    WaxSealView(size: 38, color: sealColor, label: "\(displayDayNumber)", seed: displayDayNumber)
                 } else if isPausedDay {
                     Image(systemName: "pause.fill")
                         .font(.subheadline.weight(.bold))
@@ -204,7 +227,7 @@ struct TodayPactView: View {
         return selectedDateOffset == 0 ? snapshot.currentDayNumber : max(1, snapshot.currentDayNumber - 1)
     }
 
-    // MARK: - Today / Yesterday Switcher
+    // MARK: - Today / Yesterday Switcher (Zero Sample Badge in Main View — Issue #2.4)
 
     private var dateSwitcher: some View {
         HStack(spacing: 8) {
@@ -231,15 +254,6 @@ struct TodayPactView: View {
             }
 
             Spacer()
-
-            if pact.isSample {
-                Text(String(localized: "common.sampleBadge"))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(PactPalette.pauseAmber)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 5)
-                    .background(PactPalette.pauseSoft, in: Capsule())
-            }
         }
     }
 
@@ -268,11 +282,11 @@ struct TodayPactView: View {
         .accessibilityIdentifier(id)
     }
 
-    // MARK: - Banners (Wax Seal Complete & Pause Shield & Day 8 Gate)
+    // MARK: - Banners (Wax Seal Complete, Pause Shield, Day 8 Gate)
 
     private var waxSealBanner: some View {
         HStack(spacing: 14) {
-            WaxSealView(size: 52, label: "\(displayDayNumber)", seed: displayDayNumber)
+            WaxSealView(size: 52, color: sealColor, label: "\(displayDayNumber)", seed: displayDayNumber)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(String(format: String(localized: "today.waxSealTitleFormat"), displayDayNumber))
@@ -293,11 +307,11 @@ struct TodayPactView: View {
                     .foregroundStyle(.white)
                     .padding(.horizontal, 12)
                     .frame(minHeight: 34)
-                    .background(PactPalette.waxTerracotta, in: Capsule())
+                    .background(sealColor, in: Capsule())
             }
             .buttonStyle(.plain)
         }
-        .paperSheet(fill: PactPalette.waxTerracottaSoft, border: PactPalette.waxTerracotta.opacity(0.35), cornerRadius: 14, padding: 14)
+        .paperSheet(fill: PactPalette.waxTerracottaSoft, border: sealColor.opacity(0.35), cornerRadius: 14, padding: 14)
         .accessibilityIdentifier("waxSealBanner")
     }
 
@@ -322,10 +336,8 @@ struct TodayPactView: View {
 
     private var dayEightUpgradeCard: some View {
         VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 10) {
-                Image(systemName: "seal.fill")
-                    .font(.title2)
-                    .foregroundStyle(PactPalette.waxTerracotta)
+            HStack(spacing: 12) {
+                WaxSealView(size: 44, color: sealColor, label: "7", seed: 7)
                 Text(String(localized: "today.dayEightTitle"))
                     .font(PactTypography.sectionHeading)
                     .foregroundStyle(PactPalette.inkPrimary)
@@ -343,11 +355,11 @@ struct TodayPactView: View {
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: 50)
-                    .background(PactPalette.waxTerracotta, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .background(sealColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
             }
             .accessibilityIdentifier("dayEightUnlockButton")
         }
-        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.waxTerracotta.opacity(0.45), cornerRadius: 16, padding: 18)
+        .paperSheet(fill: PactPalette.paperCard, border: sealColor.opacity(0.45), cornerRadius: 16, padding: 18)
     }
 
     // MARK: - Interactive Commitments List
@@ -466,7 +478,7 @@ struct TodayPactView: View {
                         Capsule()
                             .fill(PactPalette.paperElevated)
                         Capsule()
-                            .fill(isDone ? PactPalette.sageForest : PactPalette.waxTerracotta)
+                            .fill(isDone ? PactPalette.sageForest : sealColor)
                             .frame(width: geo.size.width * fraction)
                             .animation(.snappy(duration: 0.2), value: fraction)
                     }
@@ -541,7 +553,7 @@ struct TodayPactView: View {
                         Capsule()
                             .fill(PactPalette.paperElevated)
                         Capsule()
-                            .fill(isDone ? PactPalette.sageForest : PactPalette.waxTerracotta)
+                            .fill(isDone ? PactPalette.sageForest : sealColor)
                             .frame(width: geo.size.width * fraction)
                             .animation(.snappy(duration: 0.2), value: fraction)
                     }
@@ -603,13 +615,15 @@ struct TodayPactView: View {
                     .font(PactTypography.sectionHeading)
                     .foregroundStyle(PactPalette.inkPrimary)
                 Spacer()
-                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                    Label(
-                        activeLog?.photoFilename == nil ? String(localized: "today.addPhoto") : String(localized: "today.changePhoto"),
-                        systemImage: "camera"
-                    )
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.sageForest)
+                if pact.photoSlotEnabled {
+                    PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                        Label(
+                            activeLog?.photoFilename == nil ? String(localized: "today.addPhoto") : String(localized: "today.changePhoto"),
+                            systemImage: "camera"
+                        )
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(PactPalette.sageForest)
+                    }
                 }
             }
 
@@ -660,7 +674,6 @@ struct TodayPactView: View {
             return existing
         }
         let log = PactDayLog(dateKey: dateKey, status: .open, pact: pact)
-        pact.dayLogs.append(log)
         modelContext.insert(log)
         return log
     }
@@ -674,7 +687,9 @@ struct TodayPactView: View {
 
         if !wasComplete && newStatus == .completed {
             PactHaptics.waxSealStamp()
-            didCelebrateToday = true
+            celebrationQuote = Self.encouragingQuote(for: displayDayNumber)
+            showingCelebration = true
+
             let updatedSnap = PactCalendarEngine.buildSnapshot(pact: pact)
             if !pact.isSample {
                 PactTelemetry.track("day_stamped", properties: [
@@ -712,5 +727,20 @@ struct TodayPactView: View {
 
     private func syncNoteFromLog() {
         noteDraft = pact.dayLog(for: selectedDateKey)?.note ?? ""
+    }
+
+    static func encouragingQuote(for dayNumber: Int) -> String {
+        let keys = [
+            "seal.celebration.quote1",
+            "seal.celebration.quote2",
+            "seal.celebration.quote3",
+            "seal.celebration.quote4",
+            "seal.celebration.quote5",
+            "seal.celebration.quote6",
+            "seal.celebration.quote7",
+            "seal.celebration.quote8"
+        ]
+        let key = keys[abs(dayNumber) % keys.count]
+        return String(format: NSLocalizedString(key, comment: ""), dayNumber)
     }
 }
