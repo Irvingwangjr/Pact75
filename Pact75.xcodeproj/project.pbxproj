@@ -1,0 +1,453 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		22AD0EBC12123419614E5A8C /* AppConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32C434E4B439DC0EED24696A /* AppConfig.swift */; };
+		6A4DA643B2CC31325FBC691D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3659B7D914BBB56EDC49F49C /* ContentView.swift */; };
+		C1FDA211E79AC5DE20DBE62F /* PactModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4977A4330965E88DD9C5312 /* PactModels.swift */; };
+		D034272DE080D426FA59748C /* Pact75App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3FCEE832881F0FD8A7821CD8 /* Pact75App.swift */; };
+		5F3EF18C1FB99F1BEF32390B /* PaywallView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A956A9B1043BF64DF7DC073A /* PaywallView.swift */; };
+		07EF5FEB8310EE304AE1F8C4 /* ReviewPrompter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 950C582B3932E9BBC053CFF0 /* ReviewPrompter.swift */; };
+		9C6CD249E675D63415D3DDD9 /* PactCalendarEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEDA160E7C39A056CBBF1802 /* PactCalendarEngine.swift */; };
+		DACBE2EFBAD807CA94A9C718 /* SamplePactData.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB845958946F5FE76E370D34 /* SamplePactData.swift */; };
+		CF563E2A192AE876536B735B /* StoreManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 155FB46021B04DA5A239C912 /* StoreManager.swift */; };
+		661DE5EB4D32BF9BCC1FBF84 /* PactTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E7C6707F89622D49DFCEB61 /* PactTheme.swift */; };
+		B4D3BEDD71494ACD102C8253 /* JourneyGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5FA2FC760B09B392277588DC /* JourneyGridView.swift */; };
+		0FFF5A2DF67CC34308BD7954 /* PactOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D382D4D035067A9C1489D3F /* PactOnboardingView.swift */; };
+		FD84B2C4D6818C162BD3C55E /* PactShareCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09ADA7A035A473F2E252AF57 /* PactShareCardView.swift */; };
+		1A66377B2137FB689D6A4E1A /* PactsLibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 044D380A4723A9C397C112D7 /* PactsLibraryView.swift */; };
+		55F81EB0B1140AE0800C4F23 /* TodayPactView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 22CB6A00F71A7DD2DCC6D3B1 /* TodayPactView.swift */; };
+		645ED12B314C77E57A2D5854 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 492E56BEABA1D5C90AC00B5E /* Assets.xcassets */; };
+		4113439F51E73D73B406153A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = FFDCCBD6C20285DF632BC57A /* PrivacyInfo.xcprivacy */; };
+		F1ECFAD2616565FEB3672089 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */; };
+		33FA01EE6541DFA2C4EF4E34 /* Pact75Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9E181689751B3248F35E18 /* Pact75Tests.swift */; };
+		409ADB54B2D0AC9FCCD08238 /* Pact75FlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E66F46C320850CC023A921 /* Pact75FlowUITests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		39EA3E1A378166A76771479A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0EDE68D3EA1E62379EDADB4B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 110E4574389A3519693BAFFA;
+			remoteInfo = Pact75;
+		};
+		195DCDB5D95D6573DC520651 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 0EDE68D3EA1E62379EDADB4B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 110E4574389A3519693BAFFA;
+			remoteInfo = Pact75;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		32C434E4B439DC0EED24696A /* AppConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/AppConfig.swift"; sourceTree = SOURCE_ROOT; };
+		3659B7D914BBB56EDC49F49C /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/ContentView.swift"; sourceTree = SOURCE_ROOT; };
+		E4977A4330965E88DD9C5312 /* PactModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Models/PactModels.swift"; sourceTree = SOURCE_ROOT; };
+		3FCEE832881F0FD8A7821CD8 /* Pact75App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Pact75App.swift"; sourceTree = SOURCE_ROOT; };
+		A956A9B1043BF64DF7DC073A /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/PaywallView.swift"; sourceTree = SOURCE_ROOT; };
+		950C582B3932E9BBC053CFF0 /* ReviewPrompter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/ReviewPrompter.swift"; sourceTree = SOURCE_ROOT; };
+		AEDA160E7C39A056CBBF1802 /* PactCalendarEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactCalendarEngine.swift"; sourceTree = SOURCE_ROOT; };
+		CB845958946F5FE76E370D34 /* SamplePactData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/SamplePactData.swift"; sourceTree = SOURCE_ROOT; };
+		155FB46021B04DA5A239C912 /* StoreManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/StoreManager.swift"; sourceTree = SOURCE_ROOT; };
+		8E7C6707F89622D49DFCEB61 /* PactTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Theme/PactTheme.swift"; sourceTree = SOURCE_ROOT; };
+		5FA2FC760B09B392277588DC /* JourneyGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/JourneyGridView.swift"; sourceTree = SOURCE_ROOT; };
+		9D382D4D035067A9C1489D3F /* PactOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/PactOnboardingView.swift"; sourceTree = SOURCE_ROOT; };
+		09ADA7A035A473F2E252AF57 /* PactShareCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/PactShareCardView.swift"; sourceTree = SOURCE_ROOT; };
+		044D380A4723A9C397C112D7 /* PactsLibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/PactsLibraryView.swift"; sourceTree = SOURCE_ROOT; };
+		22CB6A00F71A7DD2DCC6D3B1 /* TodayPactView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/TodayPactView.swift"; sourceTree = SOURCE_ROOT; };
+		492E56BEABA1D5C90AC00B5E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Pact75/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+		FFDCCBD6C20285DF632BC57A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = "Pact75/PrivacyInfo.xcprivacy"; sourceTree = SOURCE_ROOT; };
+		F126581DFCF7549F10799194 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = "Pact75/Resources/en.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		4D66236F1938C484EF5EDED9 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Pact75/Info.plist"; sourceTree = SOURCE_ROOT; };
+		5B9E181689751B3248F35E18 /* Pact75Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75Tests/Pact75Tests.swift"; sourceTree = SOURCE_ROOT; };
+		21E66F46C320850CC023A921 /* Pact75FlowUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75UITests/Pact75FlowUITests.swift"; sourceTree = SOURCE_ROOT; };
+		67D1F17EBA0FB74FB418C8D2 /* Pact75.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pact75.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5B0B55712DA3952CC5AAC1FB /* Pact75Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Pact75Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		8DF81899CF1DB86EE6695B9B /* Pact75UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Pact75UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		7CB4F5C86BC1495BE5275A82 = {
+			isa = PBXGroup;
+			children = (
+				4754AFE2B02DDCB5F7E22B33 /* Pact75 */,
+				4D7B9FDCCD1680DD615634AD /* Pact75Tests */,
+				81F39EAED8A6A69260F327ED /* Pact75UITests */,
+				F0220EF8F17ECEBD49AC2FAE /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		4754AFE2B02DDCB5F7E22B33 /* Pact75 */ = {
+			isa = PBXGroup;
+			children = (
+				32C434E4B439DC0EED24696A /* AppConfig.swift */,
+				3659B7D914BBB56EDC49F49C /* ContentView.swift */,
+				E4977A4330965E88DD9C5312 /* PactModels.swift */,
+				3FCEE832881F0FD8A7821CD8 /* Pact75App.swift */,
+				A956A9B1043BF64DF7DC073A /* PaywallView.swift */,
+				950C582B3932E9BBC053CFF0 /* ReviewPrompter.swift */,
+				AEDA160E7C39A056CBBF1802 /* PactCalendarEngine.swift */,
+				CB845958946F5FE76E370D34 /* SamplePactData.swift */,
+				155FB46021B04DA5A239C912 /* StoreManager.swift */,
+				8E7C6707F89622D49DFCEB61 /* PactTheme.swift */,
+				5FA2FC760B09B392277588DC /* JourneyGridView.swift */,
+				9D382D4D035067A9C1489D3F /* PactOnboardingView.swift */,
+				09ADA7A035A473F2E252AF57 /* PactShareCardView.swift */,
+				044D380A4723A9C397C112D7 /* PactsLibraryView.swift */,
+				22CB6A00F71A7DD2DCC6D3B1 /* TodayPactView.swift */,
+				492E56BEABA1D5C90AC00B5E /* Assets.xcassets */,
+				FFDCCBD6C20285DF632BC57A /* PrivacyInfo.xcprivacy */,
+				CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */,
+				4D66236F1938C484EF5EDED9 /* Info.plist */,
+			);
+			name = Pact75;
+			sourceTree = "<group>";
+		};
+		4D7B9FDCCD1680DD615634AD /* Pact75Tests */ = {
+			isa = PBXGroup;
+			children = (
+				5B9E181689751B3248F35E18 /* Pact75Tests.swift */,
+			);
+			name = Pact75Tests;
+			sourceTree = "<group>";
+		};
+		81F39EAED8A6A69260F327ED /* Pact75UITests */ = {
+			isa = PBXGroup;
+			children = (
+				21E66F46C320850CC023A921 /* Pact75FlowUITests.swift */,
+			);
+			name = Pact75UITests;
+			sourceTree = "<group>";
+		};
+		F0220EF8F17ECEBD49AC2FAE /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				67D1F17EBA0FB74FB418C8D2 /* Pact75.app */,
+				5B0B55712DA3952CC5AAC1FB /* Pact75Tests.xctest */,
+				8DF81899CF1DB86EE6695B9B /* Pact75UITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		110E4574389A3519693BAFFA /* Pact75 */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "Pact75" */;
+			buildPhases = (
+				25D9BA1528E55E2E0F1B2769 /* Sources */,
+				0BC40DDAB69570E4FBE53FB5 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pact75;
+			productName = Pact75;
+			productReference = 67D1F17EBA0FB74FB418C8D2 /* Pact75.app */;
+			productType = "com.apple.product-type.application";
+		};
+		617E528E05C3E888063CBE08 /* Pact75Tests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = C9918441128AFBEF99B19E9D /* Build configuration list for PBXNativeTarget "Pact75Tests" */;
+			buildPhases = (
+				51DF540F6086FF135EA67A88 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4D0ECF7EDBD960A226497EE4 /* PBXTargetDependency */,
+			);
+			name = Pact75Tests;
+			productName = Pact75Tests;
+			productReference = 5B0B55712DA3952CC5AAC1FB /* Pact75Tests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		1F86B33C9189FEFD51045F99 /* Pact75UITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 21B87CF1F142C5218F838559 /* Build configuration list for PBXNativeTarget "Pact75UITests" */;
+			buildPhases = (
+				59206A93B0C1E9B2C6E3AAD7 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				179BFFCA0F2A40415767C3D0 /* PBXTargetDependency */,
+			);
+			name = Pact75UITests;
+			productName = Pact75UITests;
+			productReference = 8DF81899CF1DB86EE6695B9B /* Pact75UITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		0EDE68D3EA1E62379EDADB4B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 1620;
+				TargetAttributes = {
+					110E4574389A3519693BAFFA = {
+						CreatedOnToolsVersion = 16.2;
+					};
+					617E528E05C3E888063CBE08 = {
+						TestTargetID = 110E4574389A3519693BAFFA;
+					};
+					1F86B33C9189FEFD51045F99 = {
+						TestTargetID = 110E4574389A3519693BAFFA;
+					};
+				};
+			};
+			buildConfigurationList = AD8DC1A475C1871509FE9877 /* Build configuration list for PBXProject "Pact75" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 7CB4F5C86BC1495BE5275A82;
+			productRefGroup = F0220EF8F17ECEBD49AC2FAE /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				110E4574389A3519693BAFFA /* Pact75 */,
+				617E528E05C3E888063CBE08 /* Pact75Tests */,
+				1F86B33C9189FEFD51045F99 /* Pact75UITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0BC40DDAB69570E4FBE53FB5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				645ED12B314C77E57A2D5854 /* Assets.xcassets in Resources */,
+				4113439F51E73D73B406153A /* PrivacyInfo.xcprivacy in Resources */,
+				F1ECFAD2616565FEB3672089 /* Localizable.strings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		25D9BA1528E55E2E0F1B2769 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				22AD0EBC12123419614E5A8C /* AppConfig.swift in Sources */,
+				6A4DA643B2CC31325FBC691D /* ContentView.swift in Sources */,
+				C1FDA211E79AC5DE20DBE62F /* PactModels.swift in Sources */,
+				D034272DE080D426FA59748C /* Pact75App.swift in Sources */,
+				5F3EF18C1FB99F1BEF32390B /* PaywallView.swift in Sources */,
+				07EF5FEB8310EE304AE1F8C4 /* ReviewPrompter.swift in Sources */,
+				9C6CD249E675D63415D3DDD9 /* PactCalendarEngine.swift in Sources */,
+				DACBE2EFBAD807CA94A9C718 /* SamplePactData.swift in Sources */,
+				CF563E2A192AE876536B735B /* StoreManager.swift in Sources */,
+				661DE5EB4D32BF9BCC1FBF84 /* PactTheme.swift in Sources */,
+				B4D3BEDD71494ACD102C8253 /* JourneyGridView.swift in Sources */,
+				0FFF5A2DF67CC34308BD7954 /* PactOnboardingView.swift in Sources */,
+				FD84B2C4D6818C162BD3C55E /* PactShareCardView.swift in Sources */,
+				1A66377B2137FB689D6A4E1A /* PactsLibraryView.swift in Sources */,
+				55F81EB0B1140AE0800C4F23 /* TodayPactView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		51DF540F6086FF135EA67A88 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				33FA01EE6541DFA2C4EF4E34 /* Pact75Tests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		59206A93B0C1E9B2C6E3AAD7 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				409ADB54B2D0AC9FCCD08238 /* Pact75FlowUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4D0ECF7EDBD960A226497EE4 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 110E4574389A3519693BAFFA /* Pact75 */;
+			targetProxy = 39EA3E1A378166A76771479A /* PBXContainerItemProxy */;
+		};
+		179BFFCA0F2A40415767C3D0 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 110E4574389A3519693BAFFA /* Pact75 */;
+			targetProxy = 195DCDB5D95D6573DC520651 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				F126581DFCF7549F10799194 /* en */,
+			);
+			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		7F8F5E31FFFEF15AA4B57253 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4TKNGQRHFC;
+				ENABLE_TESTABILITY = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		A4E767B00A47D2079AA9466A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 4TKNGQRHFC;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				SDKROOT = iphoneos;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B8B92E6261AE9D06535F61D5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pact75/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Debug;
+		};
+		5CC5F2FB625E759BC139EE28 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Pact75/Info.plist;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+			};
+			name = Release;
+		};
+		1BC80DC13ACD47447719DE53 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pact75.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pact75";
+			};
+			name = Debug;
+		};
+		C741CCD49212A619FBC47585 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Pact75.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/Pact75";
+			};
+			name = Release;
+		};
+		B8C36B9293892378FC7123D9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Pact75;
+			};
+			name = Debug;
+		};
+		34007B85267B795446A225D2 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.irvingwangjr.pact75.uitests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				TEST_TARGET_NAME = Pact75;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		AD8DC1A475C1871509FE9877 /* Build configuration list for PBXProject "Pact75" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7F8F5E31FFFEF15AA4B57253 /* Debug */,
+				A4E767B00A47D2079AA9466A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5505F9AF814A7F0992DE2402 /* Build configuration list for PBXNativeTarget "Pact75" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B8B92E6261AE9D06535F61D5 /* Debug */,
+				5CC5F2FB625E759BC139EE28 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		C9918441128AFBEF99B19E9D /* Build configuration list for PBXNativeTarget "Pact75Tests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				1BC80DC13ACD47447719DE53 /* Debug */,
+				C741CCD49212A619FBC47585 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		21B87CF1F142C5218F838559 /* Build configuration list for PBXNativeTarget "Pact75UITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B8C36B9293892378FC7123D9 /* Debug */,
+				34007B85267B795446A225D2 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 0EDE68D3EA1E62379EDADB4B /* Project object */;
+}

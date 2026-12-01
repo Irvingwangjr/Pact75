@@ -1,0 +1,12 @@
+{
+  "target_version": "1.0.0",
+  "locales": {
+    "en-US": {
+      "name": "Pact75: 75 Day Challenge",
+      "subtitle": "Custom Habit Reset & Streak",
+      "keywords": "75 day challenge,30 day challenge,habit tracker,daily checklist,water counter,streak,reset,journal",
+      "promotionalText": "Sign your 30, 60, or 75-day pact. Built-in water & page counters, yesterday backfill, pause-day shields, 75-day stamp grid & lifetime unlock.",
+      "description": "Pact75 is an editorial paper-and-ink habit challenge journal built for 30, 60, 75, and 90-day personal resets.\n\n• Sign Your Custom Pact in 30 Seconds: Choose 30, 60, 75, or 90 days and tailor your own daily commitments — no forced templates, no 20-screen quizzes, and no sign-up walls.\n• More Than a Basic Checklist: Track daily hydration in oz or mL with 1-tap quick pours, step through reading pages, check off movement or focus goals, and attach private on-device notes or photos.\n• Fair, Unbreakable Progress: Never lose Day 14 to a midnight or timezone bug. Backfill yesterday effortlessly and activate a Pause Day shield when sick or resting without wiping your streak.\n• 75-Day Stamp Wall & Share Cards: Complete all daily commitments to stamp your day with a tactile wax seal, browse your full 75-day grid, and share crisp 4:5 milestone cards.\n• True Multi-Pact Support & Honest Pricing: Start your first 7 days free with zero ads. Upgrade to Pact75 Pro (Monthly, Yearly with 7-day trial, or true one-time Lifetime unlock) for full multi-month duration, simultaneous active pacts, pause shields, ink themes, and CSV export.\n• 100% Private & On-Device: Data Not Collected. Everything stays safely on your iPhone."
+    }
+  }
+}

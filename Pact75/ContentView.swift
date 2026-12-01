@@ -1,0 +1,156 @@
+import SwiftUI
+import SwiftData
+
+/// Root 3-Tab Editorial Shell (`Today` · `Journey` · `Pacts`) + 30-Second Onboarding Gate + QA Screen Routing.
+struct ContentView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(StoreManager.self) private var store
+    @Query(sort: \Pact.createdAt, order: .reverse) private var pacts: [Pact]
+
+    @AppStorage("hasCompletedPactOnboarding") private var hasCompletedOnboarding: Bool = false
+
+    enum Tab: Hashable {
+        case today
+        case journey
+        case pacts
+    }
+
+    @State private var selectedTab: Tab = .today
+    @State private var selectedPactID: UUID?
+    @State private var showingPaywall: Bool = false
+    @State private var showingShareCard: Bool = false
+    @State private var showingNewPactSheet: Bool = false
+    @State private var didApplyQAArgs: Bool = false
+
+    private var activePact: Pact? {
+        if let id = selectedPactID, let found = pacts.first(where: { $0.id == id }) {
+            return found
+        }
+        return pacts.first
+    }
+
+    var body: some View {
+        Group {
+            if !hasCompletedOnboarding || pacts.isEmpty {
+                PactOnboardingView(isModalCreation: false) { created in
+                    selectedPactID = created.id
+                    hasCompletedOnboarding = true
+                    selectedTab = .today
+                }
+            } else if let pact = activePact {
+                TabView(selection: $selectedTab) {
+                    TodayPactView(
+                        pact: pact,
+                        onOpenPaywall: { showingPaywall = true },
+                        onOpenShareCard: { showingShareCard = true }
+                    )
+                    .tabItem {
+                        Label(String(localized: "tab.today"), systemImage: "seal")
+                    }
+                    .tag(Tab.today)
+
+                    JourneyGridView(
+                        pact: pact,
+                        onOpenShareCard: { showingShareCard = true }
+                    )
+                    .tabItem {
+                        Label(String(localized: "tab.journey"), systemImage: "square.grid.3x3")
+                    }
+                    .tag(Tab.journey)
+
+                    PactsLibraryView(
+                        pacts: pacts,
+                        selectedPactID: $selectedPactID,
+                        onRequestNewPact: handleNewPactTap,
+                        onOpenPaywall: { showingPaywall = true }
+                    )
+                    .tabItem {
+                        Label(String(localized: "tab.pacts"), systemImage: "book.closed")
+                    }
+                    .tag(Tab.pacts)
+                }
+                .tint(PactPalette.waxTerracotta)
+                .sheet(isPresented: $showingPaywall) {
+                    PaywallView()
+                }
+                .sheet(isPresented: $showingShareCard) {
+                    PactShareCardSheet(pact: pact)
+                }
+                .sheet(isPresented: $showingNewPactSheet) {
+                    PactOnboardingView(
+                        isModalCreation: true,
+                        onComplete: { created in
+                            selectedPactID = created.id
+                            showingNewPactSheet = false
+                            selectedTab = .today
+                        },
+                        onCancel: {
+                            showingNewPactSheet = false
+                        }
+                    )
+                }
+            }
+        }
+        .preferredColorScheme(.light)
+        .onAppear {
+            if selectedPactID == nil {
+                selectedPactID = pacts.first?.id
+            }
+            applyQALaunchArgumentsIfNeeded()
+        }
+    }
+
+    private func handleNewPactTap() {
+        let nonSampleActiveCount = pacts.filter { $0.isActive && !$0.isSample }.count
+        if !store.isPro && nonSampleActiveCount >= 1 {
+            showingPaywall = true
+        } else {
+            showingNewPactSheet = true
+        }
+    }
+
+    /// Supports deterministic Simulator Visual QA & XCUITest launch arguments (`-qaResetState`, `-qaSeedSample`, `-qaScreen`).
+    private func applyQALaunchArgumentsIfNeeded() {
+        guard !didApplyQAArgs else { return }
+        didApplyQAArgs = true
+
+        let args = ProcessInfo.processInfo.arguments
+        if args.contains("-qaSeedSample") {
+            if !pacts.contains(where: { $0.isSample }) {
+                let sample = SamplePactData.createDay14SamplePact()
+                modelContext.insert(sample)
+                try? modelContext.save()
+                selectedPactID = sample.id
+            } else {
+                selectedPactID = pacts.first(where: { $0.isSample })?.id
+            }
+            hasCompletedOnboarding = true
+        }
+
+        if let screenIdx = args.firstIndex(of: "-qaScreen"), args.indices.contains(screenIdx + 1) {
+            let screen = args[screenIdx + 1].lowercased()
+            switch screen {
+            case "onboarding":
+                hasCompletedOnboarding = false
+            case "today":
+                selectedTab = .today
+            case "journey":
+                selectedTab = .journey
+            case "sharecard":
+                selectedTab = .journey
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingShareCard = true
+                }
+            case "pacts":
+                selectedTab = .pacts
+            case "paywall":
+                selectedTab = .pacts
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingPaywall = true
+                }
+            default:
+                break
+            }
+        }
+    }
+}

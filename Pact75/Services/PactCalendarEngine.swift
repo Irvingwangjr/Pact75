@@ -1,0 +1,372 @@
+import Foundation
+import UIKit
+import UserNotifications
+
+enum PactDayCellState: Equatable {
+    case completed
+    case paused
+    case todayOpen
+    case missed
+    case upcoming
+}
+
+struct PactDayCell: Identifiable, Equatable {
+    var id: Int { dayNumber }
+    let dayNumber: Int
+    let dateKey: String
+    let state: PactDayCellState
+    let completedCommitments: Int
+    let totalCommitments: Int
+    let hasNote: Bool
+    let hasPhoto: Bool
+}
+
+struct PactSnapshot: Equatable {
+    let pactTitle: String
+    let targetDays: Int
+    let currentDayNumber: Int
+    let completedDaysCount: Int
+    let pausedDaysCount: Int
+    let currentStreak: Int
+    let bestStreak: Int
+    let northStarAchieved: Bool
+    let projectedEndDateKey: String
+    let todayDateKey: String
+    let yesterdayDateKey: String
+    let cells: [PactDayCell]
+
+    var progressFraction: Double {
+        guard targetDays > 0 else { return 0 }
+        return min(1.0, Double(completedDaysCount) / Double(targetDays))
+    }
+
+    /// Days 1–7 are always free (and readable forever). Day 8+ requires Pro for active logging.
+    func requiresProToLog(dateKey: String, isPro: Bool) -> Bool {
+        guard !isPro else { return false }
+        if let cell = cells.first(where: { $0.dateKey == dateKey }) {
+            return cell.dayNumber > AppConfig.freeItemLimit
+        }
+        return currentDayNumber > AppConfig.freeItemLimit
+    }
+}
+
+struct PactWidgetSnapshot: Codable, Equatable {
+    let pactTitle: String
+    let dayNumber: Int
+    let targetDays: Int
+    let completedToday: Int
+    let totalToday: Int
+    let currentStreak: Int
+    let isDayStamped: Bool
+    let updatedDateKey: String
+}
+
+enum PactCalendarEngine {
+    static func dateKey(from date: Date, calendar: Calendar = .current) -> String {
+        let comps = calendar.dateComponents([.year, .month, .day], from: date)
+        let y = comps.year ?? 2026
+        let m = comps.month ?? 1
+        let d = comps.day ?? 1
+        return String(format: "%04d-%02d-%02d", y, m, d)
+    }
+
+    static func date(from dateKey: String, calendar: Calendar = .current) -> Date? {
+        let parts = dateKey.split(separator: "-")
+        guard parts.count == 3,
+              let y = Int(parts[0]),
+              let m = Int(parts[1]),
+              let d = Int(parts[2]) else {
+            return nil
+        }
+        var comps = DateComponents()
+        comps.year = y
+        comps.month = m
+        comps.day = d
+        comps.hour = 12 // Noon anchor prevents DST midnight ambiguity
+        return calendar.date(from: comps)
+    }
+
+    static func addingDays(_ days: Int, to dateKey: String, calendar: Calendar = .current) -> String {
+        guard let base = date(from: dateKey, calendar: calendar),
+              let shifted = calendar.date(byAdding: .day, value: days, to: base) else {
+            return dateKey
+        }
+        return self.dateKey(from: shifted, calendar: calendar)
+    }
+
+    static func calendarDaysBetween(_ startKey: String, _ endKey: String, calendar: Calendar = .current) -> Int {
+        guard let s = date(from: startKey, calendar: calendar),
+              let e = date(from: endKey, calendar: calendar) else {
+            return 0
+        }
+        let sStart = calendar.startOfDay(for: s)
+        let eStart = calendar.startOfDay(for: e)
+        return calendar.dateComponents([.day], from: sStart, to: eStart).day ?? 0
+    }
+
+    static func shortLabel(for dateKey: String, calendar: Calendar = .current) -> String {
+        guard let d = date(from: dateKey, calendar: calendar) else { return dateKey }
+        let fmt = DateFormatter()
+        fmt.calendar = calendar
+        fmt.locale = Locale.current
+        fmt.setLocalizedDateFormatFromTemplate("MMM d")
+        return fmt.string(from: d)
+    }
+
+    static func isCommitmentComplete(_ commitment: PactCommitment, progress: Double) -> Bool {
+        progress + 0.001 >= commitment.targetValue
+    }
+
+    static func completedCount(for commitments: [PactCommitment], log: PactDayLog?) -> Int {
+        guard let log else { return 0 }
+        return commitments.filter { isCommitmentComplete($0, progress: log.value(for: $0.id)) }.count
+    }
+
+    /// Recomputes a day's `.completed` vs `.open` status while respecting `.paused`.
+    @discardableResult
+    static func syncStatus(for log: PactDayLog, commitments: [PactCommitment]) -> PactDayStatus {
+        if log.status == .paused {
+            return .paused
+        }
+        let total = commitments.count
+        guard total > 0 else {
+            log.status = .open
+            return .open
+        }
+        let done = completedCount(for: commitments, log: log)
+        log.status = (done >= total) ? .completed : .open
+        return log.status
+    }
+
+    /// Deterministic snapshot builder:
+    /// - Strictly calendar-day keyed (`YYYY-MM-DD`), immune to DST/timezone drift.
+    /// - Pause days freeze the pact day counter and shift the end date by +1 day per pause.
+    static func buildSnapshot(
+        pact: Pact,
+        now: Date = Date(),
+        calendar: Calendar = .current
+    ) -> PactSnapshot {
+        let todayKey = dateKey(from: now, calendar: calendar)
+        let yesterdayKey = addingDays(-1, to: todayKey, calendar: calendar)
+        let commitments = pact.sortedCommitments
+        let totalCommitments = commitments.count
+        let logByDate = Dictionary(uniqueKeysWithValues: pact.dayLogs.map { ($0.dateKey, $0) })
+
+        let pausedBeforeToday = pact.dayLogs.filter {
+            $0.status == .paused && $0.dateKey >= pact.startDateKey && $0.dateKey < todayKey
+        }.count
+        let pausedTotal = pact.dayLogs.filter {
+            $0.status == .paused && $0.dateKey >= pact.startDateKey
+        }.count
+
+        let elapsedCalendarDays = max(0, calendarDaysBetween(pact.startDateKey, todayKey, calendar: calendar))
+        let effectiveTodayIndex = max(0, elapsedCalendarDays - pausedBeforeToday)
+        let currentDayNum = min(pact.targetDays, effectiveTodayIndex + 1)
+
+        // Build deterministic 1..targetDays cells, skipping calendar dates explicitly paused before reaching targetDays
+        var cells: [PactDayCell] = []
+        cells.reserveCapacity(pact.targetDays)
+
+        var cursorKey = pact.startDateKey
+        var activeDayNum = 1
+        var guardLimit = pact.targetDays + pausedTotal + 30
+
+        while activeDayNum <= pact.targetDays && guardLimit > 0 {
+            guardLimit -= 1
+            let log = logByDate[cursorKey]
+            let doneCount = completedCount(for: commitments, log: log)
+            let isComplete = (log?.status == .completed) || (totalCommitments > 0 && doneCount >= totalCommitments && log?.status != .paused)
+            let isPaused = log?.status == .paused
+
+            if isPaused {
+                // Record paused day visually without advancing the active day counter?
+                // Wait: display paused day cleanly on the cell corresponding to that calendar date OR shift end date!
+                // Best clarity: paused day freezes the day number (shown as Pause Shield on its calendar day)
+                // and extends the projected calendar end date by +1 day.
+                cursorKey = addingDays(1, to: cursorKey, calendar: calendar)
+                continue
+            }
+
+            let state: PactDayCellState
+            if isComplete {
+                state = .completed
+            } else if cursorKey == todayKey {
+                state = .todayOpen
+            } else if cursorKey < todayKey {
+                state = .missed
+            } else {
+                state = .upcoming
+            }
+
+            cells.append(
+                PactDayCell(
+                    dayNumber: activeDayNum,
+                    dateKey: cursorKey,
+                    state: state,
+                    completedCommitments: doneCount,
+                    totalCommitments: totalCommitments,
+                    hasNote: !(log?.note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true),
+                    hasPhoto: log?.photoFilename != nil
+                )
+            )
+            activeDayNum += 1
+            cursorKey = addingDays(1, to: cursorKey, calendar: calendar)
+        }
+
+        let completedDaysCount = cells.filter { $0.state == .completed }.count
+        let projectedEndKey = cells.last?.dateKey ?? addingDays(pact.targetDays - 1 + pausedTotal, to: pact.startDateKey, calendar: calendar)
+
+        // Compute current streak & best streak across calendar days from startDateKey..todayKey (Pause days preserve streak!)
+        var bestStreak = 0
+        var running = 0
+        var scanKey = pact.startDateKey
+        let totalSpan = max(0, calendarDaysBetween(pact.startDateKey, todayKey, calendar: calendar))
+        for offset in 0...totalSpan {
+            scanKey = addingDays(offset, to: pact.startDateKey, calendar: calendar)
+            let log = logByDate[scanKey]
+            let done = completedCount(for: commitments, log: log)
+            let isComplete = (log?.status == .completed) || (totalCommitments > 0 && done >= totalCommitments && log?.status != .paused)
+            if log?.status == .paused {
+                continue // Pause shield preserves streak without breaking or inflating!
+            } else if isComplete {
+                running += 1
+                bestStreak = max(bestStreak, running)
+            } else if scanKey == todayKey {
+                // Today still in progress doesn't wipe yesterday's live streak
+                continue
+            } else {
+                running = 0
+            }
+        }
+        let currentStreak = running
+
+        return PactSnapshot(
+            pactTitle: pact.title,
+            targetDays: pact.targetDays,
+            currentDayNumber: currentDayNum,
+            completedDaysCount: completedDaysCount,
+            pausedDaysCount: pausedTotal,
+            currentStreak: currentStreak,
+            bestStreak: bestStreak,
+            northStarAchieved: completedDaysCount >= 7,
+            projectedEndDateKey: projectedEndKey,
+            todayDateKey: todayKey,
+            yesterdayDateKey: yesterdayKey,
+            cells: cells
+        )
+    }
+
+    static func makeWidgetSnapshot(pact: Pact, now: Date = Date(), calendar: Calendar = .current) -> PactWidgetSnapshot {
+        let snap = buildSnapshot(pact: pact, now: now, calendar: calendar)
+        let commitments = pact.sortedCommitments
+        let todayLog = pact.dayLog(for: snap.todayDateKey)
+        let done = completedCount(for: commitments, log: todayLog)
+        let stamped = todayLog?.status == .completed || (commitments.count > 0 && done >= commitments.count)
+        return PactWidgetSnapshot(
+            pactTitle: pact.title,
+            dayNumber: snap.currentDayNumber,
+            targetDays: snap.targetDays,
+            completedToday: done,
+            totalToday: commitments.count,
+            currentStreak: snap.currentStreak,
+            isDayStamped: stamped,
+            updatedDateKey: snap.todayDateKey
+        )
+    }
+}
+
+enum PactCSVExporter {
+    static func exportURL(pact: Pact, now: Date = Date(), calendar: Calendar = .current) -> URL? {
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: calendar)
+        let commitments = pact.sortedCommitments
+        var lines: [String] = [
+            "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note"
+        ]
+        let logByDate = Dictionary(uniqueKeysWithValues: pact.dayLogs.map { ($0.dateKey, $0) })
+        let sortedLogs = pact.dayLogs.sorted { $0.dateKey < $1.dateKey }
+        let cellDayByDate = Dictionary(uniqueKeysWithValues: snap.cells.map { ($0.dateKey, $0.dayNumber) })
+
+        for log in sortedLogs {
+            let dayStr = cellDayByDate[log.dateKey].map(String.init) ?? ""
+            let done = PactCalendarEngine.completedCount(for: commitments, log: log)
+            let cleanNote = log.note.replacingOccurrences(of: "\"", with: "\"\"").replacingOccurrences(of: "\n", with: " ")
+            lines.append("\"\(log.dateKey)\",\(dayStr),\"\(log.status.rawValue)\",\(done),\(commitments.count),\"\(cleanNote)\"")
+        }
+        if sortedLogs.isEmpty, let todayLog = logByDate[snap.todayDateKey] {
+            let done = PactCalendarEngine.completedCount(for: commitments, log: todayLog)
+            lines.append("\"\(snap.todayDateKey)\",1,\"\(todayLog.status.rawValue)\",\(done),\(commitments.count),\"\"")
+        }
+
+        let csv = lines.joined(separator: "\n") + "\n"
+        let safeTitle = pact.title.replacingOccurrences(of: " ", with: "-").filter { $0.isLetter || $0.isNumber || $0 == "-" }
+        let filename = "Pact75-\(safeTitle.isEmpty ? "Journal" : safeTitle).csv"
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
+        do {
+            try csv.write(to: url, atomically: true, encoding: .utf8)
+            return url
+        } catch {
+            return nil
+        }
+    }
+}
+
+enum PactPhotoStore {
+    private static var directoryURL: URL {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let dir = base.appendingPathComponent("Pact75Photos", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
+
+    static func saveImageData(_ data: Data, for dateKey: String) -> String? {
+        guard let img = UIImage(data: data),
+              let jpeg = img.jpegData(compressionQuality: 0.78) else {
+            return nil
+        }
+        let filename = "pact-\(dateKey)-\(UUID().uuidString.prefix(6)).jpg"
+        let url = directoryURL.appendingPathComponent(filename)
+        do {
+            try jpeg.write(to: url, options: .atomic)
+            return filename
+        } catch {
+            return nil
+        }
+    }
+
+    static func loadImage(named filename: String) -> UIImage? {
+        let url = directoryURL.appendingPathComponent(filename)
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return UIImage(data: data)
+    }
+
+    static func deleteImage(named filename: String) {
+        let url = directoryURL.appendingPathComponent(filename)
+        try? FileManager.default.removeItem(at: url)
+    }
+}
+
+enum PactReminderScheduler {
+    static let identifier = "com.irvingwangjr.pact75.daily_reminder"
+
+    static func scheduleDailyReminder(enabled: Bool, hour: Int, minute: Int) async {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        guard enabled else { return }
+
+        let granted = (try? await center.requestAuthorization(options: [.alert, .sound])) ?? false
+        guard granted else { return }
+
+        let content = UNMutableNotificationContent()
+        content.title = NSLocalizedString("reminder.title", comment: "")
+        content.body = NSLocalizedString("reminder.body", comment: "")
+        content.sound = .default
+
+        var comps = DateComponents()
+        comps.hour = hour
+        comps.minute = minute
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: true)
+        let req = UNNotificationRequest(identifier: identifier, content: content, trigger: trigger)
+        try? await center.add(req)
+    }
+}
