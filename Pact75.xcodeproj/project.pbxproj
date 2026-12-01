@@ -30,6 +30,17 @@
 		30BA9725D8BF575719BAB0EA /* PactTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66751A9CE00630313B267FD /* PactTelemetry.swift */; };
 		576425A14FDC1F1089273B2F /* PactTaskLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F407BBFB6820604BE599EE61 /* PactTaskLibrary.swift */; };
 		03FC2A6742FD21761176EB8E /* OnboardingSupportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294F5016C1D6399850811147 /* OnboardingSupportViews.swift */; };
+		28EA11D19B334F89F1D01D4A /* AmendPactSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D0F460F299B45A124C431F /* AmendPactSheetView.swift */; };
+		680F602CE6697DE6897213B9 /* Caveat-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DABE450AFF894716A583532A /* Caveat-500.ttf */; };
+		1E202235677EF3738B4306D3 /* Caveat-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */; };
+		1B2822E5FAB0CEF29A32CAB2 /* Fraunces-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */; };
+		FF79917E8087A70AD0DCCC7C /* Fraunces-500Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7438A8C8A2814F707CBB7BC5 /* Fraunces-500Italic.ttf */; };
+		337EB6D3054AF21027813CD4 /* Fraunces-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 2C29ADA0FB21A1A77EAB2CEB /* Fraunces-700.ttf */; };
+		08F28CF422E83740CFC097AA /* Fraunces-700Italic.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 8640A220A01014926D1E67B9 /* Fraunces-700Italic.ttf */; };
+		CACD20FB4CBD7B5A8D34243F /* Inter-400.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 1BA0C5A1A014D10A4B37F4E4 /* Inter-400.ttf */; };
+		59C6CF390B5F76CAAAE9B260 /* Inter-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E0FFB77456F2A9C7B69BA54E /* Inter-500.ttf */; };
+		E847B56538204EB8C0EC3145 /* Inter-600.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 25C163F77D638FB50AD5F743 /* Inter-600.ttf */; };
+		8CA69FBD0359476150284623 /* Inter-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 970664637991D82EEA01378C /* Inter-700.ttf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -77,6 +88,21 @@
 		E66751A9CE00630313B267FD /* PactTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactTelemetry.swift"; sourceTree = SOURCE_ROOT; };
 		F407BBFB6820604BE599EE61 /* PactTaskLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactTaskLibrary.swift"; sourceTree = SOURCE_ROOT; };
 		294F5016C1D6399850811147 /* OnboardingSupportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/OnboardingSupportViews.swift"; sourceTree = SOURCE_ROOT; };
+		63D0F460F299B45A124C431F /* AmendPactSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/AmendPactSheetView.swift"; sourceTree = SOURCE_ROOT; };
+		DABE450AFF894716A583532A /* Caveat-500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Caveat-500.ttf"; sourceTree = SOURCE_ROOT; };
+		FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Caveat-700.ttf"; sourceTree = SOURCE_ROOT; };
+		A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Fraunces-500.ttf"; sourceTree = SOURCE_ROOT; };
+		7438A8C8A2814F707CBB7BC5 /* Fraunces-500Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Fraunces-500Italic.ttf"; sourceTree = SOURCE_ROOT; };
+		2C29ADA0FB21A1A77EAB2CEB /* Fraunces-700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Fraunces-700.ttf"; sourceTree = SOURCE_ROOT; };
+		8640A220A01014926D1E67B9 /* Fraunces-700Italic.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Fraunces-700Italic.ttf"; sourceTree = SOURCE_ROOT; };
+		1BA0C5A1A014D10A4B37F4E4 /* Inter-400.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Inter-400.ttf"; sourceTree = SOURCE_ROOT; };
+		E0FFB77456F2A9C7B69BA54E /* Inter-500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Inter-500.ttf"; sourceTree = SOURCE_ROOT; };
+		25C163F77D638FB50AD5F743 /* Inter-600.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Inter-600.ttf"; sourceTree = SOURCE_ROOT; };
+		970664637991D82EEA01378C /* Inter-700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Inter-700.ttf"; sourceTree = SOURCE_ROOT; };
+		73D5DA2E8319FD4ACDCAF187 /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "Pact75/Resources/zh-Hans.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		20C3F89DCB5014A1DC5AAE54 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "ja"; path = "Pact75/Resources/ja.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		CD022182A0C5FA2ECEFD2149 /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "de"; path = "Pact75/Resources/de.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
+		E4E581BDA3B54B3B217F4FB5 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "es"; path = "Pact75/Resources/es.lproj/Localizable.strings"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -111,6 +137,17 @@
 				09ADA7A035A473F2E252AF57 /* PactShareCardView.swift */,
 				044D380A4723A9C397C112D7 /* PactsLibraryView.swift */,
 				22CB6A00F71A7DD2DCC6D3B1 /* TodayPactView.swift */,
+				63D0F460F299B45A124C431F /* AmendPactSheetView.swift */,
+				DABE450AFF894716A583532A /* Caveat-500.ttf */,
+				FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */,
+				A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */,
+				7438A8C8A2814F707CBB7BC5 /* Fraunces-500Italic.ttf */,
+				2C29ADA0FB21A1A77EAB2CEB /* Fraunces-700.ttf */,
+				8640A220A01014926D1E67B9 /* Fraunces-700Italic.ttf */,
+				1BA0C5A1A014D10A4B37F4E4 /* Inter-400.ttf */,
+				E0FFB77456F2A9C7B69BA54E /* Inter-500.ttf */,
+				25C163F77D638FB50AD5F743 /* Inter-600.ttf */,
+				970664637991D82EEA01378C /* Inter-700.ttf */,
 				492E56BEABA1D5C90AC00B5E /* Assets.xcassets */,
 				FFDCCBD6C20285DF632BC57A /* PrivacyInfo.xcprivacy */,
 				CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */,
@@ -222,6 +259,10 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				"zh-Hans",
+				ja,
+				de,
+				es,
 				Base,
 			);
 			mainGroup = 7CB4F5C86BC1495BE5275A82;
@@ -244,6 +285,16 @@
 				645ED12B314C77E57A2D5854 /* Assets.xcassets in Resources */,
 				4113439F51E73D73B406153A /* PrivacyInfo.xcprivacy in Resources */,
 				F1ECFAD2616565FEB3672089 /* Localizable.strings in Resources */,
+				680F602CE6697DE6897213B9 /* Caveat-500.ttf in Resources */,
+				1E202235677EF3738B4306D3 /* Caveat-700.ttf in Resources */,
+				1B2822E5FAB0CEF29A32CAB2 /* Fraunces-500.ttf in Resources */,
+				FF79917E8087A70AD0DCCC7C /* Fraunces-500Italic.ttf in Resources */,
+				337EB6D3054AF21027813CD4 /* Fraunces-700.ttf in Resources */,
+				08F28CF422E83740CFC097AA /* Fraunces-700Italic.ttf in Resources */,
+				CACD20FB4CBD7B5A8D34243F /* Inter-400.ttf in Resources */,
+				59C6CF390B5F76CAAAE9B260 /* Inter-500.ttf in Resources */,
+				E847B56538204EB8C0EC3145 /* Inter-600.ttf in Resources */,
+				8CA69FBD0359476150284623 /* Inter-700.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -272,6 +323,7 @@
 				FD84B2C4D6818C162BD3C55E /* PactShareCardView.swift in Sources */,
 				1A66377B2137FB689D6A4E1A /* PactsLibraryView.swift in Sources */,
 				55F81EB0B1140AE0800C4F23 /* TodayPactView.swift in Sources */,
+				28EA11D19B334F89F1D01D4A /* AmendPactSheetView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -311,6 +363,10 @@
 			isa = PBXVariantGroup;
 			children = (
 				F126581DFCF7549F10799194 /* en */,
+				73D5DA2E8319FD4ACDCAF187 /* zh-Hans */,
+				20C3F89DCB5014A1DC5AAE54 /* ja */,
+				CD022182A0C5FA2ECEFD2149 /* de */,
+				E4E581BDA3B54B3B217F4FB5 /* es */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";

@@ -1,21 +1,17 @@
 import SwiftUI
 import SwiftData
 
-/// Root 3-Tab Soft Journal Shell (`Today` · `Journey` · `Pacts`) + 16-Screen Onboarding Gate + QA Routing.
+/// Root 3-Tab Soft Journal Shell with Floating Capsule Dock (`Today` · `Journey`/`Seals` · `Pacts`/`Me`),
+/// Dual Visual Theme (`A · Editorial` default / `B · Soft Girl`), 16-Screen Onboarding Gate & QA Routing.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
     @Query(sort: \Pact.createdAt, order: .reverse) private var pacts: [Pact]
 
     @AppStorage("hasCompletedPactOnboarding") private var hasCompletedOnboarding: Bool = false
+    @AppStorage("pactVisualTheme") private var visualThemeRaw: String = PactVisualTheme.editorial.rawValue
 
-    enum Tab: Hashable {
-        case today
-        case journey
-        case pacts
-    }
-
-    @State private var selectedTab: Tab = .today
+    @State private var selectedTab: PactRootTab = .today
     @State private var selectedPactID: UUID?
     @State private var showingPaywall: Bool = false
     @State private var showingShareCard: Bool = false
@@ -23,6 +19,10 @@ struct ContentView: View {
     @State private var showingCelebration: Bool = false
     @State private var qaInitialOnboardingStep: Int? = nil
     @State private var didApplyQAArgs: Bool = false
+
+    private var visualTheme: PactVisualTheme {
+        PactVisualTheme(rawValue: visualThemeRaw) ?? .editorial
+    }
 
     private var activePact: Pact? {
         if let id = selectedPactID, let found = pacts.first(where: { $0.id == id }) {
@@ -43,42 +43,50 @@ struct ContentView: View {
                     selectedTab = .today
                 }
             } else if let pact = activePact {
-                TabView(selection: $selectedTab) {
-                    TodayPactView(
-                        pact: pact,
-                        showingCelebration: $showingCelebration,
-                        onOpenPaywall: { openPaywall(trigger: "day_eight_gate") },
-                        onOpenShareCard: { openShareCard(for: pact) }
-                    )
-                    .tabItem {
-                        Label {
-                            Text(String(localized: "tab.today"))
-                        } icon: {
-                            Image(uiImage: WaxSealTabIcon.templateImage)
+                ZStack(alignment: .bottom) {
+                    Group {
+                        switch selectedTab {
+                        case .today:
+                            TodayPactView(
+                                pact: pact,
+                                theme: visualTheme,
+                                showingCelebration: $showingCelebration,
+                                onOpenPaywall: { openPaywall(trigger: "day_eight_gate") },
+                                onOpenShareCard: { openShareCard(for: pact) },
+                                onNavigateToJourney: {
+                                    showingCelebration = false
+                                    withAnimation(.snappy(duration: 0.24)) {
+                                        selectedTab = .journey
+                                    }
+                                }
+                            )
+                        case .journey:
+                            JourneyGridView(
+                                pact: pact,
+                                theme: visualTheme,
+                                onOpenShareCard: { openShareCard(for: pact) },
+                                onOpenPaywall: { openPaywall(trigger: "journey_day_eight_gate") }
+                            )
+                        case .pacts:
+                            PactsLibraryView(
+                                pacts: pacts,
+                                theme: visualTheme,
+                                selectedPactID: $selectedPactID,
+                                onRequestNewPact: handleNewPactTap,
+                                onOpenPaywall: { openPaywall(trigger: "pacts_upgrade") }
+                            )
                         }
                     }
-                    .tag(Tab.today)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                    JourneyGridView(
-                        pact: pact,
-                        onOpenShareCard: { openShareCard(for: pact) },
-                        onOpenPaywall: { openPaywall(trigger: "journey_day_eight_gate") }
-                    )
-                    .tabItem {
-                        Label(String(localized: "tab.journey"), systemImage: "square.grid.3x3")
+                    if !showingCelebration {
+                        FloatingCapsuleTabBar(
+                            selectedTab: $selectedTab,
+                            theme: visualTheme,
+                            accentColor: PactPalette.color(forHex: pact.sealColorHex)
+                        )
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
-                    .tag(Tab.journey)
-
-                    PactsLibraryView(
-                        pacts: pacts,
-                        selectedPactID: $selectedPactID,
-                        onRequestNewPact: handleNewPactTap,
-                        onOpenPaywall: { openPaywall(trigger: "pacts_upgrade") }
-                    )
-                    .tabItem {
-                        Label(String(localized: "tab.pacts"), systemImage: "book.closed")
-                    }
-                    .tag(Tab.pacts)
                 }
                 .tint(PactPalette.color(forHex: pact.sealColorHex))
                 .sheet(isPresented: $showingPaywall) {
@@ -142,6 +150,15 @@ struct ContentView: View {
         didApplyQAArgs = true
 
         let args = ProcessInfo.processInfo.arguments
+        if let themeIdx = args.firstIndex(of: "-qaTheme"), args.indices.contains(themeIdx + 1) {
+            let t = args[themeIdx + 1].lowercased()
+            if t == "softgirl" || t == "b" {
+                visualThemeRaw = PactVisualTheme.softGirl.rawValue
+            } else if t == "editorial" || t == "a" {
+                visualThemeRaw = PactVisualTheme.editorial.rawValue
+            }
+        }
+
         if args.contains("-qaSeedSample") {
             if !pacts.contains(where: { $0.isSample }) {
                 let sample = SamplePactData.createDay14SamplePact()

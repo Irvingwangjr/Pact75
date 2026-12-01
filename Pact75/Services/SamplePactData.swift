@@ -9,11 +9,18 @@ enum SamplePactData {
         let startKey = PactCalendarEngine.addingDays(-14, to: todayKey, calendar: calendar)
 
         let pact = Pact(
-            title: "75-Day Personal Reset",
+            title: "Soft Reset",
             targetDays: 75,
             startDateKey: startKey,
             isActive: true,
-            isSample: true
+            isSample: true,
+            displayName: "Mia",
+            persona: PactPersona.softRomantic.rawValue,
+            sealColorHex: PactSealColor.rose.rawValue,
+            sealEmblem: PactSealEmblem.initial.rawValue,
+            whyNote: String(localized: "today.defaultWhyQuote"),
+            letterToDay75: "I hope you finally believe you can keep a promise to yourself. I hope the mornings got softer. Whatever happened — I'm proud you started.",
+            letterOpenDateKey: PactCalendarEngine.addingDays(75, to: startKey, calendar: calendar)
         )
 
         let c1 = PactCommitment(title: "45 min Movement", kind: .check, targetValue: 1, stepValue: 1, symbolName: "figure.walk", sortOrder: 0, pact: pact)
