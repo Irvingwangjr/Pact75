@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Your pact editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 20px 28px 20px; gap: 16px">
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <div style="font-size: 13px; color: #6E5F5A">Picked for you from your answers</div>
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 30px; line-height: 1.1">Your <span style="font-style: italic; font-weight: 500; color: #B04459">daily promises</span></h1>
+  </div>
+
+  <div style="display: flex; gap: 8px; flex-wrap: wrap">
+    <sc-for list="{{tpls}}" as="t" hint-placeholder-count="5">
+      <button type="button" onClick="{{t.pick}}" style="min-height: 36px; padding: 0 14px; border-radius: 18px; border: {{t.ring}}; background: {{t.bg}}; color: {{t.fg}}; font: 600 13px Inter, sans-serif; cursor: pointer">{{t.label}}</button>
+    </sc-for>
+  </div>
+
+  <div style="background: #FFFDFB; border: 1px solid #ECE0D8; border-radius: 20px; display: flex; flex-direction: column">
+    <sc-for list="{{tasks}}" as="k" hint-placeholder-count="4">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-bottom: 1px solid #F5EDE7">
+        <div style="width: 34px; height: 34px; border-radius: 10px; background: {{k.tint}}; color: {{k.ink}}; display: flex; align-items: center; justify-content: center; font: 700 12px Inter, sans-serif">{{k.tag}}</div>
+        <div style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px; min-width: 0">
+          <span style="font-size: 15px; font-weight: 500">{{k.name}}</span>
+          <span style="font-size: 12px; color: #6E5F5A">{{k.meta}}</span>
+        </div>
+        <button type="button" onClick="{{k.remove}}" aria-label="Remove task" style="width: 44px; height: 44px; border: none; background: transparent; color: #7A6B65; cursor: pointer; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg>
+        </button>
+      </div>
+    </sc-for>
+    <a href="T2Library.dc.html" style="min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; color: #B04459; font-size: 15px; font-weight: 600; text-decoration: none">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>
+      Add from library or write your own
+    </a>
+  </div>
+
+  <sc-if value="{{atMax}}" hint-placeholder-val="{{ false }}">
+    <div style="background: #F7ECDD; border-radius: 14px; padding: 12px 14px; font-size: 13px; color: #6B4A22; line-height: 1.4">That’s 6 — the max. Fewer promises are easier to keep for 75 days.</div>
+  </sc-if>
+  <div style="font-size: 13px; color: #6E5F5A">{{count}} of 6 · tap a task to change its target</div>
+
+  <a href="Q5Sign.dc.html" style="margin-top: auto; min-height: 54px; border-radius: 16px; background: #2E2422; color: #FFFDFB; font-size: 16px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Looks right — sign it</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { tpl: 'medium', removed: [] }; }
+  renderVals() {
+    const T = {
+      move: { tag: 'MOVE', tint: '#F9E6E9', ink: '#8E3346' }, nour: { tag: 'NOUR', tint: '#E6F0EA', ink: '#2F5A47' },
+      mind: { tag: 'MIND', tint: '#E9E4F2', ink: '#4F4170' }, glow: { tag: 'GLOW', tint: '#F7ECDD', ink: '#6B4A22' }, digi: { tag: 'DIGI', tint: '#F5EDE7', ink: '#4A3D39' }
+    };
+    const lib = {
+      pilates: ['Pilates', 'Timer · 30 min', 'move'], walk: ['Outdoor walk', 'Timer · 30 min', 'move'], work: ['Workout', 'Timer · 45 min', 'move'], work2: ['Second workout, outdoors', 'Timer · 45 min', 'move'],
+      water: ['Water', 'Count · 64 oz', 'nour'], veg: ['Two servings of veg', 'Check', 'nour'], nosugar: ['No sugary drinks', 'Avoid · default kept', 'nour'], noalc: ['No alcohol', 'Avoid · default kept', 'nour'],
+      read: ['Read', 'Count · 10 pages', 'mind'], journal: ['Night journal', 'Check · 9:30 pm', 'mind'], photo: ['Progress photo', 'Photo · private', 'glow'], skin: ['Skincare routine', 'Check', 'glow'],
+      screen: ['No phone last hour', 'Avoid · default kept', 'digi']
+    };
+    const tpls = {
+      soft: ['Soft', ['pilates', 'water', 'journal']],
+      medium: ['Medium', ['pilates', 'water', 'read', 'journal']],
+      hard: ['Hard', ['work', 'work2', 'water', 'read', 'noalc', 'photo']],
+      glow: ['Glow Up', ['pilates', 'water', 'skin', 'photo', 'screen']],
+      reset: ['Mental Reset', ['walk', 'journal', 'screen', 'read']]
+    };
+    const s = this.state;
+    const ids = tpls[s.tpl][1].filter((id) => s.removed.indexOf(id) < 0);
+    return {
+      tpls: Object.keys(tpls).map((k) => ({
+        label: tpls[k][0], pick: () => this.setState({ tpl: k, removed: [] }),
+        ring: k === s.tpl ? '1.5px solid #2E2422' : '1px solid #ECE0D8', bg: k === s.tpl ? '#2E2422' : '#FFFDFB', fg: k === s.tpl ? '#FFFDFB' : '#2E2422'
+      })),
+      tasks: ids.map((id) => {
+        const t = lib[id];
+        return { name: t[0], meta: t[1], ...T[t[2]], remove: () => this.setState({ removed: s.removed.concat([id]) }) };
+      }),
+      count: String(ids.length), atMax: ids.length >= 6
+    };
+  }
+}
+</script>
+</body>
+</html>

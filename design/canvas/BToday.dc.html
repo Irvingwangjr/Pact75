@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>B Today Soft Girl</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500;1,9..144,700&amp;family=Inter:wght@400;500;600&amp;family=Caveat:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B03A5B}a:hover{color:#8E2C49}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: linear-gradient(180deg, #FFE1E8 0%, #FFEEE4 45%, #FFF8F3 100%); font-family: Inter, system-ui, sans-serif; color: #3A2A2E; display: flex; flex-direction: column; padding: 52px 20px 0 20px; gap: 14px; position: relative; overflow: hidden">
+  <svg width="54" height="54" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: 26px; top: 58px; transform: rotate(14deg)"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.2 3.3 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.7 0 6 3.7 4.5 7.3C19.5 16.4 12 21 12 21z" fill="#FF8FAB" stroke="#fff" stroke-width="1.4"></path></svg>
+  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="position: absolute; right: 86px; top: 50px; transform: rotate(-12deg)"><path d="M12 2l2.6 6.6L21.5 9l-5.3 4.4L18 20.5 12 16.7 6 20.5l1.8-7.1L2.5 9l6.9-.4z" fill="#FFD36E" stroke="#fff" stroke-width="1.2"></path></svg>
+
+  <div style="display: flex; flex-direction: column; gap: 0">
+    <div style="font-family: Caveat, cursive; font-weight: 700; font-size: 24px; color: #B03A5B">thursday, jan 14</div>
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 46px; line-height: 1">Day 14 <span style="font-style: italic; font-weight: 500; font-size: 26px; color: #7A5560">of 75</span></div>
+    <div style="margin-top: 6px; font-size: 14px; font-weight: 600; color: #B03A5B">13 seals in a row 🩷</div>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+    <div style="height: 86px; border-radius: 18px; background: linear-gradient(160deg, #CFE8C9, #9CC79A); position: relative; overflow: hidden"><div style="position: absolute; left: 22px; top: 18px; width: 40px; height: 46px; border-radius: 8px 8px 16px 16px; background: #F6F1E3; box-shadow: inset 0 14px 0 #8DBE7E"></div><span style="position: absolute; left: 8px; bottom: 6px; font-family: Caveat, cursive; font-size: 16px; color: #23412A">matcha</span></div>
+    <div style="height: 86px; border-radius: 18px; background: linear-gradient(160deg, #FFC9D6, #F59AB3); position: relative; overflow: hidden"><div style="position: absolute; left: -10px; top: 40px; width: 140px; height: 18px; border-radius: 9px; background: #FFE5EC; transform: rotate(-8deg)"></div><span style="position: absolute; left: 8px; bottom: 6px; font-family: Caveat, cursive; font-size: 16px; color: #5C1B30">pilates</span></div>
+    <div style="height: 86px; border-radius: 18px; background: linear-gradient(160deg, #E4DAF6, #C6B5EC); position: relative; overflow: hidden"><div style="position: absolute; left: 26px; top: 16px; width: 44px; height: 52px; border-radius: 4px; background: #FFFDF8; transform: rotate(6deg)"></div><span style="position: absolute; left: 8px; bottom: 6px; font-family: Caveat, cursive; font-size: 16px; color: #33285A">journal</span></div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+      <button type="button" onClick="{{t.toggle}}" style="min-height: 64px; border: none; border-radius: 22px; background: {{t.bg}}; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; font-family: Inter, sans-serif; box-shadow: 0 4px 14px rgba(176,58,91,0.08)">
+        <span style="width: 32px; height: 32px; border-radius: 16px; box-sizing: border-box; border: {{t.ring}}; background: {{t.fill}}; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 15px; flex-shrink: 0">{{t.mark}}</span>
+        <span style="flex-grow: 1; display: flex; flex-direction: column; gap: 1px">
+          <span style="font-size: 16px; font-weight: 600; color: #3A2A2E">{{t.name}}</span>
+          <span style="font-size: 13px; color: #6E4F58">{{t.sub}}</span>
+        </span>
+        <sc-if value="{{t.done}}" hint-placeholder-val="{{ false }}">
+          <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true" style="transform: rotate(10deg)"><path d="M12 2l2.6 6.6L21.5 9l-5.3 4.4L18 20.5 12 16.7 6 20.5l1.8-7.1L2.5 9l6.9-.4z" fill="#FFD36E" stroke="#fff" stroke-width="1.2"></path></svg>
+        </sc-if>
+      </button>
+    </sc-for>
+  </div>
+
+  <div style="text-align: center; font-family: Caveat, cursive; font-weight: 700; font-size: 24px; color: #B03A5B">{{cheer}}</div>
+
+  <nav style="margin-top: auto; margin-bottom: 22px; align-self: center; display: flex; gap: 6px; padding: 6px; border-radius: 30px; background: rgba(255,255,255,0.85); box-shadow: 0 8px 24px rgba(176,58,91,0.15)" aria-label="Tabs">
+    <a href="#" style="min-width: 88px; min-height: 48px; border-radius: 24px; background: #FF8FAB; color: #4A1526; font-size: 13px; font-weight: 700; text-decoration: none; display: flex; align-items: center; justify-content: center">Today</a>
+    <a href="#" style="min-width: 88px; min-height: 48px; border-radius: 24px; color: #6E4F58; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Seals</a>
+    <a href="#" style="min-width: 88px; min-height: 48px; border-radius: 24px; color: #6E4F58; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Me</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { done: { pilates: true, water: false, read: true, journal: true } }; }
+  renderVals() {
+    const list = [
+      ['pilates', '30 min pilates', 'mat & breathe', '#FFD9E2'],
+      ['water', 'Water', '48 / 64 oz · 2 more glasses', '#DDF0FA'],
+      ['read', 'Read 10 pages', 'currently: a cozy mystery', '#E9E1F8'],
+      ['journal', 'Night journal', '3 things that felt good', '#FFF0C7']
+    ];
+    const d = this.state.done;
+    const n = list.filter((x) => d[x[0]]).length;
+    return {
+      tasks: list.map((x) => ({
+        name: x[1], sub: x[2], bg: x[3], done: !!d[x[0]],
+        ring: d[x[0]] ? 'none' : '2px solid rgba(176,58,91,0.35)', fill: d[x[0]] ? '#E85A80' : 'rgba(255,255,255,0.7)', mark: d[x[0]] ? '✓' : '',
+        toggle: () => this.setState({ done: { ...d, [x[0]]: !d[x[0]] } })
+      })),
+      cheer: n === 4 ? 'all done — go seal it! ✨' : (n === 3 ? 'one more, bestie ✨' : 'you’ve got this 🩷')
+    };
+  }
+}
+</script>
+</body>
+</html>

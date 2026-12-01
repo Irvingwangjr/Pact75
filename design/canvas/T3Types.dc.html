@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Five task types</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 20px 24px 20px; gap: 14px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end">
+    <div style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1">Day 14</div>
+    <div style="font-size: 14px; font-weight: 600; color: #B04459">{{done}} / 5 done</div>
+  </div>
+
+  <div style="background: #FFFDFB; border: 1px solid #ECE0D8; border-radius: 20px; display: flex; flex-direction: column">
+    <div style="padding: 14px 16px; border-bottom: 1px solid #F5EDE7; display: flex; align-items: center; gap: 12px">
+      <button type="button" onClick="{{toggleCheck}}" aria-label="Toggle night journal" style="width: 44px; height: 44px; border: none; background: transparent; padding: 0; cursor: pointer; display: flex; align-items: center; justify-content: center">
+        <span style="width: 28px; height: 28px; border-radius: 14px; box-sizing: border-box; border: {{checkRing}}; background: {{checkFill}}; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; font-weight: 700">{{checkMark}}</span>
+      </button>
+      <div style="flex-grow: 1"><div style="font-size: 16px">Night journal</div><div style="font-size: 12px; color: #7A6B65">CHECK · tap once</div></div>
+    </div>
+
+    <div style="padding: 14px 16px; border-bottom: 1px solid #F5EDE7; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="flex-grow: 1"><div style="font-size: 16px">Water</div><div style="font-size: 12px; color: #7A6B65">COUNT · {{water}} / 64 oz</div></div>
+        <button type="button" onClick="{{addWater}}" style="min-width: 72px; min-height: 44px; border-radius: 14px; border: none; background: {{waterBtn}}; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">{{waterCta}}</button>
+      </div>
+      <div style="height: 6px; border-radius: 3px; background: #F5EDE7"><div style="height: 6px; border-radius: 3px; background: {{waterBar}}; width: {{waterPct}}"></div></div>
+    </div>
+
+    <div style="padding: 14px 16px; border-bottom: 1px solid #F5EDE7; display: flex; align-items: center; gap: 12px">
+      <div style="flex-grow: 1"><div style="font-size: 16px">Pilates</div><div style="font-size: 12px; color: #7A6B65">TIMER · {{mins}} / 30 min</div></div>
+      <button type="button" onClick="{{addMin}}" style="min-width: 72px; min-height: 44px; border-radius: 14px; border: 1px solid #ECE0D8; background: {{minBg}}; color: {{minFg}}; font: 600 14px Inter, sans-serif; cursor: pointer">{{minCta}}</button>
+    </div>
+
+    <div style="padding: 14px 16px; border-bottom: 1px solid #F5EDE7; display: flex; align-items: center; gap: 12px">
+      <div style="flex-grow: 1"><div style="font-size: 16px">Progress photo</div><div style="font-size: 12px; color: #7A6B65">PHOTO · private, Face ID</div></div>
+      <sc-if value="{{photo}}" hint-placeholder-val="{{ false }}">
+        <div style="width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #E9E4F2, #F9E6E9); border: 2px solid #47725F; box-sizing: border-box"></div>
+      </sc-if>
+      <sc-if value="{{noPhoto}}" hint-placeholder-val="{{ true }}">
+        <button type="button" onClick="{{takePhoto}}" style="min-width: 72px; min-height: 44px; border-radius: 14px; border: 1px solid #ECE0D8; background: #FFFDFB; color: #2E2422; font: 600 14px Inter, sans-serif; cursor: pointer">Snap</button>
+      </sc-if>
+    </div>
+
+    <div style="padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; background: {{avoidBg}}; border-radius: 0 0 20px 20px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <div style="flex-grow: 1"><div style="font-size: 16px">No phone last hour</div><div style="font-size: 12px; color: #7A6B65">AVOID · kept unless you say so</div></div>
+        <span style="font-size: 14px; font-weight: 600; color: {{avoidFg}}">{{avoidLabel}}</span>
+      </div>
+      <button type="button" onClick="{{toggleAvoid}}" style="align-self: flex-start; min-height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid #ECE0D8; background: #FFFDFB; color: #6E5F5A; font: 500 13px Inter, sans-serif; cursor: pointer">{{avoidCta}}</button>
+    </div>
+  </div>
+
+  <div style="background: #F9E6E9; border-radius: 14px; padding: 12px 14px; font-size: 13px; line-height: 1.45; color: #6B2C3A">Avoid tasks count as kept by default. At your reminder time we ask once: “Did you keep it today?” — no need to tick a “didn’t drink” box every day.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { check: false, water: 40, mins: 15, photo: false, slipped: false }; }
+  renderVals() {
+    const s = this.state;
+    const wDone = s.water >= 64, mDone = s.mins >= 30;
+    const done = [s.check, wDone, mDone, s.photo, !s.slipped].filter(Boolean).length;
+    return {
+      done: String(done),
+      toggleCheck: () => this.setState({ check: !s.check }),
+      checkRing: s.check ? 'none' : '2px solid #ECE0D8', checkFill: s.check ? '#47725F' : 'transparent', checkMark: s.check ? '✓' : '',
+      water: String(s.water), addWater: () => this.setState({ water: wDone ? 0 : Math.min(64, s.water + 8) }),
+      waterCta: wDone ? 'Done' : '+ 8 oz', waterBtn: wDone ? '#47725F' : '#B04459', waterBar: wDone ? '#47725F' : '#B04459', waterPct: Math.round(s.water / 64 * 100) + '%',
+      mins: String(s.mins), addMin: () => this.setState({ mins: mDone ? 0 : Math.min(30, s.mins + 15) }),
+      minCta: mDone ? 'Done' : '+ 15 min', minBg: mDone ? '#47725F' : '#FFFDFB', minFg: mDone ? '#FFFFFF' : '#2E2422',
+      photo: s.photo, noPhoto: !s.photo, takePhoto: () => this.setState({ photo: true }),
+      toggleAvoid: () => this.setState({ slipped: !s.slipped }),
+      avoidLabel: s.slipped ? 'Slipped — that’s okay' : 'Kept ✓', avoidFg: s.slipped ? '#97693A' : '#47725F',
+      avoidCta: s.slipped ? 'Undo' : 'I slipped today', avoidBg: s.slipped ? '#F7ECDD' : '#FFFDFB'
+    };
+  }
+}
+</script>
+</body>
+</html>

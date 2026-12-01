@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Seal wall</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 56px 20px 0 20px; gap: 16px; overflow: hidden">
+  <svg width="0" height="0" aria-hidden="true" style="position: absolute"><defs><linearGradient id="sheenJ" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.32"></stop><stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.22"></stop></linearGradient></defs></svg>
+
+  <div style="display: flex; flex-direction: column; gap: 4px">
+    <div style="font-size: 13px; color: #6E5F5A">Soft Reset · ends Mar 16</div>
+    <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1">{{sealed}} seals <span style="font-style: italic; font-weight: 500; color: #6E5F5A">collected</span></h1>
+  </div>
+
+  <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px">
+    <sc-for list="{{cells}}" as="c" hint-placeholder-count="40">
+      <div style="height: 58px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: {{c.bg}}; border: {{c.border}}; box-sizing: border-box">
+        <sc-if value="{{c.done}}" hint-placeholder-val="{{ true }}">
+          <svg width="48" height="48" viewBox="0 0 100 100" aria-hidden="true" style="transform: rotate({{c.tilt}}deg); filter: drop-shadow(0 2px 3px rgba(176,68,89,0.3))">
+            <path d="M96.0,50.0 L96.7,54.1 L95.4,58.0 L92.8,61.5 L90.3,64.7 L89.1,68.2 L88.6,72.3 L87.6,76.3 L85.0,79.4 L81.2,81.2 L77.1,82.2 L73.7,83.9 L71.1,86.6 L68.6,89.9 L65.4,92.3 L61.5,92.9 L57.4,92.0 L53.6,91.3 L50.0,91.9 L46.2,93.6 L42.1,95.0 L38.1,94.6 L34.6,92.3 L31.6,89.4 L28.6,87.1 L24.8,86.0 L20.6,85.1 L16.9,83.1 L14.6,79.7 L13.7,75.4 L13.1,71.3 L11.5,68.0 L8.9,65.0 L6.3,61.7 L5.3,57.9 L6.2,53.8 L8.0,50.0 L9.1,46.4 L8.8,42.7 L7.8,38.7 L7.6,34.6 L9.3,31.0 L12.4,28.3 L15.5,25.9 L17.6,22.8 L18.9,18.9 L20.5,14.8 L23.2,11.8 L27.1,10.4 L31.4,10.1 L35.3,9.6 L38.7,7.9 L42.1,5.4 L45.9,3.7 L50.0,3.9 L53.9,5.9 L57.4,8.3 L60.8,9.6 L64.7,9.7 L68.8,9.6 L72.6,10.9 L75.3,13.9 L77.1,17.7 L79.1,20.9 L82.0,23.1 L85.8,24.9 L89.3,27.3 L91.3,30.8 L91.6,34.9 L91.3,38.9 L92.0,42.6 L93.9,46.2 Z" fill="{{c.wax}}"></path>
+            <path d="M96.0,50.0 L96.7,54.1 L95.4,58.0 L92.8,61.5 L90.3,64.7 L89.1,68.2 L88.6,72.3 L87.6,76.3 L85.0,79.4 L81.2,81.2 L77.1,82.2 L73.7,83.9 L71.1,86.6 L68.6,89.9 L65.4,92.3 L61.5,92.9 L57.4,92.0 L53.6,91.3 L50.0,91.9 L46.2,93.6 L42.1,95.0 L38.1,94.6 L34.6,92.3 L31.6,89.4 L28.6,87.1 L24.8,86.0 L20.6,85.1 L16.9,83.1 L14.6,79.7 L13.7,75.4 L13.1,71.3 L11.5,68.0 L8.9,65.0 L6.3,61.7 L5.3,57.9 L6.2,53.8 L8.0,50.0 L9.1,46.4 L8.8,42.7 L7.8,38.7 L7.6,34.6 L9.3,31.0 L12.4,28.3 L15.5,25.9 L17.6,22.8 L18.9,18.9 L20.5,14.8 L23.2,11.8 L27.1,10.4 L31.4,10.1 L35.3,9.6 L38.7,7.9 L42.1,5.4 L45.9,3.7 L50.0,3.9 L53.9,5.9 L57.4,8.3 L60.8,9.6 L64.7,9.7 L68.8,9.6 L72.6,10.9 L75.3,13.9 L77.1,17.7 L79.1,20.9 L82.0,23.1 L85.8,24.9 L89.3,27.3 L91.3,30.8 L91.6,34.9 L91.3,38.9 L92.0,42.6 L93.9,46.2 Z" fill="url(#sheenJ)"></path>
+            <circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="2.5"></circle>
+            <text x="50" y="60" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-weight="700" font-size="28" fill="#fff">{{c.n}}</text>
+          </svg>
+        </sc-if>
+        <sc-if value="{{c.notDone}}" hint-placeholder-val="{{ false }}">
+          <span style="font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 16px; color: {{c.fg}}">{{c.n}}</span>
+        </sc-if>
+      </div>
+    </sc-for>
+  </div>
+
+  <div style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(to bottom, rgba(251,246,241,0), #FBF6F1 55%)"></div>
+  <nav style="position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 6px; border-radius: 30px; background: #FFFDFB; border: 1px solid #ECE0D8; box-shadow: 0 6px 20px rgba(46,36,34,0.08)" aria-label="Tabs">
+    <a href="Today.dc.html" style="min-width: 88px; min-height: 48px; border-radius: 24px; color: #6E5F5A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Today</a>
+    <a href="#" style="min-width: 88px; min-height: 48px; border-radius: 24px; background: #F9E6E9; color: #B04459; font-size: 13px; font-weight: 600; text-decoration: none; display: flex; align-items: center; justify-content: center">Journey</a>
+    <a href="#" style="min-width: 88px; min-height: 48px; border-radius: 24px; color: #6E5F5A; font-size: 13px; font-weight: 500; text-decoration: none; display: flex; align-items: center; justify-content: center">Pacts</a>
+  </nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"sealed":{"editor":"int","default":14,"min":0,"max":40},"wax":{"editor":"color","default":"#B04459","options":["#B04459","#47725F","#7B5EA7","#8A5A44"]},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sealed = this.props.sealed ?? 14;
+    const wax = this.props.wax ?? '#B04459';
+    const pausedDay = 9;
+    const cells = [];
+    for (let n = 1; n <= 40; n++) {
+      const done = n <= sealed && n !== pausedDay;
+      const isPause = n === pausedDay && n <= sealed;
+      const isToday = n === sealed + 1;
+      cells.push({
+        n: isPause ? 'II' : String(n),
+        done: done,
+        notDone: !done,
+        tilt: ((n * 37) % 15) - 7,
+        wax: wax,
+        bg: isPause ? '#F7ECDD' : (isToday ? '#F9E6E9' : (done ? '#FFFDFB' : '#F5EDE7')),
+        border: isToday ? '2px solid #B04459' : (isPause ? '1px solid #97693A' : '1px solid #ECE0D8'),
+        fg: isPause ? '#97693A' : (isToday ? '#B04459' : '#7A6B65')
+      });
+    }
+    return { sealed: String(cells.filter((c) => c.done).length), cells: cells };
+  }
+}
+</script>
+</body>
+</html>

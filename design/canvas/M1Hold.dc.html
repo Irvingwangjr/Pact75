@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Press and hold to seal</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+@keyframes sealPop{0%{transform:scale(.96) rotate(-6deg)}55%{transform:scale(1.12) rotate(-2deg)}80%{transform:scale(.98) rotate(-7deg)}100%{transform:scale(1) rotate(-6deg)}}
+@keyframes hapA{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+@keyframes hapB{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; align-items: center; padding: 64px 24px 32px 24px; gap: 22px; user-select: none">
+  <div style="align-self: stretch; display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 13px; color: #6E5F5A">Prototype · M1</div>
+    <div style="min-height: 32px; padding: 0 12px; border-radius: 16px; background: {{chipBg}}; color: {{chipFg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; animation: {{chipAnim}}">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M8 6v12M12 3v18M16 6v12M20 9v6"></path></svg>
+      <span>{{haptic}}</span>
+    </div>
+  </div>
+
+  <h1 style="margin: 0; align-self: stretch; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 30px; line-height: 1.15">{{headline}}</h1>
+
+  <div style="flex-grow: 1; display: flex; align-items: center; justify-content: center">
+    <button type="button" aria-label="Press and hold to seal" onMouseDown="{{start}}" onMouseUp="{{stop}}" onMouseLeave="{{stop}}" onTouchStart="{{start}}" onTouchEnd="{{stop}}" style="position: relative; width: 220px; height: 220px; border: none; background: transparent; padding: 0; cursor: pointer">
+      <svg width="220" height="220" viewBox="0 0 220 220" aria-hidden="true" style="position: absolute; left: 0; top: 0">
+        <circle cx="110" cy="110" r="104" fill="none" stroke="#F9E6E9" stroke-width="6"></circle>
+        <circle cx="110" cy="110" r="104" fill="none" stroke="#B04459" stroke-width="6" stroke-linecap="round" stroke-dasharray="654" stroke-dashoffset="{{offset}}" transform="rotate(-90 110 110)"></circle>
+      </svg>
+      <div style="position: absolute; left: 30px; top: 30px; width: 160px; height: 160px; transform: {{sealTransform}}; animation: {{sealAnim}}; transition: transform 120ms ease-out; filter: drop-shadow(0 {{shadowY}}px 12px rgba(176,68,89,0.32))">
+        <svg width="160" height="160" viewBox="0 0 100 100" aria-hidden="true">
+          <defs><linearGradient id="sheenM1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.32"></stop><stop offset="0.5" stop-color="#fff" stop-opacity="0"></stop><stop offset="1" stop-color="#000" stop-opacity="0.22"></stop></linearGradient></defs>
+          <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="#B04459"></path>
+          <path d="M96 50L96 57L91 63L89 70L87 77L81 81L74 83L70 89L64 93L57 92L50 92L43 95L36 94L31 88L24 86L17 83L14 76L12 69L8 64L5 57L8 50L9 44L7 36L10 30L16 25L19 19L22 12L30 10L37 9L43 5L50 4L57 8L63 10L70 10L76 15L79 21L85 25L91 29L91 37L92 43Z" fill="url(#sheenM1)"></path>
+          <circle cx="50" cy="50" r="31" fill="none" stroke="#fff" stroke-opacity="0.32" stroke-width="2.5"></circle>
+          <text x="50" y="61" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-style="italic" font-weight="500" font-size="32" fill="#fff">M</text>
+        </svg>
+      </div>
+    </button>
+  </div>
+
+  <sc-if value="{{sealed}}" hint-placeholder-val="{{ false }}">
+    <div style="text-align: center; animation: fadeUp 400ms ease-out both; display: flex; flex-direction: column; gap: 4px">
+      <div style="font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 20px; color: #B04459">Pact sealed.</div>
+      <div style="font-size: 14px; color: #6E5F5A">Jan 1 → Mar 16 · 75 seals to collect</div>
+    </div>
+  </sc-if>
+
+  <div style="font-size: 14px; color: #6E5F5A; text-align: center">{{hint}}</div>
+  <button type="button" onClick="{{reset}}" style="min-height: 44px; padding: 0 18px; border-radius: 22px; border: 1px solid #ECE0D8; background: #FFFDFB; color: #2E2422; font: 500 14px Inter, sans-serif; cursor: pointer">Replay</button>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"holdMs":{"editor":"int","default":1000,"min":400,"max":2000,"step":100,"unit":"ms"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { p: 0, phase: 'idle', haptic: 'No haptic', pulse: 0 };
+  }
+  componentWillUnmount() { clearInterval(this.iv); clearTimeout(this.to); }
+  buzz(label) {
+    this.setState((s) => ({ haptic: label, pulse: s.pulse + 1 }));
+    clearTimeout(this.to);
+    this.to = setTimeout(() => this.setState({ haptic: 'No haptic' }), 700);
+  }
+  renderVals() {
+    const holdMs = this.props.holdMs ?? 1000;
+    const s = this.state;
+    const start = () => {
+      if (s.phase === 'sealed' || this.iv) return;
+      const t0 = Date.now();
+      let lastTick = 0;
+      this.setState({ phase: 'holding' });
+      this.buzz('.soft');
+      this.iv = setInterval(() => {
+        const el = Date.now() - t0;
+        const p = Math.min(1, el / holdMs);
+        const tick = Math.floor(el / (holdMs / 4));
+        if (tick > lastTick && p < 1) { lastTick = tick; this.buzz(tick >= 3 ? '.medium' : '.soft'); }
+        if (p >= 1) {
+          clearInterval(this.iv); this.iv = null;
+          this.setState({ p: 1, phase: 'sealed' });
+          this.buzz('.heavy + .success');
+        } else {
+          this.setState({ p: p });
+        }
+      }, 30);
+    };
+    const stop = () => {
+      if (!this.iv) return;
+      clearInterval(this.iv); this.iv = null;
+      this.setState({ p: 0, phase: 'idle' });
+      this.buzz('.light (cancel)');
+    };
+    const reset = () => { clearInterval(this.iv); this.iv = null; this.setState({ p: 0, phase: 'idle', haptic: 'No haptic' }); };
+    const holding = s.phase === 'holding';
+    const sealed = s.phase === 'sealed';
+    const active = s.haptic !== 'No haptic';
+    return {
+      start, stop, reset, sealed,
+      offset: String(Math.round(654 * (1 - s.p))),
+      sealTransform: holding ? 'scale(' + (1 - 0.06 * s.p).toFixed(3) + ') rotate(-6deg)' : 'scale(1) rotate(-6deg)',
+      sealAnim: sealed ? 'sealPop 450ms cubic-bezier(.34,1.56,.64,1) both' : 'none',
+      shadowY: holding ? String(Math.round(10 - 7 * s.p)) : '10',
+      headline: sealed ? 'Your pact is sealed.' : 'Press & hold to seal your pact.',
+      hint: sealed ? 'Haptic: heavy impact, then success.' : (holding ? 'Keep holding… soft taps quicken as the ring fills.' : 'Hold the seal for 1 second. Let go early to cancel.'),
+      haptic: s.haptic,
+      chipBg: active ? '#B04459' : '#F5EDE7',
+      chipFg: active ? '#FFFFFF' : '#6E5F5A',
+      chipAnim: active ? ((s.pulse % 2) ? 'hapA 420ms ease-out' : 'hapB 420ms ease-out') : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>

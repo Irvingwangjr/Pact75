@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>This or that fly-out</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#B04459}a:hover{color:#8E3346}
+@keyframes flyL{0%{transform:scale(1)}25%{transform:scale(1.05)}100%{transform:translate(-460px,-40px) rotate(-14deg);opacity:0}}
+@keyframes flyR{0%{transform:scale(1)}25%{transform:scale(1.05)}100%{transform:translate(460px,-40px) rotate(14deg);opacity:0}}
+@keyframes sink{to{transform:scale(.92);opacity:0}}
+@keyframes inA{from{transform:translateY(60px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes inB{from{transform:translateY(60px) scale(.96);opacity:0}to{transform:none;opacity:1}}
+@keyframes hapA{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+@keyframes hapB{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(176,68,89,.45)}40%{transform:scale(1.08)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(176,68,89,0)}}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FBF6F1; font-family: Inter, system-ui, sans-serif; color: #2E2422; display: flex; flex-direction: column; padding: 64px 24px 32px 24px; gap: 22px; overflow: hidden">
+  <div style="display: flex; justify-content: space-between; align-items: center">
+    <div style="font-size: 13px; font-weight: 600; color: #B04459">{{step}} / 6</div>
+    <div style="min-height: 32px; padding: 0 12px; border-radius: 16px; background: {{chipBg}}; color: {{chipFg}}; font-size: 12px; font-weight: 600; display: flex; align-items: center; gap: 6px; animation: {{chipAnim}}">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M8 6v12M12 3v18M16 6v12M20 9v6"></path></svg>
+      <span>{{haptic}}</span>
+    </div>
+  </div>
+  <h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1">{{prompt}}</h1>
+
+  <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; animation: {{rowAnim}}">
+    <button type="button" onClick="{{pickA}}" style="border: 1px solid #ECE0D8; border-radius: 22px; background: #FFFDFB; padding: 0; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: {{animA}}">
+      <div style="flex-grow: 1; background: {{a.tint}}; display: flex; align-items: center; justify-content: center"><span style="font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 64px; color: {{a.ink}}">{{a.glyph}}</span></div>
+      <div style="padding: 16px"><span style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 20px; color: #2E2422">{{a.label}}</span></div>
+    </button>
+    <button type="button" onClick="{{pickB}}" style="border: 1px solid #ECE0D8; border-radius: 22px; background: #FFFDFB; padding: 0; cursor: pointer; display: flex; flex-direction: column; overflow: hidden; text-align: left; animation: {{animB}}">
+      <div style="flex-grow: 1; background: {{b.tint}}; display: flex; align-items: center; justify-content: center"><span style="font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 64px; color: {{b.ink}}">{{b.glyph}}</span></div>
+      <div style="padding: 16px"><span style="font-family: Fraunces, Georgia, serif; font-weight: 700; font-size: 20px; color: #2E2422">{{b.label}}</span></div>
+    </button>
+  </div>
+  <div style="font-size: 14px; color: #6E5F5A; text-align: center">Tap a card: it lifts, flies off, the next pair rises in.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { i: 0, out: '', pulse: 0, haptic: 'No haptic', gen: 0 }; this.timers = []; }
+  componentWillUnmount() { this.timers.forEach(clearTimeout); }
+  renderVals() {
+    const pairs = [
+      ['Your ideal morning starts with…', { label: 'Matcha', glyph: 'm', tint: '#E6F0EA', ink: '#47725F' }, { label: 'Coffee', glyph: 'c', tint: '#F7ECDD', ink: '#97693A' }],
+      ['You move best with…', { label: 'Pilates', glyph: 'p', tint: '#F9E6E9', ink: '#B04459' }, { label: 'Gym', glyph: 'g', tint: '#F5EDE7', ink: '#6E5F5A' }],
+      ['You reflect best…', { label: 'Morning pages', glyph: 'a', tint: '#F7ECDD', ink: '#97693A' }, { label: 'Night journal', glyph: 'n', tint: '#E9E4F2', ink: '#6A5A8C' }],
+      ['Cheer me on…', { label: 'Softly', glyph: 's', tint: '#E6F0EA', ink: '#47725F' }, { label: 'Loudly', glyph: 'L', tint: '#F9E6E9', ink: '#B04459' }],
+      ['You stay on track best…', { label: 'Solo', glyph: 'i', tint: '#F5EDE7', ink: '#6E5F5A' }, { label: 'With a friend', glyph: 'w', tint: '#F9E6E9', ink: '#B04459' }],
+      ['You like to remember days…', { label: 'A photo', glyph: 'f', tint: '#E9E4F2', ink: '#6A5A8C' }, { label: 'Just a tick', glyph: 't', tint: '#E6F0EA', ink: '#47725F' }]
+    ];
+    const s = this.state;
+    const p = pairs[s.i];
+    const pick = (side) => () => {
+      if (s.out) return;
+      this.setState((st) => ({ out: side, haptic: '.selection', pulse: st.pulse + 1 }));
+      this.timers.push(setTimeout(() => this.setState((st) => ({ i: (st.i + 1) % pairs.length, out: '', gen: st.gen + 1, haptic: 'No haptic' })), 300));
+    };
+    const active = s.haptic !== 'No haptic';
+    return {
+      step: String(s.i + 1), prompt: p[0], a: p[1], b: p[2],
+      pickA: pick('a'), pickB: pick('b'),
+      animA: s.out === 'a' ? 'flyL 300ms cubic-bezier(.4,0,.2,1) both' : (s.out === 'b' ? 'sink 220ms ease-in both' : 'none'),
+      animB: s.out === 'b' ? 'flyR 300ms cubic-bezier(.4,0,.2,1) both' : (s.out === 'a' ? 'sink 220ms ease-in both' : 'none'),
+      rowAnim: s.gen === 0 ? 'none' : ((s.gen % 2) ? 'inA 280ms cubic-bezier(.2,.8,.2,1) both' : 'inB 280ms cubic-bezier(.2,.8,.2,1) both'),
+      haptic: s.haptic,
+      chipBg: active ? '#B04459' : '#F5EDE7',
+      chipFg: active ? '#FFFFFF' : '#6E5F5A',
+      chipAnim: active ? ((s.pulse % 2) ? 'hapA 420ms ease-out' : 'hapB 420ms ease-out') : 'none'
+    };
+  }
+}
+</script>
+</body>
+</html>
