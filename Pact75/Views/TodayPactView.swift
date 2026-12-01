@@ -683,9 +683,20 @@ struct TodayPactView: View {
         if !wasComplete && newStatus == .completed {
             PactHaptics.waxSealStamp()
             didCelebrateToday = true
-            let completedDays = PactCalendarEngine.buildSnapshot(pact: pact).completedDaysCount
-            if !pact.isSample && ReviewPrompter.consumeIfEligible(itemCount: completedDays) {
-                requestReview()
+            let updatedSnap = PactCalendarEngine.buildSnapshot(pact: pact)
+            if !pact.isSample {
+                PactTelemetry.track("day_stamped", properties: [
+                    "day_number": displayDayNumber,
+                    "target_days": pact.targetDays,
+                    "completed_days": updatedSnap.completedDaysCount,
+                    "streak": updatedSnap.currentStreak
+                ])
+                if updatedSnap.northStarAchieved {
+                    PactTelemetry.trackNorthStarDay7IfFirstTime(pactID: pact.id, targetDays: pact.targetDays)
+                }
+                if ReviewPrompter.consumeIfEligible(itemCount: updatedSnap.completedDaysCount) {
+                    requestReview()
+                }
             }
         } else {
             PactHaptics.tick()
@@ -700,6 +711,9 @@ struct TodayPactView: View {
             PactCalendarEngine.syncStatus(for: log, commitments: commitments)
         } else {
             log.status = .paused
+            if !pact.isSample {
+                PactTelemetry.track("pause_shield_used", properties: ["day_number": displayDayNumber])
+            }
         }
         try? modelContext.save()
     }

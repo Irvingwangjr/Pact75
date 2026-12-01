@@ -27,6 +27,7 @@
 		F1ECFAD2616565FEB3672089 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = CC437FE74DAE91F2F0C5D6D5 /* Localizable.strings */; };
 		33FA01EE6541DFA2C4EF4E34 /* Pact75Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B9E181689751B3248F35E18 /* Pact75Tests.swift */; };
 		409ADB54B2D0AC9FCCD08238 /* Pact75FlowUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21E66F46C320850CC023A921 /* Pact75FlowUITests.swift */; };
+		30BA9725D8BF575719BAB0EA /* PactTelemetry.swift in Sources */ = {isa = PBXBuildFile; fileRef = E66751A9CE00630313B267FD /* PactTelemetry.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -71,6 +72,7 @@
 		67D1F17EBA0FB74FB418C8D2 /* Pact75.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pact75.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5B0B55712DA3952CC5AAC1FB /* Pact75Tests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Pact75Tests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		8DF81899CF1DB86EE6695B9B /* Pact75UITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = Pact75UITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		E66751A9CE00630313B267FD /* PactTelemetry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactTelemetry.swift"; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -95,6 +97,7 @@
 				950C582B3932E9BBC053CFF0 /* ReviewPrompter.swift */,
 				AEDA160E7C39A056CBBF1802 /* PactCalendarEngine.swift */,
 				CB845958946F5FE76E370D34 /* SamplePactData.swift */,
+				E66751A9CE00630313B267FD /* PactTelemetry.swift */,
 				155FB46021B04DA5A239C912 /* StoreManager.swift */,
 				8E7C6707F89622D49DFCEB61 /* PactTheme.swift */,
 				5FA2FC760B09B392277588DC /* JourneyGridView.swift */,
@@ -253,6 +256,7 @@
 				07EF5FEB8310EE304AE1F8C4 /* ReviewPrompter.swift in Sources */,
 				9C6CD249E675D63415D3DDD9 /* PactCalendarEngine.swift in Sources */,
 				DACBE2EFBAD807CA94A9C718 /* SamplePactData.swift in Sources */,
+				30BA9725D8BF575719BAB0EA /* PactTelemetry.swift in Sources */,
 				CF563E2A192AE876536B735B /* StoreManager.swift in Sources */,
 				661DE5EB4D32BF9BCC1FBF84 /* PactTheme.swift in Sources */,
 				B4D3BEDD71494ACD102C8253 /* JourneyGridView.swift in Sources */,

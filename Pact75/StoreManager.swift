@@ -67,6 +67,7 @@ final class StoreManager {
                 let transaction = try checkVerified(verification)
                 await transaction.finish()
                 await refreshEntitlements()
+                PactTelemetry.track("purchase_succeeded", properties: ["product_id": product.id])
                 return true
             case .pending:
                 errorMessage = NSLocalizedString("store.pending", comment: "")
@@ -86,6 +87,9 @@ final class StoreManager {
         do {
             try await AppStore.sync()
             await refreshEntitlements()
+            if isPro {
+                PactTelemetry.track("restore_succeeded")
+            }
             return isPro
         } catch {
             errorMessage = error.localizedDescription

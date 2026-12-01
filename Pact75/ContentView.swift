@@ -41,8 +41,8 @@ struct ContentView: View {
                 TabView(selection: $selectedTab) {
                     TodayPactView(
                         pact: pact,
-                        onOpenPaywall: { showingPaywall = true },
-                        onOpenShareCard: { showingShareCard = true }
+                        onOpenPaywall: { openPaywall(trigger: "day_eight_gate") },
+                        onOpenShareCard: { openShareCard(for: pact) }
                     )
                     .tabItem {
                         Label(String(localized: "tab.today"), systemImage: "seal")
@@ -51,7 +51,7 @@ struct ContentView: View {
 
                     JourneyGridView(
                         pact: pact,
-                        onOpenShareCard: { showingShareCard = true }
+                        onOpenShareCard: { openShareCard(for: pact) }
                     )
                     .tabItem {
                         Label(String(localized: "tab.journey"), systemImage: "square.grid.3x3")
@@ -62,7 +62,7 @@ struct ContentView: View {
                         pacts: pacts,
                         selectedPactID: $selectedPactID,
                         onRequestNewPact: handleNewPactTap,
-                        onOpenPaywall: { showingPaywall = true }
+                        onOpenPaywall: { openPaywall(trigger: "pacts_upgrade") }
                     )
                     .tabItem {
                         Label(String(localized: "tab.pacts"), systemImage: "book.closed")
@@ -103,10 +103,26 @@ struct ContentView: View {
     private func handleNewPactTap() {
         let nonSampleActiveCount = pacts.filter { $0.isActive && !$0.isSample }.count
         if !store.isPro && nonSampleActiveCount >= 1 {
-            showingPaywall = true
+            openPaywall(trigger: "multi_pact")
         } else {
             showingNewPactSheet = true
         }
+    }
+
+    private func openPaywall(trigger: String) {
+        PactTelemetry.track("paywall_shown", properties: ["trigger": trigger])
+        showingPaywall = true
+    }
+
+    private func openShareCard(for pact: Pact) {
+        if !pact.isSample {
+            let snap = PactCalendarEngine.buildSnapshot(pact: pact)
+            PactTelemetry.track("share_card_opened", properties: [
+                "day_number": snap.currentDayNumber,
+                "completed_days": snap.completedDaysCount
+            ])
+        }
+        showingShareCard = true
     }
 
     /// Supports deterministic Simulator Visual QA & XCUITest launch arguments (`-qaResetState`, `-qaSeedSample`, `-qaScreen`).

@@ -15,4 +15,9 @@ enum AppConfig {
         static let proLifetime = "com.irvingwangjr.pact75.pro.lifetime"
         static let all: [String] = [proMonthly, proYearly, proLifetime]
     }
+
+    enum Telemetry {
+        static let postHogHost = "https://us.i.posthog.com"
+        static let postHogAPIKey = "phc_wuxeoVZSA3twTB3ddU3UYkeCtrNi8eLyspp3ybBCTduc"
+    }
 }

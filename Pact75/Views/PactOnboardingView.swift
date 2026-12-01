@@ -495,6 +495,11 @@ struct PactOnboardingView: View {
         pact.commitments = models
         modelContext.insert(pact)
         try? modelContext.save()
+        PactTelemetry.track("onboarding_signed", properties: [
+            "target_days": targetDays,
+            "commitments_count": models.count,
+            "is_modal_creation": isModalCreation
+        ])
         onComplete(pact)
     }
 }

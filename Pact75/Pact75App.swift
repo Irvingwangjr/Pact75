@@ -26,6 +26,7 @@ struct Pact75App: App {
         } catch {
             fatalError("Could not initialize Pact75 ModelContainer: \(error)")
         }
+        PactTelemetry.track("app_launched")
     }
 
     var body: some Scene {

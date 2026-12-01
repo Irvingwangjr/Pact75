@@ -205,4 +205,21 @@ final class Pact75EngineTests: XCTestCase {
         XCTAssertTrue(csv.contains("\"paused\""))
         XCTAssertTrue(csv.contains("\"completed\""))
     }
+
+    // MARK: - Telemetry Privacy & QA Suppression
+
+    func testTelemetryPayloadPrivacyAndQASuppression() {
+        XCTAssertTrue(PactTelemetry.isSuppressedForTesting)
+        let payload = PactTelemetry.buildPayload(
+            event: "north_star_day7",
+            properties: ["target_days": 75],
+            distinctID: "anon-test-id",
+            apiKey: "phc_test"
+        )
+        XCTAssertEqual(payload["event"] as? String, "north_star_day7")
+        XCTAssertEqual(payload["distinct_id"] as? String, "anon-test-id")
+        let props = payload["properties"] as? [String: Any]
+        XCTAssertEqual(props?["$process_person_profile"] as? Bool, false)
+        XCTAssertEqual(props?["target_days"] as? Int, 75)
+    }
 }
