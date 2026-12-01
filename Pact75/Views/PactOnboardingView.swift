@@ -265,83 +265,109 @@ struct PactOnboardingView: View {
         }
     }
 
-    // MARK: - Screen 1 (step 0): Name + Live Initial Wax Seal
+    // MARK: - Screen 1 (step 0): Name + Live Initial Wax Seal (QName.dc.html)
 
     private var nameScreen: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 22) {
+            Text("Pact75")
+                .font(PactFonts.frauncesBold(15))
+                .foregroundStyle(activeSealColor)
+                .padding(.top, 12)
+
+            VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "onboarding.name.title"))
-                    .font(PactTypography.heroDay)
+                    .font(PactFonts.frauncesBold(36))
                     .foregroundStyle(PactPalette.inkPrimary)
 
                 Text(String(localized: "onboarding.name.subtitle"))
-                    .font(.body)
+                    .font(PactFonts.interRegular(16))
                     .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
             }
 
-            TextField(String(localized: "onboarding.name.placeholder"), text: $displayName)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(PactPalette.inkPrimary)
-                .textInputAutocapitalization(.words)
-                .autocorrectionDisabled()
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
-                .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-                )
-                .accessibilityIdentifier("onboardingNameField")
-                .onChange(of: displayName) { _, _ in
-                    guard !reduceMotion else { return }
-                    initialBounce = 0.90
-                    withAnimation(PactMotion.initialBounceSpring) {
-                        initialBounce = 1.0
-                    }
-                }
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(localized: "onboarding.name.fieldLabel"))
+                    .font(PactFonts.interSemiBold(13))
+                    .foregroundStyle(PactPalette.inkSecondary)
 
-            VStack(spacing: 12) {
-                WaxSealView(size: 112, color: activeSealColor, label: initialLetter, seed: initialLetter.hashValue)
+                TextField(String(localized: "onboarding.name.placeholder"), text: $displayName)
+                    .font(PactFonts.frauncesMedium(22))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .textInputAutocapitalization(.words)
+                    .autocorrectionDisabled()
+                    .padding(.horizontal, 18)
+                    .frame(minHeight: 56)
+                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(activeSealColor, lineWidth: 1.5)
+                    )
+                    .accessibilityIdentifier("onboardingNameField")
+                    .onChange(of: displayName) { _, _ in
+                        guard !reduceMotion else { return }
+                        initialBounce = 0.90
+                        withAnimation(PactMotion.initialBounceSpring) {
+                            initialBounce = 1.0
+                        }
+                    }
+            }
+
+            // Horizontal compact live seal preview matching QName.dc.html
+            HStack(spacing: 12) {
+                WaxSealView(size: 48, color: activeSealColor, label: initialLetter, italicLabel: true, seed: initialLetter.hashValue)
                     .scaleEffect(initialBounce)
 
-                Text(String(localized: "onboarding.name.sealCaption"))
-                    .font(.footnote)
+                Text(String(format: String(localized: "onboarding.name.sealCarryFormat"), initialLetter))
+                    .font(PactFonts.interRegular(14))
                     .foregroundStyle(PactPalette.inkSecondary)
+                Spacer()
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 18)
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 16)
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 12)
 
             Text(String(localized: "onboarding.name.footer"))
-                .font(.footnote)
+                .font(PactFonts.interRegular(13))
                 .foregroundStyle(PactPalette.inkMuted)
                 .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 8)
         }
     }
 
-    // MARK: - Screens 2–7 (steps 1..6): Binary Choice Cards ⭐
+    // MARK: - Screens 2–7 (steps 1..6): 2-Column Editorial Binary Choice Cards (Q1Swipe.dc.html + M3Fly.dc.html) ⭐
 
     private func binaryQuizScreen(question: PactBinaryQuestion) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(question.prompt)
-                .font(PactTypography.onboardingTitle)
-                .foregroundStyle(PactPalette.inkPrimary)
+            VStack(alignment: .leading, spacing: 6) {
+                (Text(String(localized: "quiz.thisWord"))
+                    .font(PactFonts.frauncesBold(34))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                 + Text(" ")
+                 + Text(String(localized: "quiz.orWord"))
+                    .font(PactFonts.frauncesItalic(34))
+                    .foregroundStyle(activeSealColor)
+                 + Text(" ")
+                 + Text(String(localized: "quiz.thatWord"))
+                    .font(PactFonts.frauncesBold(34))
+                    .foregroundStyle(PactPalette.inkPrimary))
 
-            VStack(spacing: 14) {
+                Text(question.prompt)
+                    .font(PactFonts.interRegular(15))
+                    .foregroundStyle(PactPalette.inkSecondary)
+            }
+
+            HStack(spacing: 12) {
                 binaryChoiceCard(option: question.left, side: "left", questionIndex: question.id)
                 binaryChoiceCard(option: question.right, side: "right", questionIndex: question.id)
             }
             .offset(y: reduceMotion ? 0 : quizCardRiseOffset)
 
-            HStack(spacing: 8) {
-                Image(systemName: "wand.and.stars")
-                    .font(.caption)
-                    .foregroundStyle(activeSealColor)
-                Text(question.whatItChanges)
-                    .font(.footnote)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-            .padding(.top, 4)
+            Text(question.whatItChanges)
+                .font(PactFonts.interRegular(13))
+                .foregroundStyle(PactPalette.waxDeep)
+                .lineSpacing(3)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(PactPalette.waxTerracottaSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
@@ -354,41 +380,38 @@ struct PactOnboardingView: View {
         return Button {
             selectBinaryChoice(questionIndex: questionIndex, optionID: option.id, side: side)
         } label: {
-            HStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 0) {
                 ZStack {
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(PactPalette.waxTerracottaSoft)
-                        .frame(width: 58, height: 58)
-                    Image(systemName: option.symbolName)
-                        .font(.title2)
-                        .foregroundStyle(activeSealColor)
+                    Color(pactHex: option.tintHex)
+                    Text(option.glyph)
+                        .font(PactFonts.frauncesItalic(64))
+                        .foregroundStyle(Color(pactHex: option.inkHex))
                 }
+                .frame(maxWidth: .infinity)
+                .frame(height: 196)
 
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(option.title)
-                        .font(.system(.title3, design: .serif, weight: .semibold))
+                        .font(PactFonts.frauncesBold(20))
                         .foregroundStyle(PactPalette.inkPrimary)
+                        .lineLimit(2)
                     Text(option.subtitle)
-                        .font(.subheadline)
+                        .font(PactFonts.interRegular(13))
                         .foregroundStyle(PactPalette.inkSecondary)
+                        .lineLimit(2)
                 }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkMuted)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(PactPalette.paperCard)
             }
-            .frame(minHeight: 92)
-            .paperSheet(
-                fill: PactPalette.paperCard,
-                border: isFlying ? activeSealColor : PactPalette.paperRule,
-                cornerRadius: 18,
-                padding: 18
+            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .strokeBorder(isFlying ? activeSealColor : PactPalette.paperRule, lineWidth: isFlying ? 1.5 : 1)
             )
         }
         .buttonStyle(.plain)
-        .scaleEffect(isFlying ? (reduceMotion ? 1.0 : 1.05) : (isOtherFading ? 0.94 : 1.0))
+        .scaleEffect(isFlying ? (reduceMotion ? 1.0 : 1.05) : (isOtherFading ? 0.92 : 1.0))
         .rotationEffect(.degrees(isFlying && !reduceMotion ? flyTilt : 0))
         .offset(x: isFlying && !reduceMotion ? flyX : 0)
         .opacity(isOtherFading || (isFlying && reduceMotion) ? 0.0 : 1.0)
@@ -698,22 +721,25 @@ struct PactOnboardingView: View {
             VStack(spacing: 0) {
                 ForEach(Array(drafts.enumerated()), id: \.element.id) { idx, item in
                     HStack(spacing: 12) {
-                        Image(systemName: item.symbolName)
-                            .foregroundStyle(PactPalette.sageForest)
-                            .frame(width: 24)
+                        let cat = PactTaskLibrary.category(for: item)
+                        Text(cat.shortBadge)
+                            .font(PactFonts.interBold(10))
+                            .foregroundStyle(Color(pactHex: cat.badgeInkHex))
+                            .frame(width: 36, height: 34)
+                            .background(Color(pactHex: cat.badgeTintHex), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.title)
-                                .font(.body.weight(.medium))
+                                .font(PactFonts.interMedium(15))
                                 .foregroundStyle(PactPalette.inkPrimary)
                             Text(commitmentMetaLabel(item))
-                                .font(.caption)
+                                .font(PactFonts.interRegular(12))
                                 .foregroundStyle(PactPalette.inkSecondary)
                         }
 
                         Spacer()
 
-                        if item.kind != .check {
+                        if item.kind == .water || item.kind == .pages || item.kind == .minutes {
                             HStack(spacing: 6) {
                                 Button {
                                     adjustTarget(at: idx, delta: -item.stepValue)
@@ -852,7 +878,7 @@ struct PactOnboardingView: View {
                             .frame(maxWidth: .infinity)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityIdentifier("sealColor_\(col.displayName.lowercased())")
+                        .accessibilityIdentifier("sealColor_\(col.stableKey)")
                     }
                 }
             }
@@ -1372,6 +1398,10 @@ struct PactOnboardingView: View {
             return String(format: String(localized: "commitment.pagesTargetFormat"), Int(draft.targetValue))
         case .minutes:
             return String(format: String(localized: "commitment.minutesTargetFormat"), Int(draft.targetValue))
+        case .photo:
+            return String(localized: "commitment.kind.photo")
+        case .avoid:
+            return String(localized: "commitment.kind.avoid")
         }
     }
 
@@ -1409,7 +1439,7 @@ struct PactOnboardingView: View {
             sealColorHex: selectedSealColor.rawValue,
             sealEmblem: selectedEmblem.rawValue,
             signatureData: signatureData,
-            whyNote: quitReason.title,
+            whyNote: String(localized: "today.defaultWhyQuote"),
             letterToDay75: letterText.trimmingCharacters(in: .whitespacesAndNewlines),
             letterOpenDateKey: endDateKey,
             reminderTime: answers.defaultReminderTimeString,
@@ -1441,7 +1471,7 @@ struct PactOnboardingView: View {
             "target_days": targetDays,
             "commitments_count": models.count,
             "persona": resolvedPersona.rawValue,
-            "seal_color": selectedSealColor.displayName,
+            "seal_color": selectedSealColor.stableKey,
             "intensity": intensity.rawValue,
             "has_letter": !pact.letterToDay75.isEmpty,
             "is_modal_creation": isModalCreation

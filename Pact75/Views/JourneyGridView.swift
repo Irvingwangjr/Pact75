@@ -1,10 +1,12 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 2 — 75-Day Soft Journal Wax Seal Collection Wall, Tap-to-Inspect Sheet (with Day-8 Pro gate & Today/Yesterday-only editing).
+/// Tab 2 — 75-Day Soft Journal Wax Seal Collection Wall (1:1 Journey.dc.html),
+/// supporting both Editorial & Soft Girl visual themes and tap-to-inspect sheet.
 struct JourneyGridView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var pact: Pact
+    let theme: PactVisualTheme
     let onOpenShareCard: () -> Void
     let onOpenPaywall: () -> Void
 
@@ -15,129 +17,98 @@ struct JourneyGridView: View {
     }
 
     private var sealColor: Color {
-        PactPalette.color(forHex: pact.sealColorHex)
+        theme == .softGirl ? PactPalette.softBerry : PactPalette.color(forHex: pact.sealColorHex)
     }
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 10), count: 5)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    summaryHeader
-                    legendRow
-                    stampWallCard
+        ZStack {
+            PactCanvasBackground(theme: theme)
+
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 18) {
+                    editorialHeader
+                    sealCollectionWall
                     if snapshot.pausedDaysCount > 0 {
                         pauseSummaryNote
                     }
                     privatePhotosStrip
                 }
                 .padding(.horizontal, 20)
-                .padding(.top, 12)
-                .padding(.bottom, 32)
+                .padding(.top, 16)
+                .padding(.bottom, 120)
             }
-            .background(PactPalette.paperCanvas.ignoresSafeArea())
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(String(localized: "tab.journey"))
-                        .font(.headline)
-                        .foregroundStyle(PactPalette.inkPrimary)
+        }
+        .sheet(item: $inspectedCell) { cell in
+            DayDetailSheetView(
+                pact: pact,
+                cell: cell,
+                snapshot: snapshot,
+                onOpenPaywall: {
+                    inspectedCell = nil
+                    onOpenPaywall()
                 }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        onOpenShareCard()
-                    } label: {
-                        Label(String(localized: "journey.shareCard"), systemImage: "seal.fill")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(sealColor)
-                    }
-                    .accessibilityIdentifier("journeyShareCardButton")
+            )
+            .presentationDetents([.medium, .large])
+        }
+    }
+
+    // MARK: - Minimal Airy Header (Journey.dc.html)
+
+    private var editorialHeader: some View {
+        HStack(alignment: .top, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                let endLabel = PactCalendarEngine.shortLabel(for: snapshot.projectedEndDateKey)
+                if theme == .softGirl {
+                    Text("\(pact.title.lowercased()) · \(String(format: String(localized: "journey.endsFormat"), endLabel).lowercased())")
+                        .font(PactFonts.caveatBold(22))
+                        .foregroundStyle(PactPalette.softRoseText)
+                } else {
+                    Text("\(pact.title) · \(String(format: String(localized: "journey.endsFormat"), endLabel))")
+                        .font(PactFonts.interRegular(13))
+                        .foregroundStyle(PactPalette.inkSecondary)
                 }
-            }
-            .sheet(item: $inspectedCell) { cell in
-                DayDetailSheetView(
-                    pact: pact,
-                    cell: cell,
-                    snapshot: snapshot,
-                    onOpenPaywall: {
-                        inspectedCell = nil
-                        onOpenPaywall()
-                    }
-                )
-                .presentationDetents([.medium, .large])
-            }
-        }
-    }
 
-    // MARK: - Editorial Summary Header
-
-    private var summaryHeader: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(String(format: String(localized: "journey.stampedHeroFormat"), snapshot.completedDaysCount, snapshot.targetDays))
-                .font(PactTypography.heroDay)
-                .foregroundStyle(PactPalette.inkPrimary)
+                let countPart = String(format: String(localized: "journey.sealsCountPartFormat"), snapshot.completedDaysCount)
+                let collectedWord = String(localized: "journey.collectedWord")
+                (Text(countPart)
+                    .font(PactFonts.frauncesBold(32))
+                    .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
+                 + Text(" ")
+                 + Text(collectedWord)
+                    .font(PactFonts.frauncesItalic(32))
+                    .foregroundStyle(theme == .softGirl ? PactPalette.softInkMuted : PactPalette.inkSecondary))
                 .monospacedDigit()
-
-            HStack(spacing: 0) {
-                metricColumn(
-                    value: "\(snapshot.currentStreak)",
-                    label: String(localized: "journey.metric.streak")
-                )
-                Divider().frame(height: 28).overlay(PactPalette.paperRule)
-                metricColumn(
-                    value: "\(snapshot.bestStreak)",
-                    label: String(localized: "journey.metric.best")
-                )
-                Divider().frame(height: 28).overlay(PactPalette.paperRule)
-                metricColumn(
-                    value: PactCalendarEngine.shortLabel(for: snapshot.projectedEndDateKey),
-                    label: String(localized: "journey.metric.targetEnd")
-                )
             }
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 14, padding: 14)
+
+            Spacer(minLength: 8)
+
+            Button {
+                PactHaptics.tap()
+                onOpenShareCard()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: "square.and.arrow.up")
+                        .font(.system(size: 13, weight: .semibold))
+                    Text(String(localized: "common.share"))
+                        .font(PactFonts.interSemiBold(13))
+                }
+                .foregroundStyle(sealColor)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .background(theme == .softGirl ? Color.white.opacity(0.84) : PactPalette.paperCard, in: Capsule())
+                .overlay(Capsule().strokeBorder(theme == .softGirl ? Color.white : PactPalette.paperRule, lineWidth: 1))
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("journeyShareCardButton")
         }
     }
 
-    private func metricColumn(value: String, label: String) -> some View {
-        VStack(spacing: 2) {
-            Text(value)
-                .font(.system(.headline, design: .serif, weight: .bold))
-                .monospacedDigit()
-                .foregroundStyle(PactPalette.inkPrimary)
-            Text(label)
-                .font(.caption)
-                .foregroundStyle(PactPalette.inkSecondary)
-        }
-        .frame(maxWidth: .infinity)
-    }
+    // MARK: - 5-Column Wax Seal Collection Wall (Journey.dc.html: 58pt cells, 14pt radius)
 
-    // MARK: - Compact Legend
-
-    private var legendRow: some View {
-        HStack(spacing: 16) {
-            legendItem(color: sealColor, label: String(localized: "journey.legend.stamped"))
-            legendItem(color: sealColor.opacity(0.45), label: String(localized: "journey.legend.today"))
-            legendItem(color: PactPalette.inkMuted.opacity(0.45), label: String(localized: "journey.legend.missed"))
-            Spacer()
-        }
-        .font(.caption)
-        .foregroundStyle(PactPalette.inkSecondary)
-    }
-
-    private func legendItem(color: Color, label: String) -> some View {
-        HStack(spacing: 6) {
-            Circle()
-                .fill(color)
-                .frame(width: 8, height: 8)
-            Text(label)
-        }
-    }
-
-    // MARK: - 5-Column Wax Seal Collection Wall
-
-    private var stampWallCard: some View {
-        LazyVGrid(columns: columns, spacing: 10) {
+    private var sealCollectionWall: some View {
+        LazyVGrid(columns: columns, spacing: 8) {
             ForEach(snapshot.cells) { cell in
                 Button {
                     PactHaptics.tick()
@@ -149,30 +120,35 @@ struct JourneyGridView: View {
                 .accessibilityIdentifier("journeyCell_\(cell.dayNumber)")
             }
         }
-        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
         .accessibilityIdentifier("journeyStampGrid")
     }
 
     private func stampCellView(_ cell: PactDayCell) -> some View {
         ZStack {
+            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(cellBackground(cell.state))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .strokeBorder(cellBorder(cell.state), lineWidth: cell.state == .todayOpen ? 2 : 1)
+                )
+
             if cell.state == .completed {
                 WaxSealView(
-                    size: 48,
-                    color: sealColor,
-                    label: "\(cell.dayNumber)",
+                    size: 46,
+                    color: PactPalette.color(forHex: pact.sealColorHex),
+                    label: theme == .softGirl ? nil : "\(cell.dayNumber)",
+                    systemImage: theme == .softGirl ? "heart.fill" : nil,
+                    isSoftGirl: theme == .softGirl,
                     seed: cell.dayNumber
                 )
+            } else if cell.state == .paused {
+                Text("II")
+                    .font(PactFonts.frauncesBold(16))
+                    .foregroundStyle(PactPalette.pauseAmber)
             } else {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(cellBackground(cell.state))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .strokeBorder(cellBorder(cell.state), lineWidth: cell.state == .todayOpen ? 2 : 1)
-                    )
-
                 VStack(spacing: 2) {
                     Text("\(cell.dayNumber)")
-                        .font(PactTypography.sealNumber)
+                        .font(PactFonts.frauncesMedium(16))
                         .monospacedDigit()
                         .foregroundStyle(cellForeground(cell.state))
 
@@ -184,27 +160,37 @@ struct JourneyGridView: View {
                 }
             }
         }
-        .frame(height: 54)
+        .frame(height: 58)
         .accessibilityLabel(Text("\(cell.dayNumber)"))
     }
 
     private func cellBackground(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.paperCard
-        case .paused: return PactPalette.pauseSoft
-        case .todayOpen: return PactPalette.waxTerracottaSoft
-        case .missed: return PactPalette.paperElevated
-        case .upcoming: return PactPalette.paperCanvas
+        case .completed:
+            return theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard
+        case .paused:
+            return PactPalette.pauseSoft
+        case .todayOpen:
+            return theme == .softGirl ? Color(pactHex: "#FFD9E2") : PactPalette.waxTerracottaSoft
+        case .missed:
+            return theme == .softGirl ? Color.white.opacity(0.55) : PactPalette.paperElevated
+        case .upcoming:
+            return theme == .softGirl ? Color.white.opacity(0.45) : PactPalette.paperElevated
         }
     }
 
     private func cellBorder(_ state: PactDayCellState) -> Color {
         switch state {
-        case .completed: return PactPalette.paperRule
-        case .paused: return PactPalette.pauseAmber
-        case .todayOpen: return sealColor
-        case .missed: return PactPalette.paperRule
-        case .upcoming: return PactPalette.paperRule.opacity(0.65)
+        case .completed:
+            return theme == .softGirl ? Color.white.opacity(0.9) : PactPalette.paperRule
+        case .paused:
+            return PactPalette.pauseAmber
+        case .todayOpen:
+            return sealColor
+        case .missed:
+            return theme == .softGirl ? Color.white.opacity(0.6) : PactPalette.paperRule
+        case .upcoming:
+            return theme == .softGirl ? Color.white.opacity(0.5) : PactPalette.paperRule
         }
     }
 
@@ -214,7 +200,7 @@ struct JourneyGridView: View {
         case .paused: return PactPalette.pauseAmber
         case .todayOpen: return sealColor
         case .missed: return PactPalette.inkMuted
-        case .upcoming: return PactPalette.inkSecondary.opacity(0.65)
+        case .upcoming: return theme == .softGirl ? PactPalette.softInkMuted : PactPalette.inkMuted
         }
     }
 
@@ -225,14 +211,14 @@ struct JourneyGridView: View {
             Image(systemName: "shield.lefthalf.filled")
                 .foregroundStyle(PactPalette.pauseAmber)
             Text(String(format: String(localized: "journey.pauseUsedFormat"), snapshot.pausedDaysCount))
-                .font(.footnote)
+                .font(PactFonts.interRegular(13))
                 .foregroundStyle(PactPalette.inkSecondary)
             Spacer()
         }
-        .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 12, padding: 12)
+        .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 14, padding: 12)
     }
 
-    // MARK: - Private Photos Strip (if any saved locally)
+    // MARK: - Private Photos Strip
 
     @ViewBuilder
     private var privatePhotosStrip: some View {
@@ -244,21 +230,25 @@ struct JourneyGridView: View {
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "journey.privatePhotosHeading"))
                     .font(PactTypography.sectionHeading)
-                    .foregroundStyle(PactPalette.inkPrimary)
+                    .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        ForEach(photoLogs) { log in
+                        ForEach(photoLogs, id: \.id) { log in
                             if let filename = log.photoFilename,
-                               let image = PactPhotoStore.loadImage(named: filename) {
+                               let img = PactPhotoStore.loadImage(named: filename) {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Image(uiImage: image)
+                                    Image(uiImage: img)
                                         .resizable()
                                         .scaledToFill()
-                                        .frame(width: 96, height: 120)
-                                        .clipShape(.rect(cornerRadius: 10))
+                                        .frame(width: 84, height: 84)
+                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                                        )
                                     Text(PactCalendarEngine.shortLabel(for: log.dateKey))
-                                        .font(.caption2)
+                                        .font(PactFonts.interRegular(11))
                                         .foregroundStyle(PactPalette.inkSecondary)
                                 }
                             }
@@ -270,9 +260,9 @@ struct JourneyGridView: View {
     }
 }
 
-// MARK: - Day Detail Inspection & Guarded Backfill Sheet (Issue #1.1)
+// MARK: - Day Detail Inspection Sheet (Enforces Day 8 Pro Gate & Today/Yesterday Editable Window)
 
-private struct DayDetailSheetView: View {
+struct DayDetailSheetView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
@@ -282,140 +272,73 @@ private struct DayDetailSheetView: View {
     let snapshot: PactSnapshot
     let onOpenPaywall: () -> Void
 
-    private var log: PactDayLog? {
-        pact.dayLog(for: cell.dateKey)
-    }
+    @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
 
-    private var isPaywallLocked: Bool {
-        guard cell.state != .upcoming else { return false }
-        return !pact.isSample && snapshot.requiresProToLog(dateKey: cell.dateKey, isPro: store.isPro)
-    }
-
-    private var liveCellState: PactDayCellState {
-        if cell.state == .upcoming { return .upcoming }
-        if log?.status == .paused { return .paused }
-        let items = pact.sortedCommitments
-        let done = PactCalendarEngine.completedCount(for: items, log: log)
-        if !items.isEmpty && done >= items.count { return .completed }
-        if cell.dateKey == snapshot.todayDateKey { return .todayOpen }
-        return .missed
-    }
-
-    private var canEditDate: Bool {
-        snapshot.canEditDate(dateKey: cell.dateKey, isPro: store.isPro, isSample: pact.isSample)
+    private var waterUnit: WaterUnit {
+        WaterUnit(rawValue: waterUnitRaw) ?? .oz
     }
 
     private var sealColor: Color {
         PactPalette.color(forHex: pact.sealColorHex)
     }
 
+    private var log: PactDayLog? {
+        pact.dayLog(for: cell.dateKey)
+    }
+
+    private var isWithinEditableWindow: Bool {
+        snapshot.isWithinEditableWindow(dateKey: cell.dateKey)
+    }
+
+    private var isBlockedByDayEightPaywall: Bool {
+        !pact.isSample && snapshot.requiresProToLog(dateKey: cell.dateKey, isPro: store.isPro)
+    }
+
+    private var canEdit: Bool {
+        snapshot.canEditDate(dateKey: cell.dateKey, isPro: store.isPro, isSample: pact.isSample)
+    }
+
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text(String(format: String(localized: "today.dayOfFormat"), cell.dayNumber, pact.targetDays))
-                                .font(PactTypography.sectionHeading)
-                                .foregroundStyle(PactPalette.inkPrimary)
-                            Text(PactCalendarEngine.shortLabel(for: cell.dateKey))
-                                .font(.subheadline)
-                                .foregroundStyle(PactPalette.inkSecondary)
-                        }
-                        Spacer()
-                        statusBadge
+                VStack(alignment: .leading, spacing: 18) {
+                    headerCard
+
+                    if isWithinEditableWindow && isBlockedByDayEightPaywall {
+                        proGateBanner
+                    } else if !isWithinEditableWindow {
+                        readOnlyNotice
                     }
 
-                    if isPaywallLocked {
-                        VStack(alignment: .leading, spacing: 12) {
-                            HStack(spacing: 10) {
-                                WaxSealView(size: 38, color: sealColor, label: "\(cell.dayNumber)", seed: cell.dayNumber)
-                                Text(String(localized: "today.dayEightTitle"))
-                                    .font(PactTypography.cardTitle)
-                                    .foregroundStyle(PactPalette.inkPrimary)
-                            }
-                            Text(String(localized: "today.dayEightBody"))
-                                .font(.footnote)
-                                .foregroundStyle(PactPalette.inkSecondary)
-                            Button {
-                                onOpenPaywall()
-                            } label: {
-                                Text(String(localized: "today.dayEightCTA"))
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(minHeight: 46)
-                                    .background(sealColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            }
-                            .accessibilityIdentifier("journeyDetailUpgradeButton")
-                        }
-                        .paperSheet(fill: PactPalette.paperCard, border: sealColor.opacity(0.4), cornerRadius: 14, padding: 16)
-                    } else if !snapshot.isWithinEditableWindow(dateKey: cell.dateKey) && cell.state != .upcoming {
-                        HStack(spacing: 8) {
-                            Image(systemName: "lock.fill")
-                                .font(.caption)
-                                .foregroundStyle(PactPalette.inkMuted)
-                            Text(String(localized: "journey.historyReadOnlyNotice"))
-                                .font(.caption)
-                                .foregroundStyle(PactPalette.inkSecondary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(PactPalette.paperElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                    }
-
-                    VStack(spacing: 0) {
-                        let items = pact.sortedCommitments
-                        ForEach(Array(items.enumerated()), id: \.element.id) { idx, item in
-                            let val = log?.value(for: item.id) ?? 0
-                            let isDone = PactCalendarEngine.isCommitmentComplete(item, progress: val)
-                            Button {
-                                guard canEditDate else { return }
-                                toggleBackfill(item, currentlyDone: isDone)
-                            } label: {
-                                HStack(spacing: 12) {
-                                    Image(systemName: isDone ? "checkmark.circle.fill" : "circle")
-                                        .foregroundStyle(isDone ? PactPalette.sageForest : PactPalette.paperRule)
-                                    Text(item.title)
-                                        .font(.body)
-                                        .foregroundStyle(canEditDate ? PactPalette.inkPrimary : PactPalette.inkSecondary)
-                                    Spacer()
-                                }
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 12)
-                            }
-                            .buttonStyle(.plain)
-                            .disabled(!canEditDate)
-                            .accessibilityIdentifier("dayDetailRow_\(idx)")
-
-                            if idx < items.count - 1 {
-                                Divider().overlay(PactPalette.paperRule).padding(.leading, 44)
-                            }
-                        }
-                    }
-                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-                    )
+                    commitmentsBreakdown
 
                     if let note = log?.note, !note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(String(localized: "today.journalHeading"))
-                                .font(.footnote.weight(.semibold))
-                                .foregroundStyle(PactPalette.inkSecondary)
-                            Text(note)
-                                .font(.body)
+                                .font(PactFonts.interSemiBold(14))
                                 .foregroundStyle(PactPalette.inkPrimary)
+                            Text(note)
+                                .font(PactFonts.interRegular(15))
+                                .foregroundStyle(PactPalette.inkSecondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule)
+                        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
+                    }
+
+                    if let fname = log?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
+                        Image(uiImage: img)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 200)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                 }
                 .padding(20)
             }
             .background(PactPalette.paperCanvas.ignoresSafeArea())
+            .navigationTitle(String(format: String(localized: "today.dayOfFormat"), cell.dayNumber, pact.targetDays))
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button(String(localized: "common.done")) {
@@ -426,59 +349,181 @@ private struct DayDetailSheetView: View {
                 }
             }
         }
-        .accessibilityIdentifier("dayDetailSheet")
-        .preferredColorScheme(.light)
     }
 
-    private var statusBadge: some View {
-        let text: String
-        let bg: Color
-        let fg: Color
-        switch liveCellState {
-        case .completed:
-            text = String(localized: "journey.legend.stamped")
-            bg = PactPalette.sageSoft
-            fg = PactPalette.sageForest
-        case .todayOpen:
-            text = String(localized: "today.pill.today")
-            bg = PactPalette.waxTerracottaSoft
-            fg = sealColor
-        case .paused:
-            text = String(localized: "journey.legend.paused")
-            bg = PactPalette.pauseSoft
-            fg = PactPalette.pauseAmber
-        case .missed:
-            text = String(localized: "journey.legend.missed")
-            bg = PactPalette.paperElevated
-            fg = PactPalette.inkSecondary
-        case .upcoming:
-            text = String(localized: "journey.legend.upcoming")
-            bg = PactPalette.paperElevated
-            fg = PactPalette.inkMuted
+    private var liveState: PactDayCellState {
+        if let log {
+            if log.status == .paused { return .paused }
+            if log.status == .completed { return .completed }
+            if log.status == .open {
+                return cell.dateKey == snapshot.todayDateKey ? .todayOpen : .missed
+            }
         }
-        return Text(text)
-            .font(.caption.weight(.semibold))
-            .foregroundStyle(fg)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 5)
-            .background(bg, in: Capsule())
+        return cell.state
     }
 
-    private func toggleBackfill(_ commitment: PactCommitment, currentlyDone: Bool) {
-        guard canEditDate else { return }
-        PactHaptics.tick()
-        let dayLog: PactDayLog
+    private var headerCard: some View {
+        HStack(spacing: 14) {
+            if liveState == .completed {
+                WaxSealView(size: 56, color: sealColor, label: "\(cell.dayNumber)", seed: cell.dayNumber)
+            } else {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(PactPalette.paperElevated)
+                        .frame(width: 52, height: 52)
+                    Text("\(cell.dayNumber)")
+                        .font(PactFonts.frauncesBold(20))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                }
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(PactCalendarEngine.weekdayFullDateLabel(for: cell.dateKey))
+                    .font(PactFonts.interSemiBold(15))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                Text(stateBadgeText)
+                    .font(PactFonts.interMedium(13))
+                    .foregroundStyle(stateBadgeColor)
+            }
+            Spacer()
+        }
+        .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
+    }
+
+    private var stateBadgeText: String {
+        switch liveState {
+        case .completed: return String(localized: "journey.legend.stamped")
+        case .paused: return String(localized: "journey.legend.paused")
+        case .todayOpen: return String(localized: "journey.legend.today")
+        case .missed: return String(localized: "journey.legend.missed")
+        case .upcoming: return String(localized: "journey.legend.upcoming")
+        }
+    }
+
+    private var stateBadgeColor: Color {
+        switch liveState {
+        case .completed: return sealColor
+        case .paused: return PactPalette.pauseAmber
+        case .todayOpen: return sealColor
+        case .missed, .upcoming: return PactPalette.inkSecondary
+        }
+    }
+
+    private var proGateBanner: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "today.dayEightTitle"))
+                .font(PactFonts.interSemiBold(15))
+                .foregroundStyle(PactPalette.inkPrimary)
+            Text(String(localized: "today.dayEightBody"))
+                .font(PactFonts.interRegular(13))
+                .foregroundStyle(PactPalette.inkSecondary)
+            Button {
+                onOpenPaywall()
+            } label: {
+                Text(String(localized: "today.dayEightCTA"))
+                    .font(PactFonts.interSemiBold(14))
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 44)
+                    .background(sealColor, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(.plain)
+        }
+        .paperSheet(fill: PactPalette.waxTerracottaSoft, border: sealColor.opacity(0.35), cornerRadius: 16, padding: 14)
+    }
+
+    private var readOnlyNotice: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.caption)
+                .foregroundStyle(PactPalette.inkMuted)
+            Text(String(localized: "journey.historyReadOnlyNotice"))
+                .font(PactFonts.interRegular(12))
+                .foregroundStyle(PactPalette.inkSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+    }
+
+    private var commitmentsBreakdown: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(pact.sortedCommitments.enumerated()), id: \.element.id) { idx, c in
+                let val = log?.value(for: c.id) ?? 0
+                let done = PactCalendarEngine.isCommitmentComplete(c, progress: val)
+
+                Button {
+                    guard canEdit else { return }
+                    toggleCommitmentInSheet(c)
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                            .font(.title3)
+                            .foregroundStyle(done ? PactPalette.sageForest : PactPalette.inkMuted)
+
+                        Text(c.title)
+                            .font(PactFonts.interRegular(15))
+                            .foregroundStyle(PactPalette.inkPrimary)
+
+                        Spacer()
+
+                        Text(detailValueLabel(c, progress: val))
+                            .font(PactFonts.interRegular(13))
+                            .monospacedDigit()
+                            .foregroundStyle(PactPalette.inkSecondary)
+                    }
+                    .padding(14)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canEdit)
+
+                if idx < pact.sortedCommitments.count - 1 {
+                    Divider().overlay(PactPalette.paperElevated)
+                }
+            }
+        }
+        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+        )
+    }
+
+    private func detailValueLabel(_ c: PactCommitment, progress: Double) -> String {
+        switch c.kind {
+        case .check, .photo:
+            return progress + 0.001 >= c.targetValue ? String(localized: "common.done") : "—"
+        case .avoid:
+            return progress < 0.5 ? String(localized: "today.avoidKeptLabel") : String(localized: "today.avoidSlippedLabel")
+        case .water:
+            return "\(waterUnit.formatAmount(fromOz: progress)) / \(waterUnit.formatAmount(fromOz: c.targetValue))"
+        case .pages:
+            return "\(Int(progress.rounded()))/\(Int(c.targetValue.rounded())) \(String(localized: "unit.pagesShort"))"
+        case .minutes:
+            return "\(Int(progress.rounded()))/\(Int(c.targetValue.rounded())) \(String(localized: "unit.minutesShort"))"
+        }
+    }
+
+    private func toggleCommitmentInSheet(_ c: PactCommitment) {
+        let targetLog: PactDayLog
         if let existing = pact.dayLog(for: cell.dateKey) {
-            dayLog = existing
+            targetLog = existing
         } else {
-            let created = PactDayLog(dateKey: cell.dateKey, status: .open)
-            modelContext.insert(created)
-            created.pact = pact
-            dayLog = created
+            let fresh = PactDayLog(dateKey: cell.dateKey, status: .open, pact: pact)
+            pact.dayLogs.append(fresh)
+            modelContext.insert(fresh)
+            targetLog = fresh
         }
-        dayLog.status = .open
-        dayLog.setValue(currentlyDone ? 0 : commitment.targetValue, for: commitment.id)
-        PactCalendarEngine.syncStatus(for: dayLog, commitments: pact.sortedCommitments)
+
+        let current = targetLog.value(for: c.id)
+        if c.kind == .avoid {
+            targetLog.setValue(current < 0.5 ? 1 : 0, for: c.id)
+        } else {
+            let isDone = current + 0.001 >= c.targetValue
+            targetLog.setValue(isDone ? 0 : c.targetValue, for: c.id)
+        }
+        PactCalendarEngine.syncStatus(for: targetLog, commitments: pact.sortedCommitments)
         try? modelContext.save()
+        PactHaptics.tick()
     }
 }

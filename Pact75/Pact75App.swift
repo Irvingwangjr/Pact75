@@ -13,6 +13,7 @@ struct Pact75App: App {
         if args.contains("-qaResetState") {
             UserDefaults.standard.set(false, forKey: "hasCompletedPactOnboarding")
             UserDefaults.standard.set(WaterUnit.oz.rawValue, forKey: "waterUnit")
+            UserDefaults.standard.set(PactVisualTheme.editorial.rawValue, forKey: "pactVisualTheme")
         }
 
         let schema = Schema([

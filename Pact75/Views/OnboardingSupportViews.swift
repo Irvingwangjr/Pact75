@@ -71,6 +71,7 @@ struct LongPressWaxSealButton: View {
     let onSealed: () -> Void
 
     @State private var isPressing = false
+    @GestureState private var isGestureActive = false
     @State private var progress: CGFloat = 0
     @State private var isSealed = false
     @State private var bounceScale: CGFloat = 1.0
@@ -111,7 +112,17 @@ struct LongPressWaxSealButton: View {
             .contentShape(Circle())
             .gesture(
                 DragGesture(minimumDistance: 0)
-                    .onChanged { _ in
+                    .updating($isGestureActive) { _, state, _ in
+                        state = true
+                    }
+                    .onChanged { value in
+                        let dist = hypot(value.translation.width, value.translation.height)
+                        if dist > 24 {
+                            if isPressing && !isSealed {
+                                cancelHold()
+                            }
+                            return
+                        }
                         if !isPressing && !isSealed {
                             startHold()
                         }
@@ -122,6 +133,11 @@ struct LongPressWaxSealButton: View {
                         }
                     }
             )
+            .onChange(of: isGestureActive) { _, active in
+                if !active && isPressing && !isSealed {
+                    cancelHold()
+                }
+            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Text(String(localized: "onboarding.sign.holdToSeal")))
             .accessibilityAddTraits(.isButton)
@@ -234,51 +250,51 @@ struct PactPersonaCardCanvas: View {
     }
 
     var body: some View {
-        VStack(spacing: 16) {
-            HStack {
-                Text(displayName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "My 75-Day Pact" : "\(displayName)'s Pact")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
-                Spacer()
-                Text("Pact75")
-                    .font(.system(.footnote, design: .serif, weight: .bold))
-                    .foregroundStyle(PactPalette.inkMuted)
-            }
+        VStack(spacing: 14) {
+            WaxSealView(
+                size: 96,
+                color: sealColor,
+                label: nil,
+                systemImage: "drop",
+                seed: persona.title.count
+            )
 
-            Spacer(minLength: 4)
-
-            WaxSealView(size: 112, color: sealColor, label: initial, seed: persona.title.count)
+            Text(String(localized: "onboarding.persona.youAre"))
+                .font(PactFonts.interSemiBold(13))
+                .foregroundStyle(PactPalette.waxDeep)
 
             Text(persona.title)
-                .font(.system(size: 30, weight: .bold, design: .serif))
+                .font(PactFonts.frauncesBold(34))
                 .foregroundStyle(PactPalette.inkPrimary)
                 .multilineTextAlignment(.center)
 
             Text(persona.tagline)
-                .font(.subheadline)
+                .font(PactFonts.interRegular(15))
                 .foregroundStyle(PactPalette.inkSecondary)
                 .multilineTextAlignment(.center)
+                .lineSpacing(3)
                 .padding(.horizontal, 8)
 
             HStack(spacing: 8) {
                 ForEach(persona.lifestyleTags, id: \.self) { tag in
                     Text(tag)
-                        .font(.caption.weight(.semibold))
+                        .font(PactFonts.interRegular(13))
                         .foregroundStyle(PactPalette.inkPrimary)
-                        .padding(.horizontal, 10)
+                        .padding(.horizontal, 12)
                         .padding(.vertical, 6)
-                        .background(PactPalette.paperElevated, in: Capsule())
+                        .background(PactPalette.paperCard, in: Capsule())
                 }
             }
 
-            Spacer(minLength: 4)
+            Text("Pact75")
+                .font(PactFonts.frauncesBold(13))
+                .foregroundStyle(PactPalette.waxDeep)
+                .padding(.top, 4)
         }
-        .padding(22)
-        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .overlay(
-            RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(PactPalette.paperRule, lineWidth: 1.5)
-        )
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 26)
+        .background(PactPalette.waxTerracottaSoft, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
     }
 }
 
@@ -294,47 +310,58 @@ struct Day75EnvelopeSealView: View {
     let isSealed: Bool
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
-                .fill(PactPalette.paperCard)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 16, style: .continuous)
-                        .strokeBorder(PactPalette.paperRule, lineWidth: 1.5)
-                )
-                .frame(height: 170)
+            ZStack {
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(PactPalette.paperElevated)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                    )
+                    .frame(height: 190)
 
-            // Envelope V-flap
-            GeometryReader { geo in
-                Path { p in
-                    p.move(to: CGPoint(x: 0, y: 0))
-                    p.addLine(to: CGPoint(x: geo.size.width / 2, y: isSealed ? geo.size.height * 0.52 : geo.size.height * 0.25))
-                    p.addLine(to: CGPoint(x: geo.size.width, y: 0))
+                // Crisp white V-flap matching Q6Letter.dc.html
+                GeometryReader { geo in
+                    Path { p in
+                        p.move(to: CGPoint(x: 1, y: 1))
+                        p.addLine(to: CGPoint(x: geo.size.width / 2, y: isSealed ? geo.size.height * 0.55 : geo.size.height * 0.30))
+                        p.addLine(to: CGPoint(x: geo.size.width - 1, y: 1))
+                        p.closeSubpath()
+                    }
+                    .fill(PactPalette.paperCard)
+                    .overlay(
+                        Path { p in
+                            p.move(to: CGPoint(x: 1, y: 1))
+                            p.addLine(to: CGPoint(x: geo.size.width / 2, y: isSealed ? geo.size.height * 0.55 : geo.size.height * 0.30))
+                            p.addLine(to: CGPoint(x: geo.size.width - 1, y: 1))
+                        }
+                        .stroke(PactPalette.paperRule, lineWidth: 1)
+                    )
                 }
-                .stroke(PactPalette.paperRule, lineWidth: 1.5)
-            }
-            .frame(height: 170)
+                .frame(height: 190)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
 
-            VStack(spacing: 10) {
-                WaxSealView(
-                    size: 68,
-                    color: sealColor,
-                    label: emblem == .initial ? initialLetter : nil,
-                    systemImage: emblem.systemImage,
-                    seed: 75
-                )
-                .offset(y: isSealed ? 0 : (reduceMotion ? 0 : -46))
-                .opacity(isSealed ? 1.0 : 0.25)
-                .scaleEffect(isSealed ? 1.0 : (reduceMotion ? 1.0 : 1.15))
-                .animation(
-                    PactMotion.transition(reduceMotion: reduceMotion, standard: .spring(response: 0.45, dampingFraction: 0.68)),
-                    value: isSealed
-                )
+                VStack(spacing: 12) {
+                    WaxSealView(
+                        size: 76,
+                        color: sealColor,
+                        label: emblem == .initial ? initialLetter : nil,
+                        italicLabel: true,
+                        systemImage: emblem.systemImage,
+                        seed: 75
+                    )
+                    .offset(y: isSealed ? 4 : (reduceMotion ? 4 : -38))
+                    .opacity(isSealed ? 1.0 : 0.30)
+                    .scaleEffect(isSealed ? 1.0 : (reduceMotion ? 1.0 : 1.15))
+                    .animation(
+                        PactMotion.transition(reduceMotion: reduceMotion, standard: .spring(response: 0.45, dampingFraction: 0.68)),
+                        value: isSealed
+                    )
 
-                Text(String(format: String(localized: "onboarding.letter.opensFormat"), openDateLabel))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
+                    Text(String(format: String(localized: "onboarding.letter.opensFormat"), openDateLabel))
+                        .font(PactFonts.frauncesItalic(14))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
             }
-        }
     }
 }
 
@@ -376,15 +403,12 @@ struct TaskLibraryPickerSheet: View {
                                     PactHaptics.selection()
                                     selectedCategory = cat
                                 } label: {
-                                    Label(cat.rawValue, systemImage: cat.symbolName)
-                                        .font(.subheadline.weight(.semibold))
+                                    Label(cat.localizedTitle, systemImage: cat.symbolName)
+                                        .font(PactFonts.interSemiBold(13))
                                         .foregroundStyle(active ? .white : PactPalette.inkPrimary)
                                         .padding(.horizontal, 14)
                                         .frame(minHeight: 38)
-                                        .background(active ? PactPalette.inkPrimary : PactPalette.paperCard, in: Capsule())
-                                        .overlay(
-                                            Capsule().strokeBorder(active ? Color.clear : PactPalette.paperRule, lineWidth: 1)
-                                        )
+                                        .background(active ? PactPalette.inkPrimary : PactPalette.paperElevated, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
@@ -474,12 +498,26 @@ struct TaskLibraryPickerSheet: View {
                             .accessibilityIdentifier("onboardingAddCustomButton")
                         }
 
-                        Picker(String(localized: "onboarding.commitmentType"), selection: $customKind) {
-                            ForEach(CommitmentKind.allCases) { kind in
-                                Text(kind.displayLabel).tag(kind)
+                        // 5 task types matching T2Library.dc.html
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(CommitmentKind.allCases) { kind in
+                                    let selected = customKind == kind
+                                    Button {
+                                        PactHaptics.selection()
+                                        customKind = kind
+                                    } label: {
+                                        Text(kind.displayLabel)
+                                            .font(PactFonts.interSemiBold(12))
+                                            .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 7)
+                                            .background(selected ? PactPalette.inkPrimary : PactPalette.paperElevated, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
                             }
                         }
-                        .pickerStyle(.segmented)
                     }
                     .paperSheet(fill: PactPalette.paperElevated, border: PactPalette.paperRule)
                 }
@@ -508,7 +546,7 @@ struct TaskLibraryPickerSheet: View {
         let target: Double
         let step: Double
         switch customKind {
-        case .check: target = 1; step = 1
+        case .check, .photo, .avoid: target = 1; step = 1
         case .water: target = 64; step = 8
         case .pages: target = 10; step = 5
         case .minutes: target = 30; step = 15

@@ -24,6 +24,19 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Fraunces-500.ttf</string>
+		<string>Fraunces-500Italic.ttf</string>
+		<string>Fraunces-700.ttf</string>
+		<string>Fraunces-700Italic.ttf</string>
+		<string>Caveat-500.ttf</string>
+		<string>Caveat-700.ttf</string>
+		<string>Inter-400.ttf</string>
+		<string>Inter-500.ttf</string>
+		<string>Inter-600.ttf</string>
+		<string>Inter-700.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

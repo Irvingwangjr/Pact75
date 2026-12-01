@@ -133,13 +133,37 @@ enum PactCalendarEngine {
         return fmt.string(from: d)
     }
 
+    static func weekdayShortDateLabel(for dateKey: String, calendar: Calendar = .current) -> String {
+        guard let d = date(from: dateKey, calendar: calendar) else { return dateKey }
+        let fmt = DateFormatter()
+        fmt.calendar = calendar
+        fmt.locale = Locale.current
+        fmt.setLocalizedDateFormatFromTemplate("EEE, MMM d")
+        return fmt.string(from: d)
+    }
+
+    static func weekdayFullDateLabel(for dateKey: String, calendar: Calendar = .current) -> String {
+        guard let d = date(from: dateKey, calendar: calendar) else { return dateKey }
+        let fmt = DateFormatter()
+        fmt.calendar = calendar
+        fmt.locale = Locale.current
+        fmt.setLocalizedDateFormatFromTemplate("EEEE, MMM d")
+        return fmt.string(from: d)
+    }
+
     static func isCommitmentComplete(_ commitment: PactCommitment, progress: Double) -> Bool {
-        progress + 0.001 >= commitment.targetValue
+        if commitment.kind == .avoid {
+            // T3Types: Avoid tasks count as kept by default (0 = kept, >= 1 = slipped).
+            return progress < 0.5
+        }
+        return progress + 0.001 >= commitment.targetValue
     }
 
     static func completedCount(for commitments: [PactCommitment], log: PactDayLog?) -> Int {
-        guard let log else { return 0 }
-        return commitments.filter { isCommitmentComplete($0, progress: log.value(for: $0.id)) }.count
+        return commitments.filter { commitment in
+            let val = log?.value(for: commitment.id) ?? 0
+            return isCommitmentComplete(commitment, progress: val)
+        }.count
     }
 
     /// Recomputes a day's `.completed` vs `.open` status while respecting `.paused`.
@@ -197,9 +221,22 @@ enum PactCalendarEngine {
         while activeDayNum <= pact.targetDays && guardLimit > 0 {
             guardLimit -= 1
             let log = logByDate[cursorKey]
-            let doneCount = completedCount(for: commitments, log: log)
-            let isComplete = (log?.status == .completed) || (totalCommitments > 0 && doneCount >= totalCommitments && log?.status != .paused)
+            let doneCount = log == nil ? 0 : completedCount(for: commitments, log: log)
             let isPaused = log?.status == .paused
+            // Past days rely strictly on persisted `.completed` status so later amendments never retroactively flip missed days.
+            let isComplete: Bool
+            if let log, !isPaused, cursorKey <= todayKey {
+                if log.status == .completed {
+                    isComplete = true
+                } else if cursorKey == todayKey {
+                    let hasNonAvoid = commitments.contains { $0.kind != .avoid }
+                    isComplete = hasNonAvoid && totalCommitments > 0 && doneCount >= totalCommitments
+                } else {
+                    isComplete = false
+                }
+            } else {
+                isComplete = false
+            }
 
             if isPaused {
                 // Record paused day visually without advancing the active day counter?
@@ -247,8 +284,20 @@ enum PactCalendarEngine {
         for offset in 0...totalSpan {
             scanKey = addingDays(offset, to: pact.startDateKey, calendar: calendar)
             let log = logByDate[scanKey]
-            let done = completedCount(for: commitments, log: log)
-            let isComplete = (log?.status == .completed) || (totalCommitments > 0 && done >= totalCommitments && log?.status != .paused)
+            let done = log == nil ? 0 : completedCount(for: commitments, log: log)
+            let isComplete: Bool
+            if let log, log.status != .paused {
+                if log.status == .completed {
+                    isComplete = true
+                } else if scanKey == todayKey {
+                    let hasNonAvoid = commitments.contains { $0.kind != .avoid }
+                    isComplete = hasNonAvoid && totalCommitments > 0 && done >= totalCommitments
+                } else {
+                    isComplete = false
+                }
+            } else {
+                isComplete = false
+            }
             if log?.status == .paused {
                 continue // Pause shield preserves streak without breaking or inflating!
             } else if isComplete {
@@ -284,8 +333,9 @@ enum PactCalendarEngine {
         let snap = buildSnapshot(pact: pact, now: now, calendar: calendar)
         let commitments = pact.sortedCommitments
         let todayLog = pact.dayLog(for: snap.todayDateKey)
-        let done = completedCount(for: commitments, log: todayLog)
-        let stamped = todayLog?.status == .completed || (commitments.count > 0 && done >= commitments.count)
+        let done = todayLog == nil ? 0 : completedCount(for: commitments, log: todayLog)
+        let hasNonAvoid = commitments.contains { $0.kind != .avoid }
+        let stamped = (todayLog != nil) && (todayLog?.status != .paused) && (todayLog?.status == .completed || (hasNonAvoid && commitments.count > 0 && done >= commitments.count))
         return PactWidgetSnapshot(
             pactTitle: pact.title,
             dayNumber: snap.currentDayNumber,

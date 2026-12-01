@@ -6,6 +6,10 @@ options:
   developmentLanguage: en
   knownRegions:
     - en
+    - zh-Hans
+    - ja
+    - de
+    - es
     - Base
 settings:
   base:

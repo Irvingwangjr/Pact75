@@ -341,4 +341,50 @@ final class Pact75EngineTests: XCTestCase {
         XCTAssertEqual(props?["$process_person_profile"] as? Bool, false)
         XCTAssertEqual(props?["target_days"] as? Int, 75)
     }
+
+    // MARK: - 7.1 Avoid Task Default-Kept & Upcoming Day Safety (T3Types)
+
+    func testAvoidTaskDefaultKeptAndUpcomingSafety() {
+        let cal = nyCalendar
+        let pact = Pact(title: "Calm Digital", targetDays: 30, startDateKey: "2026-01-01")
+        let avoid = PactCommitment(title: "No phone last hour", kind: .avoid, targetValue: 1, stepValue: 1, pact: pact)
+        pact.commitments = [avoid]
+
+        // Default progress 0 = kept; progress 1 = slipped
+        XCTAssertTrue(PactCalendarEngine.isCommitmentComplete(avoid, progress: 0))
+        XCTAssertFalse(PactCalendarEngine.isCommitmentComplete(avoid, progress: 1))
+
+        // Unlogged future days must NEVER be falsely marked completed!
+        let jan01 = PactCalendarEngine.date(from: "2026-01-01", calendar: cal)!
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: jan01, calendar: cal)
+        XCTAssertEqual(snap.completedDaysCount, 0)
+        XCTAssertEqual(snap.cells[0].state, .todayOpen)
+        XCTAssertEqual(snap.cells[1].state, .upcoming)
+    }
+
+    // MARK: - 7.2 Weekly Amendment Cooldown (T4Amend)
+
+    func testPactWeeklyAmendmentGuard() {
+        let pact = Pact(title: "Soft Reset", targetDays: 75, startDateKey: "2026-01-01")
+        XCTAssertTrue(pact.canAmend(on: "2026-01-05"))
+
+        pact.lastAmendedDateKey = "2026-01-05"
+        XCTAssertFalse(pact.canAmend(on: "2026-01-05"))
+        XCTAssertFalse(pact.canAmend(on: "2026-01-11"))
+        XCTAssertTrue(pact.canAmend(on: "2026-01-12"))
+    }
+
+    // MARK: - 7.3 Five-Locale Bundle & Bundled OFL Fonts Registration
+
+    func testFiveLocalesAndBundledFontsPresent() {
+        for locale in ["en", "zh-Hans", "ja", "de", "es"] {
+            let url = Bundle.main.url(forResource: "Localizable", withExtension: "strings", subdirectory: nil, localization: locale)
+            XCTAssertNotNil(url, "Missing Localizable.strings for locale \(locale)")
+        }
+
+        let appFonts = Bundle.main.object(forInfoDictionaryKey: "UIAppFonts") as? [String] ?? []
+        XCTAssertTrue(appFonts.contains("Fraunces-700.ttf"))
+        XCTAssertTrue(appFonts.contains("Caveat-700.ttf"))
+        XCTAssertTrue(appFonts.contains("Inter-600.ttf"))
+    }
 }

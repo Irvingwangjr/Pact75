@@ -11,6 +11,47 @@ enum PactTaskCategory: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    var localizedTitle: String {
+        switch self {
+        case .move: return String(localized: "category.move")
+        case .nourish: return String(localized: "category.nourish")
+        case .mind: return String(localized: "category.mind")
+        case .glow: return String(localized: "category.glow")
+        case .digital: return String(localized: "category.digital")
+        }
+    }
+
+    /// 4-letter editorial badge matching T1Editor.dc.html
+    var shortBadge: String {
+        switch self {
+        case .move: return "MOVE"
+        case .nourish: return "NOUR"
+        case .mind: return "MIND"
+        case .glow: return "GLOW"
+        case .digital: return "DIGI"
+        }
+    }
+
+    var badgeTintHex: String {
+        switch self {
+        case .move: return "#F9E6E9"
+        case .nourish: return "#E6F0EA"
+        case .mind: return "#E9E4F2"
+        case .glow: return "#F7ECDD"
+        case .digital: return "#F5EDE7"
+        }
+    }
+
+    var badgeInkHex: String {
+        switch self {
+        case .move: return "#8E3346"
+        case .nourish: return "#2F5A47"
+        case .mind: return "#4F4170"
+        case .glow: return "#6B4A22"
+        case .digital: return "#4A3D39"
+        }
+    }
+
     var symbolName: String {
         switch self {
         case .move: return "figure.walk"
@@ -54,11 +95,11 @@ enum PactTemplateKind: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .soft: return "Soft"
-        case .medium: return "Medium"
-        case .hard: return "Bold"
-        case .glowUp: return "Glow Up"
-        case .mentalReset: return "Mental Reset"
+        case .soft: return String(localized: "template.soft")
+        case .medium: return String(localized: "template.medium")
+        case .hard: return String(localized: "template.hard")
+        case .glowUp: return String(localized: "template.glowUp")
+        case .mentalReset: return String(localized: "template.mentalReset")
         }
     }
 }
@@ -73,28 +114,28 @@ enum PactQuitReason: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .missedOneDay: return "I missed one day and felt like quitting"
-        case .feltAlone: return "Doing it alone felt isolating"
-        case .boredAfterTwoWeeks: return "It got repetitive after two weeks"
-        case .tooBusy: return "Life got unexpectedly busy"
+        case .missedOneDay: return String(localized: "quit.missedOneDay.title")
+        case .feltAlone: return String(localized: "quit.feltAlone.title")
+        case .boredAfterTwoWeeks: return String(localized: "quit.bored.title")
+        case .tooBusy: return String(localized: "quit.busy.title")
         }
     }
 
     var featureTitle: String {
         switch self {
-        case .missedOneDay: return "Pause Day Shield"
-        case .feltAlone: return "Optional Pact Witness"
-        case .boredAfterTwoWeeks: return "Collectible Wax Seal Wall"
-        case .tooBusy: return "Yesterday Backfill + Soft Mode"
+        case .missedOneDay: return String(localized: "quit.missedOneDay.fixTitle")
+        case .feltAlone: return String(localized: "quit.feltAlone.fixTitle")
+        case .boredAfterTwoWeeks: return String(localized: "quit.bored.fixTitle")
+        case .tooBusy: return String(localized: "quit.busy.fixTitle")
         }
     }
 
     var featureDescription: String {
         switch self {
-        case .missedOneDay: return "Freeze your day counter on sick or travel days without erasing your streak."
-        case .feltAlone: return "Invite one trusted friend as your pact witness right after you seal Day 1."
-        case .boredAfterTwoWeeks: return "Watch 75 hand-poured wax seals fill your journal wall day by day."
-        case .tooBusy: return "Backfill yesterday effortlessly and start with 3 calm, repeatable habits."
+        case .missedOneDay: return String(localized: "quit.missedOneDay.fixBody")
+        case .feltAlone: return String(localized: "quit.feltAlone.fixBody")
+        case .boredAfterTwoWeeks: return String(localized: "quit.bored.fixBody")
+        case .tooBusy: return String(localized: "quit.busy.fixBody")
         }
     }
 
@@ -117,9 +158,9 @@ enum PactStartOption: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .today: return "Today"
-        case .nextMonday: return "Next Monday"
-        case .janFirst: return "January 1"
+        case .today: return String(localized: "start.today")
+        case .nextMonday: return String(localized: "start.nextMonday")
+        case .janFirst: return String(localized: "start.janFirst")
         }
     }
 
@@ -145,71 +186,80 @@ enum PactStartOption: String, CaseIterable, Identifiable {
 
 struct PactBinaryChoiceOption: Hashable {
     let id: String
-    let title: String
-    let subtitle: String
+    let titleKey: String
+    let subtitleKey: String
     let symbolName: String
+    let glyph: String
+    let tintHex: String
+    let inkHex: String
+
+    var title: String { String(localized: String.LocalizationValue(titleKey)) }
+    var subtitle: String { String(localized: String.LocalizationValue(subtitleKey)) }
 }
 
 struct PactBinaryQuestion: Identifiable {
     let id: Int
-    let prompt: String
+    let promptKey: String
     let left: PactBinaryChoiceOption
     let right: PactBinaryChoiceOption
-    let whatItChanges: String
+    let effectKey: String
+
+    var prompt: String { String(localized: String.LocalizationValue(promptKey)) }
+    var whatItChanges: String { String(localized: String.LocalizationValue(effectKey)) }
 
     static let all: [PactBinaryQuestion] = [
         PactBinaryQuestion(
             id: 0,
-            prompt: "Your ideal morning pour?",
-            left: PactBinaryChoiceOption(id: "matcha", title: "Matcha", subtitle: "Slow green ritual", symbolName: "leaf.fill"),
-            right: PactBinaryChoiceOption(id: "coffee", title: "Coffee", subtitle: "Crisp morning focus", symbolName: "cup.and.saucer.fill"),
-            whatItChanges: "Shapes your morning ritual anchor in the starter pact."
+            promptKey: "quiz.q0.prompt",
+            left: PactBinaryChoiceOption(id: "matcha", titleKey: "quiz.q0.left.title", subtitleKey: "quiz.q0.left.sub", symbolName: "leaf.fill", glyph: "m", tintHex: "#E6F0EA", inkHex: "#47725F"),
+            right: PactBinaryChoiceOption(id: "coffee", titleKey: "quiz.q0.right.title", subtitleKey: "quiz.q0.right.sub", symbolName: "cup.and.saucer.fill", glyph: "c", tintHex: "#F7ECDD", inkHex: "#97693A"),
+            effectKey: "quiz.q0.effect"
         ),
         PactBinaryQuestion(
             id: 1,
-            prompt: "How do you like to move?",
-            left: PactBinaryChoiceOption(id: "pilates", title: "Pilates", subtitle: "30 min mindful flow", symbolName: "figure.pilates"),
-            right: PactBinaryChoiceOption(id: "gym", title: "Gym", subtitle: "45 min training session", symbolName: "dumbbell.fill"),
-            whatItChanges: "Picks 30 min Pilates or 45 min Workout as your movement habit."
+            promptKey: "quiz.q1.prompt",
+            left: PactBinaryChoiceOption(id: "pilates", titleKey: "quiz.q1.left.title", subtitleKey: "quiz.q1.left.sub", symbolName: "figure.pilates", glyph: "p", tintHex: "#F9E6E9", inkHex: "#B04459"),
+            right: PactBinaryChoiceOption(id: "gym", titleKey: "quiz.q1.right.title", subtitleKey: "quiz.q1.right.sub", symbolName: "dumbbell.fill", glyph: "g", tintHex: "#F5EDE7", inkHex: "#6E5F5A"),
+            effectKey: "quiz.q1.effect"
         ),
         PactBinaryQuestion(
             id: 2,
-            prompt: "When does your mind feel clearest?",
-            left: PactBinaryChoiceOption(id: "morning_pages", title: "Morning pages", subtitle: "Reflect at 8:00 AM", symbolName: "sunrise.fill"),
-            right: PactBinaryChoiceOption(id: "night_journal", title: "Night journal", subtitle: "Unwind at 9:30 PM", symbolName: "moon.stars.fill"),
-            whatItChanges: "Presets your daily reminder (8:00 AM vs 9:30 PM) and journaling habit."
+            promptKey: "quiz.q2.prompt",
+            left: PactBinaryChoiceOption(id: "morning_pages", titleKey: "quiz.q2.left.title", subtitleKey: "quiz.q2.left.sub", symbolName: "sunrise.fill", glyph: "a", tintHex: "#F7ECDD", inkHex: "#97693A"),
+            right: PactBinaryChoiceOption(id: "night_journal", titleKey: "quiz.q2.right.title", subtitleKey: "quiz.q2.right.sub", symbolName: "moon.stars.fill", glyph: "n", tintHex: "#E9E4F2", inkHex: "#6A5A8C"),
+            effectKey: "quiz.q2.effect"
         ),
         PactBinaryQuestion(
             id: 3,
-            prompt: "How should Pact75 speak to you?",
-            left: PactBinaryChoiceOption(id: "softly", title: "Softly", subtitle: "Warm, calm journal tone", symbolName: "feather"),
-            right: PactBinaryChoiceOption(id: "loudly", title: "Loudly", subtitle: "Bold, energizing momentum", symbolName: "bolt.fill"),
-            whatItChanges: "Tunes the encouraging notes across your daily seals and reminders."
+            promptKey: "quiz.q3.prompt",
+            left: PactBinaryChoiceOption(id: "softly", titleKey: "quiz.q3.left.title", subtitleKey: "quiz.q3.left.sub", symbolName: "feather", glyph: "s", tintHex: "#E6F0EA", inkHex: "#47725F"),
+            right: PactBinaryChoiceOption(id: "loudly", titleKey: "quiz.q3.right.title", subtitleKey: "quiz.q3.right.sub", symbolName: "bolt.fill", glyph: "L", tintHex: "#F9E6E9", inkHex: "#B04459"),
+            effectKey: "quiz.q3.effect"
         ),
         PactBinaryQuestion(
             id: 4,
-            prompt: "How do you keep promises best?",
-            left: PactBinaryChoiceOption(id: "solo", title: "Solo", subtitle: "Private personal rhythm", symbolName: "person.fill"),
-            right: PactBinaryChoiceOption(id: "friend", title: "With a friend", subtitle: "Share with one witness", symbolName: "person.2.fill"),
-            whatItChanges: "Highlights the optional witness invite when you seal your pact."
+            promptKey: "quiz.q4.prompt",
+            left: PactBinaryChoiceOption(id: "solo", titleKey: "quiz.q4.left.title", subtitleKey: "quiz.q4.left.sub", symbolName: "person.fill", glyph: "i", tintHex: "#F5EDE7", inkHex: "#6E5F5A"),
+            right: PactBinaryChoiceOption(id: "friend", titleKey: "quiz.q4.right.title", subtitleKey: "quiz.q4.right.sub", symbolName: "person.2.fill", glyph: "w", tintHex: "#F9E6E9", inkHex: "#B04459"),
+            effectKey: "quiz.q4.effect"
         ),
         PactBinaryQuestion(
             id: 5,
-            prompt: "How do you want to remember days?",
-            left: PactBinaryChoiceOption(id: "photo", title: "A photo", subtitle: "Optional daily check-in snap", symbolName: "camera.fill"),
-            right: PactBinaryChoiceOption(id: "tick", title: "Just a tick", subtitle: "Clean minimal check-off", symbolName: "checkmark.seal.fill"),
-            whatItChanges: "Toggles the private on-device photo button on your Today page."
+            promptKey: "quiz.q5.prompt",
+            left: PactBinaryChoiceOption(id: "photo", titleKey: "quiz.q5.left.title", subtitleKey: "quiz.q5.left.sub", symbolName: "camera.fill", glyph: "f", tintHex: "#E9E4F2", inkHex: "#6A5A8C"),
+            right: PactBinaryChoiceOption(id: "tick", titleKey: "quiz.q5.right.title", subtitleKey: "quiz.q5.right.sub", symbolName: "checkmark.seal.fill", glyph: "t", tintHex: "#E6F0EA", inkHex: "#47725F"),
+            effectKey: "quiz.q5.effect"
         )
     ]
 }
 
 struct PactQuizAnswers: Equatable {
-    var morningPour: String = "matcha"       // matcha | coffee
-    var movementStyle: String = "pilates"    // pilates | gym
-    var journalTiming: String = "night_journal" // morning_pages | night_journal
-    var tone: PactTone = .softly             // softly | loudly
-    var accountability: String = "solo"      // solo | friend
-    var memoryStyle: String = "photo"        // photo | tick
+    var morningPour: String = "matcha"
+    var movementStyle: String = "pilates"
+    var journalTiming: String = "night_journal"
+    var tone: PactTone = .softly
+    var accountability: String = "solo"
+    var memoryStyle: String = "photo"
 
     var prefersMorningReminder: Bool { journalTiming == "morning_pages" }
     var defaultReminderHour: Int { prefersMorningReminder ? 8 : 21 }
@@ -222,7 +272,8 @@ struct PactQuizAnswers: Equatable {
 enum PactTaskLibrary {
     static let maxCommitmentsPerPact = 6
 
-    /// 25 curated self-care & habit tasks across 5 categories. Strictly zero calories/weight/diet tasks.
+    /// 25 curated self-care & habit tasks across 5 categories & 5 task types (Check / Count / Timer / Photo / Avoid).
+    /// Strictly zero calories/weight/diet tasks.
     static let allTasks: [PactLibraryTask] = [
         // Move (5)
         PactLibraryTask(id: "move.pilates", category: .move, title: "Pilates 30 min", kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "figure.pilates"),
@@ -235,8 +286,8 @@ enum PactTaskLibrary {
         PactLibraryTask(id: "nourish.water", category: .nourish, title: "Water 64 oz", kind: .water, targetValue: 64, stepValue: 8, symbolName: "drop.fill"),
         PactLibraryTask(id: "nourish.veg", category: .nourish, title: "Two servings of veg", kind: .check, targetValue: 1, stepValue: 1, symbolName: "leaf.fill"),
         PactLibraryTask(id: "nourish.cook", category: .nourish, title: "Cook at home", kind: .check, targetValue: 1, stepValue: 1, symbolName: "fork.knife"),
-        PactLibraryTask(id: "nourish.nosugar", category: .nourish, title: "No sugary drinks", kind: .check, targetValue: 1, stepValue: 1, symbolName: "cup.and.saucer"),
-        PactLibraryTask(id: "nourish.noalcohol", category: .nourish, title: "No alcohol", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sparkles"),
+        PactLibraryTask(id: "nourish.nosugar", category: .nourish, title: "No sugary drinks", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "cup.and.saucer"),
+        PactLibraryTask(id: "nourish.noalcohol", category: .nourish, title: "No alcohol", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "sparkles"),
 
         // Mind (5)
         PactLibraryTask(id: "mind.read", category: .mind, title: "Read 10 pages", kind: .pages, targetValue: 10, stepValue: 5, symbolName: "book.closed.fill"),
@@ -248,14 +299,14 @@ enum PactTaskLibrary {
         // Glow (5)
         PactLibraryTask(id: "glow.skincare", category: .glow, title: "Skincare routine", kind: .check, targetValue: 1, stepValue: 1, symbolName: "drop.circle.fill"),
         PactLibraryTask(id: "glow.sleep", category: .glow, title: "In bed by 11", kind: .check, targetValue: 1, stepValue: 1, symbolName: "bed.double.fill"),
-        PactLibraryTask(id: "glow.photo", category: .glow, title: "Daily journal snapshot", kind: .check, targetValue: 1, stepValue: 1, symbolName: "camera.fill"),
-        PactLibraryTask(id: "glow.outfit", category: .glow, title: "Outfit I love", kind: .check, targetValue: 1, stepValue: 1, symbolName: "hanger"),
+        PactLibraryTask(id: "glow.photo", category: .glow, title: "Daily journal snapshot", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "camera.fill"),
+        PactLibraryTask(id: "glow.outfit", category: .glow, title: "Outfit I love", kind: .photo, targetValue: 1, stepValue: 1, symbolName: "hanger"),
         PactLibraryTask(id: "glow.spf", category: .glow, title: "Morning SPF", kind: .check, targetValue: 1, stepValue: 1, symbolName: "sun.max.fill"),
 
         // Digital (5)
-        PactLibraryTask(id: "digital.nophone", category: .digital, title: "No phone last hour", kind: .check, targetValue: 1, stepValue: 1, symbolName: "iphone.slash"),
-        PactLibraryTask(id: "digital.social", category: .digital, title: "Social apps < 30 min", kind: .check, targetValue: 1, stepValue: 1, symbolName: "hourglass"),
-        PactLibraryTask(id: "digital.meals", category: .digital, title: "No phone at meals", kind: .check, targetValue: 1, stepValue: 1, symbolName: "fork.knife.circle"),
+        PactLibraryTask(id: "digital.nophone", category: .digital, title: "No phone last hour", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "iphone.slash"),
+        PactLibraryTask(id: "digital.social", category: .digital, title: "Social apps < 30 min", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "hourglass"),
+        PactLibraryTask(id: "digital.meals", category: .digital, title: "No phone at meals", kind: .avoid, targetValue: 1, stepValue: 1, symbolName: "fork.knife.circle"),
         PactLibraryTask(id: "digital.inbox", category: .digital, title: "Inbox zero", kind: .check, targetValue: 1, stepValue: 1, symbolName: "tray.full.fill"),
         PactLibraryTask(id: "digital.walk", category: .digital, title: "Screen-free walk 20 min", kind: .minutes, targetValue: 20, stepValue: 10, symbolName: "figure.walk")
     ]
@@ -266,6 +317,20 @@ enum PactTaskLibrary {
 
     static func task(id: String) -> PactLibraryTask {
         allTasks.first { $0.id == id } ?? allTasks[0]
+    }
+
+    static func category(for draft: PactCommitmentDraft) -> PactTaskCategory {
+        if let match = allTasks.first(where: { $0.title == draft.title }) {
+            return match.category
+        }
+        switch draft.kind {
+        case .water: return .nourish
+        case .pages: return .mind
+        case .minutes: return .move
+        case .photo: return .glow
+        case .avoid: return .digital
+        case .check: return .mind
+        }
     }
 
     /// Deterministic offline persona mapping from the 6 binary answers + past quit reason (zero AI/network).

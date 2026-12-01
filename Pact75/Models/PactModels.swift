@@ -35,11 +35,62 @@ enum WaterUnit: String, CaseIterable, Identifiable, Codable {
     }
 }
 
+enum PactVisualTheme: String, CaseIterable, Identifiable, Codable {
+    case editorial
+    case softGirl
+
+    var id: String { rawValue }
+
+    var localizedTitle: String {
+        switch self {
+        case .editorial: return String(localized: "theme.editorial.name")
+        case .softGirl: return String(localized: "theme.softGirl.name")
+        }
+    }
+
+    var localizedSubtitle: String {
+        switch self {
+        case .editorial: return String(localized: "theme.editorial.subtitle")
+        case .softGirl: return String(localized: "theme.softGirl.subtitle")
+        }
+    }
+}
+
+struct PactAmendmentRecord: Codable, Identifiable, Hashable {
+    let id: UUID
+    let amendmentNumber: Int
+    let effectiveDateKey: String
+    let effectiveDayNumber: Int
+    let reason: String
+    let summary: String
+    let createdAt: Date
+
+    init(
+        id: UUID = UUID(),
+        amendmentNumber: Int,
+        effectiveDateKey: String,
+        effectiveDayNumber: Int,
+        reason: String,
+        summary: String,
+        createdAt: Date = Date()
+    ) {
+        self.id = id
+        self.amendmentNumber = amendmentNumber
+        self.effectiveDateKey = effectiveDateKey
+        self.effectiveDayNumber = effectiveDayNumber
+        self.reason = reason
+        self.summary = summary
+        self.createdAt = createdAt
+    }
+}
+
 enum CommitmentKind: String, CaseIterable, Identifiable, Codable {
     case check
     case water
     case pages
     case minutes
+    case photo
+    case avoid
 
     var id: String { rawValue }
 
@@ -49,15 +100,19 @@ enum CommitmentKind: String, CaseIterable, Identifiable, Codable {
         case .water: return "drop.fill"
         case .pages: return "book.closed.fill"
         case .minutes: return "timer"
+        case .photo: return "camera.fill"
+        case .avoid: return "nosign"
         }
     }
 
     var displayLabel: String {
         switch self {
-        case .check: return "Check-off"
-        case .water: return "Hydration"
-        case .pages: return "Reading"
-        case .minutes: return "Timed"
+        case .check: return String(localized: "commitment.type.check")
+        case .water: return String(localized: "commitment.type.water")
+        case .pages: return String(localized: "commitment.type.pages")
+        case .minutes: return String(localized: "commitment.type.timer")
+        case .photo: return String(localized: "commitment.type.photo")
+        case .avoid: return String(localized: "commitment.type.avoid")
         }
     }
 }
@@ -76,12 +131,21 @@ enum PactSealColor: String, CaseIterable, Identifiable, Codable {
 
     var id: String { rawValue }
 
+    var stableKey: String {
+        switch self {
+        case .rose: return "rose"
+        case .sage: return "sage"
+        case .lavender: return "lavender"
+        case .cocoa: return "cocoa"
+        }
+    }
+
     var displayName: String {
         switch self {
-        case .rose: return "Rose"
-        case .sage: return "Sage"
-        case .lavender: return "Lavender"
-        case .cocoa: return "Cocoa"
+        case .rose: return String(localized: "seal.color.rose")
+        case .sage: return String(localized: "seal.color.sage")
+        case .lavender: return String(localized: "seal.color.lavender")
+        case .cocoa: return String(localized: "seal.color.cocoa")
         }
     }
 }
@@ -96,10 +160,10 @@ enum PactSealEmblem: String, CaseIterable, Identifiable, Codable {
 
     var displayName: String {
         switch self {
-        case .initial: return "Initial"
-        case .moon: return "Moon"
-        case .star: return "Star"
-        case .flower: return "Flower"
+        case .initial: return String(localized: "seal.emblem.initial")
+        case .moon: return String(localized: "seal.emblem.moon")
+        case .star: return String(localized: "seal.emblem.star")
+        case .flower: return String(localized: "seal.emblem.flower")
         }
     }
 
@@ -126,25 +190,25 @@ enum PactIntensity: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .soft: return "Soft"
-        case .medium: return "Medium"
-        case .hard: return "Bold"
+        case .soft: return String(localized: "intensity.soft.title")
+        case .medium: return String(localized: "intensity.medium.title")
+        case .hard: return String(localized: "intensity.hard.title")
         }
     }
 
     var taskRangeLabel: String {
         switch self {
-        case .soft: return "3 daily habits"
-        case .medium: return "4 daily habits"
-        case .hard: return "5–6 daily habits"
+        case .soft: return String(localized: "intensity.soft.range")
+        case .medium: return String(localized: "intensity.medium.range")
+        case .hard: return String(localized: "intensity.hard.range")
         }
     }
 
     var effectSummary: String {
         switch self {
-        case .soft: return "Gentle 3-anchor rhythm built for busy weeks and sustainable streaks."
-        case .medium: return "Balanced 4-anchor routine across movement, hydration, reading, and calm."
-        case .hard: return "Full 5-anchor commitment for a decisive 75-day personal reset."
+        case .soft: return String(localized: "intensity.soft.summary")
+        case .medium: return String(localized: "intensity.medium.summary")
+        case .hard: return String(localized: "intensity.hard.summary")
         }
     }
 }
@@ -166,28 +230,32 @@ enum PactPersona: String, CaseIterable, Identifiable, Codable {
 
     var title: String {
         switch self {
-        case .softRomantic: return "Soft Romantic"
-        case .quietAchiever: return "Quiet Achiever"
-        case .mainCharacter: return "Main Character"
-        case .steadyGardener: return "Steady Gardener"
+        case .softRomantic: return String(localized: "persona.softRomantic.title")
+        case .quietAchiever: return String(localized: "persona.quietAchiever.title")
+        case .mainCharacter: return String(localized: "persona.mainCharacter.title")
+        case .steadyGardener: return String(localized: "persona.steadyGardener.title")
         }
     }
 
     var tagline: String {
         switch self {
-        case .softRomantic: return "You turn everyday routines into tiny tactile rituals worth keeping."
-        case .quietAchiever: return "No fanfare needed — you show up quietly and let 75 seals speak."
-        case .mainCharacter: return "You bring bold energy, clear standards, and momentum to every morning."
-        case .steadyGardener: return "Patient, grounded, and resilient — one honest day watered at a time."
+        case .softRomantic: return String(localized: "persona.softRomantic.tagline")
+        case .quietAchiever: return String(localized: "persona.quietAchiever.tagline")
+        case .mainCharacter: return String(localized: "persona.mainCharacter.tagline")
+        case .steadyGardener: return String(localized: "persona.steadyGardener.tagline")
         }
     }
 
     var lifestyleTags: [String] {
         switch self {
-        case .softRomantic: return ["Slow Mornings", "Paper & Ink", "Warm Rituals"]
-        case .quietAchiever: return ["Deep Focus", "Clean Streaks", "Calm Craft"]
-        case .mainCharacter: return ["Glow-Up Arc", "High Energy", "Bold Standards"]
-        case .steadyGardener: return ["Gentle Pace", "Zero Burnout", "Long Horizon"]
+        case .softRomantic:
+            return [String(localized: "persona.tag.matchaMornings"), String(localized: "persona.tag.pilates"), String(localized: "persona.tag.nightJournal")]
+        case .quietAchiever:
+            return [String(localized: "persona.tag.deepFocus"), String(localized: "persona.tag.cleanStreaks"), String(localized: "persona.tag.calmCraft")]
+        case .mainCharacter:
+            return [String(localized: "persona.tag.glowUpArc"), String(localized: "persona.tag.highEnergy"), String(localized: "persona.tag.boldStandards")]
+        case .steadyGardener:
+            return [String(localized: "persona.tag.gentlePace"), String(localized: "persona.tag.zeroBurnout"), String(localized: "persona.tag.longHorizon")]
         }
     }
 
@@ -321,6 +389,8 @@ final class Pact {
     var intensity: String = "medium"
     var tone: String = "softly"
     var attributionSource: String = ""
+    var amendmentsJSON: String = "[]"
+    var lastAmendedDateKey: String = ""
 
     @Relationship(deleteRule: .cascade, inverse: \PactCommitment.pact)
     var commitments: [PactCommitment]
@@ -400,6 +470,29 @@ final class Pact {
         dayLogs
             .filter { $0.dateKey == dateKey }
             .max { $0.updatedAt < $1.updatedAt }
+    }
+
+    var amendments: [PactAmendmentRecord] {
+        get {
+            guard let data = amendmentsJSON.data(using: .utf8),
+                  let decoded = try? JSONDecoder().decode([PactAmendmentRecord].self, from: data) else {
+                return []
+            }
+            return decoded
+        }
+        set {
+            if let data = try? JSONEncoder().encode(newValue),
+               let json = String(data: data, encoding: .utf8) {
+                amendmentsJSON = json
+            }
+        }
+    }
+
+    /// T4Amend rule: max one amendment per 7 days; never erases past seals.
+    func canAmend(on todayDateKey: String) -> Bool {
+        guard !lastAmendedDateKey.isEmpty else { return true }
+        let daysSince = PactCalendarEngine.calendarDaysBetween(lastAmendedDateKey, todayDateKey)
+        return daysSince >= 7
     }
 }
 

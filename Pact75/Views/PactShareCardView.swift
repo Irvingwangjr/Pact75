@@ -101,7 +101,7 @@ struct PactShareCardSheet: View {
                     .foregroundStyle(PactPalette.inkPrimary)
 
                 let pct = Int((snapshot.progressFraction * 100).rounded())
-                Text("\(snapshot.completedDaysCount) of \(snapshot.targetDays) seals collected • \(pct)%")
+                Text("\(String(format: String(localized: "journey.stampedHeroFormat"), snapshot.completedDaysCount, snapshot.targetDays)) · \(pct)%")
                     .font(.caption.weight(.semibold))
                     .monospacedDigit()
                     .foregroundStyle(PactPalette.inkSecondary)

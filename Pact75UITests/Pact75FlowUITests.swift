@@ -10,7 +10,7 @@ final class Pact75FlowUITests: XCTestCase {
 
     func testOnboardingFullPersonalizedPathUnderNinetySeconds() {
         let app = XCUIApplication()
-        app.launchArguments = ["-qaResetState"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-qaResetState"]
         app.launch()
 
         // Screen 1: Name (measure interactive flow duration after cold app launch)
@@ -124,7 +124,7 @@ final class Pact75FlowUITests: XCTestCase {
 
     func testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-qaSeedSample", "-qaScreen", "today"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-qaSeedSample", "-qaScreen", "today"]
         app.launch()
 
         let heroDay = app.staticTexts["todayHeroDayTitle"]
@@ -146,7 +146,15 @@ final class Pact75FlowUITests: XCTestCase {
 
         let dismissCelebration = app.buttons["celebrationDismissButton"]
         XCTAssertTrue(dismissCelebration.waitForExistence(timeout: 5))
+        let hittablePredicate = NSPredicate(format: "isHittable == true")
+        expectation(for: hittablePredicate, evaluatedWith: dismissCelebration, handler: nil)
+        waitForExpectations(timeout: 4)
         dismissCelebration.tap()
+
+        // Dismiss navigates straight to Journey seal wall; return to Today via floating dock
+        let todayTab = app.buttons["floatingTab_today"]
+        XCTAssertTrue(todayTab.waitForExistence(timeout: 4))
+        todayTab.tap()
 
         // Switch to Yesterday pill and back to Today cleanly
         let yesterdayPill = app.buttons["yesterdayDatePill"]
@@ -182,8 +190,14 @@ final class Pact75FlowUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["todayHeroDayTitle"].waitForExistence(timeout: 6))
 
-        // Switch to Pacts tab, expand collapsible Developer / App Review section, toggle Sample Day 14
-        app.tabBars.buttons["Pacts"].tap()
+        // Switch to Pacts tab via floating capsule dock, switch theme A <-> B, expand Developer / App Review section, toggle Sample Day 14
+        app.buttons["floatingTab_pacts"].tap()
+        let softGirlBtn = app.buttons["themeOption_softGirl"]
+        if !softGirlBtn.isHittable { app.swipeUp() }
+        XCTAssertTrue(softGirlBtn.waitForExistence(timeout: 5))
+        softGirlBtn.tap()
+        app.buttons["themeOption_editorial"].tap()
+
         let devBtn = app.buttons["developerToolsDisclosureButton"]
         if !devBtn.isHittable { app.swipeUp() }
         XCTAssertTrue(devBtn.waitForExistence(timeout: 5))
@@ -194,8 +208,8 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(sampleToggle.waitForExistence(timeout: 5))
         sampleToggle.switches.firstMatch.tap()
 
-        // Switch to Journey tab and inspect Day 14 cell
-        app.tabBars.buttons["Journey"].tap()
+        // Switch to Journey tab via floating capsule dock and inspect Day 14 cell
+        app.buttons["floatingTab_journey"].tap()
         let cell14 = app.buttons["journeyCell_14"]
         XCTAssertTrue(cell14.waitForExistence(timeout: 5))
         cell14.tap()
@@ -231,16 +245,18 @@ final class Pact75FlowUITests: XCTestCase {
         }
         XCTAssertTrue(app.staticTexts["todayHeroDayTitle"].waitForExistence(timeout: 6))
 
-        // Switch to Pacts tab
-        app.tabBars.buttons["Pacts"].tap()
+        // Switch to Pacts tab via floating capsule dock
+        app.buttons["floatingTab_pacts"].tap()
 
         // Switch Hydration Unit oz -> mL
         let mlButton = app.segmentedControls["waterUnitPicker"].buttons["mL"]
+        if !mlButton.isHittable { app.swipeUp() }
         XCTAssertTrue(mlButton.waitForExistence(timeout: 5))
         mlButton.tap()
 
-        // Attempt simultaneous 2nd active pact on Free -> must present Paywall!
+        // Scroll back up to New Pact button and attempt 2nd active pact on Free -> must present Paywall!
         let newPactBtn = app.buttons["newPactButton"]
+        if !newPactBtn.isHittable { app.swipeDown() }
         XCTAssertTrue(newPactBtn.waitForExistence(timeout: 5))
         newPactBtn.tap()
 
