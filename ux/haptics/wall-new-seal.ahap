@@ -1,0 +1,26 @@
+{
+  "Version": 1.0,
+  "Metadata": {
+    "Project": "Pact75",
+    "Created": "2026-12-01",
+    "Description": "A new seal appears on the collection wall"
+  },
+  "Pattern": [
+    {
+      "Event": {
+        "Time": 0,
+        "EventType": "HapticTransient",
+        "EventParameters": [
+          {
+            "ParameterID": "HapticIntensity",
+            "ParameterValue": 0.5
+          },
+          {
+            "ParameterID": "HapticSharpness",
+            "ParameterValue": 0.5
+          }
+        ]
+      }
+    }
+  ]
+}
