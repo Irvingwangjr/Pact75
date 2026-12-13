@@ -32,8 +32,8 @@ function go(n, reset = false) {
 }
 function paint() {
   const z = state;
-  const { title, body, foot, root, right = '', skin = z.mode } = build(id, z);
-  phone.className = 'v' + skin + ' screen' + id;
+  const { title, body, foot, root, right = '' } = build(id, z);
+  phone.className = 'screen' + ([17, 18].includes(id) ? 16 : id);
   const [number, name, rule] = cards[id - 1];
   const status = pair(
     '9:41',
@@ -60,7 +60,7 @@ function paint() {
     '</h2><p>' +
     rule +
     '</p><h4>Live preview</h4>' +
-    modes[z.mode] +
+    'Keepsake' +
     ' · ' +
     z.days +
     ' days';
@@ -81,9 +81,10 @@ function updateClock() {
   if (!$('#clock')) return;
   const t = state.running
     ? Math.max(0, Math.ceil((state.until - Date.now()) / 1000))
-    : (state.seconds ?? 900);
+    : (state.seconds ?? state.walk * 60);
   $('#clock').textContent =
     String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0');
+  $('.ring').style.setProperty('--pct', (100 * t) / (60 * state.walk) + '%');
   if (t === 0 && state.running) {
     state.running = false;
     state.seconds = 0;
@@ -93,13 +94,10 @@ function updateClock() {
 setInterval(updateClock, 500);
 function back() {
   const last = historyIds.pop();
-  if (last === 46 && state.revisit && state.original) {
-    Object.assign(state, state.original, { revisit: false });
-  }
   if (id === 19 && state.origWater != null) state.water = state.origWater;
   if (id === 20 && state.origRead != null) state.read = state.origRead;
   go(
-    last || { 7: 46, 10: 9, 11: 9, 12: 10, 13: 9, 14: 13, 30: 29, 46: 41, 52: 51 }[id] || 16 + state.mode,
+    last || { 7: 6, 54: 29, 10: 9, 11: 9, 12: 10, 13: 9, 14: 13, 30: 29, 46: 41, 52: 51 }[id] || 16,
     true,
   );
 }
@@ -110,9 +108,10 @@ function act(value) {
   const z = state,
     [a, v] = value.split(':'),
     j = Number(v),
-    today = 16 + z.mode;
+    today = 16;
   if (+a) {
-    if (+a === 7) z.preview = z.mode;
+    if (+a === 7) z.preview = z.match;
+    if (+a === 43 && z.amended) return go(44);
     if (+a === 19) z.origWater = z.water;
     if (+a === 20) z.origRead = z.read;
     if (+a === 13 && id === 14) return back();
@@ -121,13 +120,8 @@ function act(value) {
       z.done = [];
       z.water = z.read = 0;
     }
-    if (+a === 46) z.revisit = false;
-    if (+a === 2 && id === 46) {
-      z.revisit = true;
-      z.original = { mode: z.mode, answers: z.answers.slice(), time: z.time };
-    }
     if (+a === 14 && !z.savedLetter) z.letter = '';
-    if (+a === 8 && id === 6) z.revisit = false;
+
     if (+a === 38) z.shareDay = id === 37 ? 7 : id === 40 ? z.days : z.day;
     if (+a === today && z.paused) return go(28);
     if (+a === today && z.done.length === z.chosen.length) return go(25);
@@ -137,40 +131,26 @@ function act(value) {
   switch (a) {
     case 'back':
       return back();
-    case 'confirmView':
-      z.revisit = false;
-      return go(z.paused ? 28 : z.done.length === z.chosen.length ? 25 : today);
     case 'setcover':
       z.cover = z.newCover ?? z.cover;
-      z.coverSet = true;
-      return go(41);
+      return historyIds.length ? back() : go(41);
     case 'answer':
       z.answers[id - 2] = j;
       break;
     case 'quick':
-      if (z.revisit) {
-        Object.assign(z, z.original, { revisit: false });
-        return go(46);
-      }
       z.time = 3;
-      z.chosen = sets[0].slice();
-      z.mode = 0;
+      z.chosen = sets[1].slice();
       z.answers = [0, 0, 0];
+      z.match = 0;
       return go(8);
     case 'match':
-      z.mode = recommend(z.answers);
-      if (!z.revisit) {
-        z.chosen = sets[z.answers[0]].slice();
-        z.done = [];
-        z.water = z.read = 0;
-      }
+      z.match = recommend(z.answers);
+      z.chosen = sets[z.match].slice();
       return go(6);
     case 'apply':
-      z.mode = z.preview ?? z.mode;
-      z.preview = undefined;
-      if (historyIds.at(-1) === 6) return back();
-      z.revisit = false;
-      return go(z.paused ? 28 : z.done.length === z.chosen.length ? 25 : 16 + z.mode);
+      z.match = z.preview ?? z.match;
+      z.chosen = sets[z.match].slice();
+      return go(8);
     case 'duration':
       z.days = [30, 60, 75, 90][j];
       break;
@@ -191,12 +171,22 @@ function act(value) {
         return show('Give this promise a unique name.');
       if (z.chosen.includes(9)) return show('One custom promise in this demo.');
       return act('add:9');
-    case 'pages':
-      z.pages = Math.max(1, z.pages + j);
+    case 'edit':
+      z.edit = j;
+      z.draft = [z.pages, z.walk, z.ounces][j];
+      return go(11);
+    case 'adjust': {
+      const step = [1, 5, 8][z.edit ?? 0];
+      z.draft = Math.min(50 * step, Math.max(step, (z.draft ?? z.pages) + step * j));
       break;
-    case 'pageGoal':
-      z.pages = [5, 10, 15, 20][j];
-      break;
+    }
+    case 'useGoal':
+      z[['pages', 'walk', 'ounces'][z.edit ?? 0]] = z.draft ?? z.pages;
+      if (z.edit === 1) {
+        z.running = false;
+        z.seconds = z.walk * 60;
+      }
+      return historyIds.length ? back() : go(9);
     case 'letter':
       if (!z.letter.trim()) return show('Write a few words or skip.');
       z.savedLetter = true;
@@ -207,9 +197,12 @@ function act(value) {
       z.done = [];
       z.read = z.water = 0;
       z.day = 1;
+      z.hasCue = false;
+      z.running = false;
+      z.seconds = z.walk * 60;
+      z.amended = false;
       z.started = true;
       z.remind = false;
-      z.focus = 0;
       z.paused = false;
       return go(today);
     case 'notify':
@@ -226,37 +219,38 @@ function act(value) {
     case 'tick':
       z.done = toggle(z.done, j);
       if (j === 0) z.read = z.done.includes(j) ? z.pages : 0;
-      if (j === 2) z.water = z.done.includes(j) ? 64 : 0;
+      if (j === 2) z.water = z.done.includes(j) ? z.ounces : 0;
       if (z.chosen.length === z.done.length) return go(25);
       break;
-    case 'next':
-      z.focus++;
-      break;
-    case 'drink':
-      z.water += [8, 12, 16][j];
+    case 'serving':
+      z.serving = j;
       break;
     case 'read':
       z.read = Math.max(0, z.read + j);
       break;
-    case 'morePages':
-      z.read += [1, 5, 10][j];
-      break;
     case 'save': {
       if (j === 0) delete z.origRead;
-      if (j === 2) delete z.origWater;
+      if (j === 2) {
+        z.water += [8, 12, 16][z.serving];
+        delete z.origWater;
+      }
+      if (j === 1) {
+        z.running = false;
+        z.seconds = z.walk * 60;
+      }
       if (j === 3 && !z.note.trim()) return show('Write a line first.');
-      const done = j === 0 ? z.read >= z.pages : j === 2 ? z.water >= 64 : true;
+      const done = j === 0 ? z.read >= z.pages : j === 2 ? z.water >= z.ounces : true;
       if (z.chosen.includes(j) && z.done.includes(j) !== done) z.done = toggle(z.done, j);
       return go(z.done.length === z.chosen.length ? 25 : today);
     }
     case 'timer':
       if (z.running) z.seconds = Math.max(0, Math.ceil((z.until - Date.now()) / 1000));
-      else z.until = Date.now() + (z.seconds || 900) * 1000;
+      else z.until = Date.now() + (z.seconds || z.walk * 60) * 1000;
       z.running = !z.running;
       break;
     case 'resetTimer':
       z.running = false;
-      z.seconds = 900;
+      z.seconds = z.walk * 60;
       break;
     case 'swap':
       z.photo = ((z.photo ?? 1) + 1) % 6;
@@ -279,12 +273,12 @@ function act(value) {
     case 'cue':
       z.hasCue = true;
       go(today);
-      return show('Saved for next week');
+      return show('Cue saved for June 8–14');
     case 'archive':
       z.archived = true;
       return go(41);
     case 'amend':
-      if (z.amended) return show('Next change available in seven days.');
+      if (!z.started || z.amended) return show('Next change available in seven days.');
       if ([5, 10, 15][z.newGoal ?? 0] === z.pages) return show('Choose a different goal.');
       z.amended = true;
       return go(44);
@@ -292,13 +286,11 @@ function act(value) {
       if (!z.archived && historyIds.includes(41))
         return show('Finish your current pact before signing another.');
       z.chosen = sets[j].slice();
-      z.mode = j;
+      z.match = j;
+      z.walk = 20;
       return go(8);
     case 'clear':
       z.query = '';
-      break;
-    case 'private':
-      z.private = !z.private;
       break;
     case 'share':
     case 'buy':

@@ -2,7 +2,7 @@
 
 **[新版设计与交互原型 · 54 张画板](adaptive/README.md)**　[逐页查看](adaptive/SCREENS.md) · [实现交接](adaptive/HANDOFF.md)
 
-![Keepsake, Pace and Still](adaptive/styles.jpg)
+![Keepsake · Set up, record, seal](adaptive/styles.jpg)
 
 ---
 

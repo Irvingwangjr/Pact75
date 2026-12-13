@@ -1,8 +1,14 @@
 # Pact75 — Design System (`DESIGN.md`)
 
-> **Aesthetic Direction (v2, 2026-12-01)**: **Soft Journal & Rose Wax Seal** — cream paper, serif headlines, collectible hand-poured rose wax seals and soft sage. Tuned for the 18–34 self-care / "glow up" audience (competitor reviews reward *aesthetic*, *cute*, *pretty*), while staying calmer than pink "coquette" competitors.  
-> **Surface Mode**: `Operate` (daily execution journal) with one authored `Experience` ritual moment (the daily Wax Seal stamp).  
-> **4.3(a) Isolation**: Light-mode primary warm editorial paper journal — zero dark OLED cards, zero neon cyan gradients, zero 4-tab instrument dashboards.
+> **Keepsake · iPhone v1.0** uses cream paper, illustrated landscapes and rose wax. This is the single presentation for the whole app. The diary and dated collection of seals define its identity. Avoid neon, instrument dashboards, alternate skins and performance scoreboards.
+
+## Start and return
+- Welcome gives priority to quick setup. Pick a duration, edit daily promises, sign once. Day 1 is immediately usable. The optional questionnaire recommends content only. Every question has Skip.
+- Today, Journey and Pacts share tokens, hierarchy and artwork. Use a landscape as a paper print, a small taped edge and illustrated objects for repeatable habits. All six entry types use the same paper.
+- Today shows the saved weekly cue below the print. An unfinished day has a dashed empty seal position. Show the earned impression only after the final action. Never award one for a pause. The signature stamp is a separate contract mark.
+- Weekly history uses seven positions and the targets effective on each day. Show the next editable date during cooldown. A saved amendment becomes effective the following local day.
+- One filled primary action per step. Water selection is a draft until Add. Reading has one stepper. Walking starts with a timer and offers manual completion as a link. Mark the selected cover with a stroke and a check.
+- The English [54-state prototype](ux/adaptive/README.md) includes exploratory states. See [implementation boundaries](ux/adaptive/HANDOFF.md).
 
 ## 1. Color Tokens (All Body Text ≥ 4.5:1 WCAG AA)
 
@@ -26,10 +32,12 @@
 
 ## 2. Typography Hierarchy
 
-- **Display / Day Counter**: `Font.system(size: 40, weight: .bold, design: .serif)` (`New York` serif), tight `-0.6` tracking, `.monospacedDigit()`. Example: `Day 14 of 75`.
+- **Display / Day Counter**: `Font.system(size: 40, weight: .bold, design: .serif)` (Fraunces or system serif), tight `-0.6` tracking, `.monospacedDigit()`. Example: `Day 14 of 75`.
 - **Section Heading**: `Font.system(.title3, design: .serif, weight: .semibold)` — **NO kickers or ALL-CAPS eyebrows above headings** (`impeccable` craft-floor ban).
 - **Commitment Title**: `Font.body.weight(.semibold)` (SF Pro) in `inkPrimary`.
 - **Numeric Telemetry (oz / mL / pages / streak)**: `.monospacedDigit()` on all dynamic numbers.
+
+- **Handwriting** is reserved for annotations and signatures. Controls, numbers, dates, eligibility, prices and progress use readable type.
 
 ## 3. Layout, Surface & Motion Rules
 
@@ -39,5 +47,7 @@
 - **Wax Seal Component (`WaxSealView`)**: natively drawn hand-poured seal (irregular lobed outline, light-to-shadow sheen, embossed inner ring, small deterministic tilt per day). Used for every stamped day on the Journey wall (the wall becomes a *collection*), the daily completion banner and the share card. A soft seal drop shadow is the one allowed shadow in the system.
 - **Completion State**: done = soft sage check + full bar; in progress = rose bar. No strikethrough on completed rows.
 - **Light Only**: `UIUserInterfaceStyle = Light` in `Info.plist` so system chrome never mixes dark controls into the paper UI.
-- **One Authored Motion**: Completing the final commitment of the day triggers a crisp **Terracotta Wax Seal stamp** (`scaleEffect` spring settle + `UIImpactFeedbackGenerator(.heavy)`), respecting `@Environment(\.accessibilityReduceMotion)`.
+- **One Authored Motion**: Completing the final commitment of the day triggers a crisp **rose wax seal stamp** (`scaleEffect` spring settle + `UIImpactFeedbackGenerator(.heavy)`), respecting `@Environment(\.accessibilityReduceMotion)`.
 - **Above-the-Fold Paywall**: Sticky bottom primary CTA (`paywallPurchaseButton`) + Restore Purchases (`paywallRestoreButton`) always hittable without scrolling on all iPhone sizes.
+
+- **Billing**: Only promise the seven-day free trial after confirming the yearly offer and eligibility. Display the localized amount and renewal period beside the action. Provide restore, legal links and a free exit to the journal.
