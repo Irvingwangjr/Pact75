@@ -149,6 +149,7 @@ capture_screen "closing" 2.5 -qaResetState -qaSeedSample -qaScreen closing
 capture_screen "archived" 2.0 -qaResetState -qaSeedSample -qaScreen archived
 capture_screen "sharecard" 2.5 -qaResetState -qaSeedSample -qaScreen sharecard
 capture_screen "sharecard_blue" 2.5 -qaResetState -qaSeedSample -qaScreen sharecard_blue
+capture_screen "sharecard_sweet" 2.5 -qaResetState -qaSeedSample -qaScreen sharecard_sweet
 capture_screen "pacts" 2.0 -qaResetState -qaSeedSample -qaScreen pacts
 capture_screen "paywall" 2.5 -qaResetState -qaSeedSample -qaScreen paywall
 

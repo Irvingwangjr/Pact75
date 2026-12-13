@@ -14,7 +14,7 @@ struct ContentView: View {
     @State private var selectedPactID: UUID?
     @State private var showingPaywall: Bool = false
     @State private var showingShareCard: Bool = false
-    @State private var shareCardInitialLayout: PactShareCardLayout = .postcard
+    @State private var shareCardInitialLayout: PactShareCardLayout = .sweetPromise
     @State private var showingPhotoAlbum: Bool = false
     @State private var showingClosingPage: Bool = false
     @State private var showingNewPactSheet: Bool = false
@@ -160,7 +160,7 @@ struct ContentView: View {
         showingPaywall = true
     }
 
-    private func openShareCard(for pact: Pact, layout: PactShareCardLayout = .postcard) {
+    private func openShareCard(for pact: Pact, layout: PactShareCardLayout = .sweetPromise) {
         shareCardInitialLayout = layout
         if !pact.isSample {
             let snap = PactCalendarEngine.buildSnapshot(pact: pact)
@@ -211,7 +211,7 @@ struct ContentView: View {
                 modelContext.insert(sample)
                 try? modelContext.save()
             }
-            if requestedScreen == "sealcelebration" {
+            if requestedScreen == "sealcelebration" || requestedScreen == "sharecard_sweet" {
                 let todayKey = PactCalendarEngine.dateKey(from: Date())
                 if let log = sample.dayLog(for: todayKey) {
                     let goals = sample.goalsByDate()(todayKey)
@@ -282,6 +282,12 @@ struct ContentView: View {
             case "sharecard_blue":
                 selectedTab = .journey
                 shareCardInitialLayout = .seaBlue
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingShareCard = true
+                }
+            case "sharecard_sweet":
+                selectedTab = .journey
+                shareCardInitialLayout = .sweetPromise
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     showingShareCard = true
                 }
