@@ -3,7 +3,7 @@ import SwiftData
 import PhotosUI
 import StoreKit
 
-/// Tab 1 — Daily Soft Journal Checklist supporting Dual Visual Themes (A · Editorial & B · Soft Girl),
+/// Tab 1 — Keepsake daily journal,
 /// all 5 Task Types (Check / Count / Timer / Photo / Avoid), Your Why Quote Card, Pause Shield & M2 Full-Screen Wax Seal Drop.
 struct TodayPactView: View {
     @Environment(\.modelContext) private var modelContext
@@ -15,10 +15,15 @@ struct TodayPactView: View {
     @Binding var showingCelebration: Bool
     let onOpenPaywall: () -> Void
     let onOpenShareCard: () -> Void
+    let onOpenClosingPage: () -> Void
+    let onRequestNewPact: () -> Void
     let onNavigateToJourney: () -> Void
 
     @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
     @State private var selectedDateOffset: Int = 0 // 0 = Today, -1 = Yesterday
+    @State private var logGoal: PactCommitment?
+    @State private var pendingEntry: (id: UUID, key: String, delta: Double)?
+    @AppStorage("journalCover") private var cover = 0
     @State private var noteDraft: String = ""
     @State private var showingNoteSheet: Bool = false
     @State private var selectedPhotoItem: PhotosPickerItem?
@@ -34,15 +39,19 @@ struct TodayPactView: View {
     }
 
     private var sealColor: Color {
-        theme == .softGirl ? PactPalette.softBerry : PactPalette.color(forHex: pact.sealColorHex)
+        PactPalette.waxTerracotta
     }
 
     private var selectedDateKey: String {
-        selectedDateOffset == 0 ? snapshot.todayDateKey : snapshot.yesterdayDateKey
+        if pact.isArchived || (snapshot.hasElapsed && selectedDateOffset == 0) {
+            return snapshot.projectedEndDateKey
+        }
+        return selectedDateOffset == 0 ? snapshot.todayDateKey : snapshot.yesterdayDateKey
     }
 
     private var canShowYesterday: Bool {
-        snapshot.yesterdayDateKey >= pact.startDateKey
+        guard pact.isActive else { return false }
+        return snapshot.yesterdayDateKey >= pact.startDateKey && snapshot.yesterdayDateKey <= snapshot.projectedEndDateKey
     }
 
     private var activeLog: PactDayLog? {
@@ -50,7 +59,7 @@ struct TodayPactView: View {
     }
 
     private var commitments: [PactCommitment] {
-        pact.sortedCommitments
+        pact.goalsByDate()(selectedDateKey)
     }
 
     private var completedTodayCount: Int {
@@ -69,8 +78,13 @@ struct TodayPactView: View {
     }
 
     private var isLockedByFreeDayCap: Bool {
-        guard !pact.isSample else { return false }
+        guard pact.isActive && !pact.isSample else { return false }
         return snapshot.requiresProToLog(dateKey: selectedDateKey, isPro: store.isPro)
+    }
+
+    private var canMutateSelectedDate: Bool {
+        guard pact.isActive && !isLockedByFreeDayCap && !isPausedDay else { return false }
+        return snapshot.isWithinEditableWindow(dateKey: selectedDateKey)
     }
 
     private var displayDayNumber: Int {
@@ -89,25 +103,40 @@ struct TodayPactView: View {
         ZStack {
             PactCanvasBackground(theme: theme)
 
-            // Soft Girl floating heart & star sticker decals (BToday.dc.html)
-            if theme == .softGirl {
-                softGirlTopDecals
-            }
-
             ScrollView(showsIndicators: false) {
-                VStack(alignment: .leading, spacing: theme == .softGirl ? 14 : 18) {
-                    if theme == .softGirl {
-                        softGirlHeroHeader
-                        softGirlMoodTiles
-                    } else {
-                        editorialHeroHeader
-                    }
-
-                    if snapshot.isBeforeStartDate {
+                VStack(alignment: .leading, spacing: 15) {
+                    editorialHeroHeader
+                    Color.clear.frame(height: 122)
+                        .overlay {
+                            Image(keepsakeCovers[keepsakeCovers.indices.contains(cover) ? cover : 0])
+                                .resizable().scaledToFill()
+                        }
+                        .clipped()
+                        .padding(6)
+                        .background(PactPalette.paperCard)
+                        .overlay(Rectangle().stroke(PactPalette.paperRule))
+                        .overlay(alignment: .top) {
+                            Rectangle().fill(PactPalette.pauseAmber.opacity(0.28))
+                                .frame(width: 74, height: 17).offset(y: -8).rotationEffect(.degrees(3))
+                        }
+                        .rotationEffect(.degrees(-1.5)).padding(.vertical, 6)
+                        .accessibilityHidden(true)
+                    WeeklyCueView(pactID: pact.id, day: displayDayNumber, editing: false)
+                    if pact.isArchived {
+                        archivedReadOnlyBanner
+                        editorialCommitmentsList
+                        yourWhyQuoteCard
+                    } else if snapshot.isBeforeStartDate {
                         preStartCard
                     } else {
+                        if snapshot.isEligibleToArchive {
+                            closingReadyCard
+                        }
                         dateSwitcher
-                        if isLockedByFreeDayCap {
+                        if snapshot.hasElapsed && selectedDateOffset == 0 {
+                            editorialCommitmentsList
+                            yourWhyQuoteCard
+                        } else if isLockedByFreeDayCap {
                             dayEightUpgradeCard
                         } else {
                             if isPausedDay {
@@ -116,15 +145,14 @@ struct TodayPactView: View {
                                 waxSealBanner
                             }
 
-                            if theme == .softGirl {
-                                softGirlCommitmentsList
-                                softGirlCheerFooter
-                            } else {
-                                editorialCommitmentsList
-                                yourWhyQuoteCard
-                            }
-
+                            editorialCommitmentsList
+                            yourWhyQuoteCard
                             bottomQuickActionsRow
+                            if !isPausedDay {
+                                let end = PactCalendarEngine.addingDays(1, to: snapshot.projectedEndDateKey)
+                                Text(String(format: String(localized: "journal.pauseEnd"), PactCalendarEngine.shortLabel(for: end)))
+                                    .font(.footnote).foregroundStyle(PactPalette.inkSecondary)
+                            }
                         }
                     }
                 }
@@ -140,7 +168,7 @@ struct TodayPactView: View {
                 completedDaysCount: snapshot.completedDaysCount,
                 streakCount: max(snapshot.currentStreak, 1),
                 dateLabel: PactCalendarEngine.weekdayFullDateLabel(for: selectedDateKey),
-                sealColor: PactPalette.color(forHex: pact.sealColorHex),
+                sealColor: sealColor,
                 theme: theme,
                 quote: celebrationQuote.isEmpty ? Self.encouragingQuote(for: displayDayNumber) : celebrationQuote,
                 onShare: {
@@ -157,9 +185,16 @@ struct TodayPactView: View {
                 }
             )
         }
+        .sheet(item: $logGoal, onDismiss: applyEntry) { goal in
+            GoalEntrySheet(goal: goal, progress: activeLog?.value(for: goal.id) ?? 0, waterUnit: waterUnit) { change in
+                pendingEntry = (goal.id, selectedDateKey, change)
+                logGoal = nil
+            }
+            .presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $showingNoteSheet) {
             dailyReflectionSheet
-                .presentationDetents([.medium])
+                .presentationDetents([.large])
         }
         .onAppear {
             syncNoteFromLog()
@@ -175,12 +210,20 @@ struct TodayPactView: View {
             syncNoteFromLog()
         }
         .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let newItem else { return }
+            guard let newItem, canMutateSelectedDate else {
+                photoTargetCommitmentID = nil
+                selectedPhotoItem = nil
+                return
+            }
             let targetID = photoTargetCommitmentID
             let targetDateKey = selectedDateKey
             Task {
                 if let data = try? await newItem.loadTransferable(type: Data.self),
                    let filename = PactPhotoStore.saveImageData(data, for: targetDateKey) {
+                    guard pact.isActive, !isLockedByFreeDayCap else {
+                        PactPhotoStore.deleteImage(named: filename)
+                        return
+                    }
                     let wasComplete = isStampedComplete
                     let log = ensureLog(for: targetDateKey)
                     if let old = log.photoFilename {
@@ -222,19 +265,11 @@ struct TodayPactView: View {
 
             Spacer(minLength: 8)
 
-            // 64pt Rose Progress Ring (Today.dc.html)
             ZStack {
-                Circle()
-                    .stroke(PactPalette.waxTerracottaSoft, lineWidth: 6)
-                Circle()
-                    .trim(from: 0, to: commitments.isEmpty ? 0 : CGFloat(completedTodayCount) / CGFloat(commitments.count))
-                    .stroke(
-                        isPausedDay ? PactPalette.pauseAmber : sealColor,
-                        style: StrokeStyle(lineWidth: 6, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(-90))
-                    .animation(.snappy(duration: 0.25), value: completedTodayCount)
-
+                if !isStampedComplete {
+                    Circle().stroke(PactPalette.waxTerracotta.opacity(0.65),
+                                    style: StrokeStyle(lineWidth: 1.5, dash: [4, 5]))
+                }
                 if isStampedComplete {
                     WaxSealView(size: 46, color: sealColor, label: "\(displayDayNumber)", seed: displayDayNumber)
                 } else if isPausedDay {
@@ -249,126 +284,11 @@ struct TodayPactView: View {
                 }
             }
             .frame(width: 64, height: 64)
-            .accessibilityHidden(true)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(isStampedComplete ? "earnedSeal" : "pendingSeal")
         }
     }
 
-    // MARK: - Direction B · Soft Girl Hero Header & 3-Up Aesthetic Tiles (BToday.dc.html)
-
-    private var softGirlTopDecals: some View {
-        ZStack(alignment: .topTrailing) {
-            Color.clear
-            ZStack(alignment: .topTrailing) {
-                Image(systemName: "heart.fill")
-                    .font(.system(size: 42))
-                    .foregroundStyle(PactPalette.softBlushPill)
-                    .overlay(
-                        Image(systemName: "heart")
-                            .font(.system(size: 42, weight: .semibold))
-                            .foregroundStyle(.white)
-                    )
-                    .rotationEffect(.degrees(14))
-                    .offset(x: -18, y: 12)
-
-                SoftStarShape()
-                    .fill(PactPalette.softGoldStar)
-                    .overlay(SoftStarShape().stroke(.white, lineWidth: 1.4))
-                    .frame(width: 24, height: 24)
-                    .rotationEffect(.degrees(-12))
-                    .offset(x: -76, y: 6)
-            }
-        }
-        .allowsHitTesting(false)
-    }
-
-    private var softGirlHeroHeader: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(PactCalendarEngine.weekdayFullDateLabel(for: selectedDateKey).lowercased())
-                .font(PactFonts.caveatBold(23))
-                .foregroundStyle(PactPalette.softRoseText)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-
-            heroDayCompositeText(
-                primarySize: 42,
-                secondarySize: 24,
-                primaryColor: PactPalette.softInkPrimary,
-                secondaryColor: PactPalette.softInkMuted
-            )
-
-            Text(String(format: String(localized: "today.sealsInRowSoftGirlFormat"), snapshot.currentStreak))
-                .font(PactFonts.interSemiBold(14))
-                .foregroundStyle(PactPalette.softRoseText)
-                .monospacedDigit()
-                .padding(.top, 2)
-        }
-        .padding(.trailing, 86)
-    }
-
-    private var softGirlMoodTiles: some View {
-        HStack(spacing: 8) {
-            // Tile 1: Matcha
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(pactHex: "#CFE8C9"), Color(pactHex: "#9CC79A")], startPoint: .topLeading, endPoint: .bottomTrailing)
-                VStack(spacing: 0) {
-                    Color(pactHex: "#8DBE7E").frame(height: 14)
-                    Color(pactHex: "#F6F1E3")
-                }
-                .frame(width: 38, height: 44)
-                .clipShape(UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 15, bottomTrailingRadius: 15, topTrailingRadius: 8))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .padding(.top, 14)
-
-                Text(String(localized: "softgirl.tile.matcha"))
-                    .font(PactFonts.caveatMedium(16))
-                    .foregroundStyle(Color(pactHex: "#23412A"))
-                    .padding(.leading, 8)
-                    .padding(.bottom, 5)
-            }
-            .frame(height: 86)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-            // Tile 2: Pilates
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(pactHex: "#FFC9D6"), Color(pactHex: "#F59AB3")], startPoint: .topLeading, endPoint: .bottomTrailing)
-                RoundedRectangle(cornerRadius: 9)
-                    .fill(Color(pactHex: "#FFE5EC"))
-                    .frame(width: 140, height: 16)
-                    .rotationEffect(.degrees(-8))
-                    .offset(x: -8, y: -6)
-
-                Text(String(localized: "softgirl.tile.pilates"))
-                    .font(PactFonts.caveatMedium(16))
-                    .foregroundStyle(Color(pactHex: "#5C1B30"))
-                    .padding(.leading, 8)
-                    .padding(.bottom, 5)
-            }
-            .frame(height: 86)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-
-            // Tile 3: Journal
-            ZStack(alignment: .bottomLeading) {
-                LinearGradient(colors: [Color(pactHex: "#E4DAF6"), Color(pactHex: "#C6B5EC")], startPoint: .topLeading, endPoint: .bottomTrailing)
-                RoundedRectangle(cornerRadius: 4)
-                    .fill(Color(pactHex: "#FFFDF8"))
-                    .frame(width: 38, height: 42)
-                    .rotationEffect(.degrees(6))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .padding(.top, 10)
-
-                Text(String(localized: "softgirl.tile.journal"))
-                    .font(PactFonts.caveatMedium(16))
-                    .foregroundStyle(Color(pactHex: "#33285A"))
-                    .padding(.leading, 8)
-                    .padding(.bottom, 5)
-            }
-            .frame(height: 86)
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-        }
-        .accessibilityHidden(true)
-    }
-
-    /// Composite Text renders exact Fraunces bold `Day 14` + italic `of 75` while keeping a single accessible label (`Day 14 of 75`).
     private func heroDayCompositeText(primarySize: CGFloat, secondarySize: CGFloat, primaryColor: Color, secondaryColor: Color) -> some View {
         let dayWord = String(format: String(localized: "today.dayNumberOnlyFormat"), displayDayNumber)
         let ofTotal = String(format: String(localized: "today.ofTotalFormat"), pact.targetDays)
@@ -516,13 +436,97 @@ struct TodayPactView: View {
                 Text(String(localized: "today.pauseBannerTitle"))
                     .font(PactFonts.interSemiBold(15))
                     .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "today.pauseBannerSubtitle"))
+                Text(String(localized: "today.pauseBannerSubtitle") + " · " + PactCalendarEngine.shortLabel(for: snapshot.projectedEndDateKey))
                     .font(PactFonts.interRegular(13))
                     .foregroundStyle(PactPalette.inkSecondary)
             }
             Spacer()
         }
         .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.4), cornerRadius: 16, padding: 14)
+    }
+
+    private var archivedReadOnlyBanner: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "books.vertical.fill")
+                    .font(.title3)
+                    .foregroundStyle(PactPalette.sageForest)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "archived.bannerTitle"))
+                        .font(PactFonts.interSemiBold(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .accessibilityIdentifier("todayArchivedBanner")
+                    Text(String(localized: "archived.readOnlyNotice"))
+                        .font(PactFonts.interRegular(13))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
+                Spacer()
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    PactHaptics.tick()
+                    onOpenClosingPage()
+                } label: {
+                    Text(String(localized: "closing.openLastPage"))
+                        .font(PactFonts.interSemiBold(13))
+                        .foregroundStyle(PactPalette.waxTerracotta)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .background(PactPalette.paperCard, in: Capsule())
+                        .overlay(Capsule().strokeBorder(PactPalette.paperRule, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("todayOpenClosingPageButton")
+
+                Button {
+                    PactHaptics.tap()
+                    onRequestNewPact()
+                } label: {
+                    Text(String(localized: "closing.startNewPact"))
+                        .font(PactFonts.interSemiBold(13))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .background(PactPalette.waxTerracotta, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("todayStartNewPactButton")
+            }
+        }
+        .paperSheet(fill: PactPalette.sageSoft, border: PactPalette.sageForest.opacity(0.35), cornerRadius: 18, padding: 14)
+    }
+
+    private var closingReadyCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "book.closed.fill")
+                .font(.title3)
+                .foregroundStyle(PactPalette.waxTerracotta)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "journal.closing"))
+                    .font(PactFonts.interSemiBold(15))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .accessibilityIdentifier("todayClosingReadyBanner")
+                Text(String(localized: "closing.readyBannerSubtitle"))
+                    .font(PactFonts.interRegular(13))
+                    .foregroundStyle(PactPalette.inkSecondary)
+            }
+            Spacer(minLength: 6)
+            Button {
+                PactHaptics.tap()
+                onOpenClosingPage()
+            } label: {
+                Text(String(localized: "closing.openLastPage"))
+                    .font(PactFonts.interSemiBold(13))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(PactPalette.waxTerracotta, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("todayOpenClosingPageButton")
+        }
+        .paperSheet(fill: PactPalette.waxTerracottaSoft, border: PactPalette.waxTerracotta.opacity(0.32), cornerRadius: 18, padding: 14)
     }
 
     private var preStartCard: some View {
@@ -554,6 +558,7 @@ struct TodayPactView: View {
                 .foregroundStyle(PactPalette.inkSecondary)
 
             Button {
+                guard pact.isActive else { return }
                 PactHaptics.tap()
                 pact.startDateKey = snapshot.todayDateKey
                 if !pact.letterToDay75.isEmpty {
@@ -617,7 +622,7 @@ struct TodayPactView: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(PactPalette.paperRule, lineWidth: 1)
         )
-        .disabled(isPausedDay)
+        .disabled(isPausedDay || !canMutateSelectedDate)
         .opacity(isPausedDay ? 0.55 : 1.0)
     }
 
@@ -644,136 +649,53 @@ struct TodayPactView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("checkToggle_\(index)")
 
-        case .water:
-            let pct = min(1.0, progress / max(1, commitment.targetValue))
-            let currentStr = waterUnit.formatAmount(fromOz: progress)
-            let targetStr = waterUnit.formatAmount(fromOz: commitment.targetValue)
-            let stepDisplay = waterUnit == .oz ? "+ 8 oz" : "+ 250 mL"
-
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 14) {
-                    editorialCheckCircle(isComplete: isComplete)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(commitment.title)
-                            .font(PactFonts.interRegular(16))
-                            .foregroundStyle(isComplete ? PactPalette.inkSecondary : PactPalette.inkPrimary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(currentStr) / \(targetStr)")
-                            .font(PactFonts.interRegular(13))
-                            .monospacedDigit()
-                            .foregroundStyle(PactPalette.inkSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                    Spacer(minLength: 6)
-
-                    if progress > 0 {
-                        Button {
-                            adjustWater(commitment, deltaOz: -waterUnit.ozValue(fromDisplay: waterUnit.quickStep))
-                        } label: {
-                            Image(systemName: "minus")
-                                .font(.system(size: 12, weight: .semibold))
+        case .water, .pages, .minutes:
+            let water = commitment.kind == .water
+            let pages = commitment.kind == .pages
+            let unit = pages ? String(localized: "unit.pagesShort") : String(localized: "unit.minutesShort")
+            let target = water ? waterUnit.formatAmount(fromOz: commitment.targetValue) : "\(Int(commitment.targetValue)) \(unit)"
+            let amount = water ? waterUnit.formatAmount(fromOz: progress) : String(Int(progress))
+            HStack(spacing: 8) {
+                Button {
+                    guard canMutateSelectedDate else { return }
+                    logGoal = commitment
+                } label: {
+                    HStack(spacing: 12) {
+                        Image(water ? "JournalWater" : pages ? "JournalRead" : "JournalWalk")
+                            .resizable().scaledToFit().frame(width: 42, height: 42).accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(commitment.title).font(.body.weight(.semibold))
+                            Text("\(amount) / \(target)").font(.footnote).monospacedDigit()
                                 .foregroundStyle(PactPalette.inkSecondary)
-                                .frame(width: 34, height: 40)
-                                .background(PactPalette.paperElevated, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("waterSubtractButton")
+                        Spacer(minLength: 0)
                     }
-
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("goalDetails_\(index)")
+                if water && !isComplete {
                     Button {
                         adjustWater(commitment, deltaOz: waterUnit.ozValue(fromDisplay: waterUnit.quickStep))
                     } label: {
-                        Text(isComplete ? String(localized: "common.done") : stepDisplay)
-                            .font(PactFonts.interSemiBold(14))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 12)
-                            .frame(minWidth: 64, minHeight: 44)
-                            .background(isComplete ? PactPalette.sageForest : sealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        Text(waterUnit == .oz ? "+ 8 oz" : "+ 250 mL")
+                            .font(.footnote.bold()).frame(minWidth: 64, minHeight: 44)
                     }
-                    .buttonStyle(.plain)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(1)
                     .accessibilityIdentifier("waterAddButton")
-                }
-
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(PactPalette.paperElevated)
-                        Capsule()
-                            .fill(isComplete ? PactPalette.sageForest : sealColor)
-                            .frame(width: geo.size.width * pct)
-                            .animation(.snappy(duration: 0.25), value: pct)
-                    }
-                }
-                .frame(height: 6)
-                .padding(.leading, 42)
-            }
-            .padding(16)
-
-        case .pages, .minutes:
-            let unit = commitment.kind == .pages ? String(localized: "unit.pagesShort") : String(localized: "unit.minutesShort")
-            let currentInt = Int(progress.rounded())
-            let targetInt = Int(commitment.targetValue.rounded())
-            let stepInt = Int(commitment.stepValue.rounded())
-            let pct = min(1.0, progress / max(1, commitment.targetValue))
-
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 14) {
-                    editorialCheckCircle(isComplete: isComplete)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(commitment.title)
-                            .font(PactFonts.interRegular(16))
-                            .foregroundStyle(isComplete ? PactPalette.inkSecondary : PactPalette.inkPrimary)
-                            .lineLimit(2)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text("\(currentInt) / \(targetInt) \(unit)")
-                            .font(PactFonts.interRegular(13))
-                            .monospacedDigit()
-                            .foregroundStyle(PactPalette.inkSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-                    Spacer(minLength: 6)
-
+                } else {
                     Button {
-                        adjustNumeric(commitment, delta: commitment.stepValue)
+                        let delta = isComplete ? -progress : commitment.targetValue - progress
+                        if water { adjustWater(commitment, deltaOz: delta) }
+                        else { adjustNumeric(commitment, delta: delta) }
                     } label: {
-                        Text(isComplete ? String(localized: "common.done") : "+ \(stepInt) \(unit)")
-                            .font(PactFonts.interSemiBold(14))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(isComplete ? .white : PactPalette.inkPrimary)
-                            .padding(.horizontal, 12)
-                            .frame(minWidth: 68, minHeight: 44)
-                            .background(isComplete ? PactPalette.sageForest : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .strokeBorder(isComplete ? Color.clear : PactPalette.paperRule, lineWidth: 1)
-                            )
+                        editorialCheckCircle(isComplete: isComplete).frame(width: 44, height: 44)
                     }
-                    .buttonStyle(.plain)
-                    .fixedSize(horizontal: true, vertical: false)
-                    .layoutPriority(1)
-                    .accessibilityIdentifier("counterAdd_\(index)")
+                    .accessibilityLabel(Text(commitment.title))
+                    .accessibilityAddTraits(isComplete ? .isSelected : [])
+                    .accessibilityIdentifier("goalCheck_\(index)")
                 }
-
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(PactPalette.paperElevated)
-                        Capsule()
-                            .fill(isComplete ? PactPalette.sageForest : sealColor)
-                            .frame(width: geo.size.width * pct)
-                            .animation(.snappy(duration: 0.25), value: pct)
-                    }
-                }
-                .frame(height: 6)
-                .padding(.leading, 42)
             }
-            .padding(16)
+            .padding(.horizontal, 13).padding(.vertical, 10)
 
         case .photo:
             HStack(spacing: 14) {
@@ -894,187 +816,6 @@ struct TodayPactView: View {
         .frame(width: 28, height: 28)
         .scaleEffect(isComplete ? 1.0 : 0.96)
         .animation(.easeOut(duration: 0.18), value: isComplete)
-    }
-
-    // MARK: - Direction B · Soft Girl Pastel Task Cards (BToday.dc.html)
-
-    private var softGirlCommitmentsList: some View {
-        VStack(spacing: 10) {
-            ForEach(Array(commitments.enumerated()), id: \.element.id) { index, commitment in
-                softGirlCommitmentCard(commitment, index: index)
-            }
-        }
-        .disabled(isPausedDay)
-        .opacity(isPausedDay ? 0.55 : 1.0)
-    }
-
-    private func softGirlCommitmentCard(_ commitment: PactCommitment, index: Int) -> some View {
-        let progress = activeLog?.value(for: commitment.id) ?? 0
-        let isComplete = PactCalendarEngine.isCommitmentComplete(commitment, progress: progress)
-        let cardBG = PactPalette.softPastel(for: index)
-
-        return HStack(spacing: 12) {
-            Button {
-                handleSoftGirlRowTap(commitment)
-            } label: {
-                HStack(spacing: 12) {
-                    ZStack {
-                        if isComplete {
-                            Circle().fill(PactPalette.softStrawberry)
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 14, weight: .bold))
-                                .foregroundStyle(.white)
-                        } else {
-                            Circle()
-                                .fill(Color.white.opacity(0.72))
-                                .overlay(Circle().strokeBorder(PactPalette.softRoseText.opacity(0.35), lineWidth: 2))
-                        }
-                    }
-                    .frame(width: 32, height: 32)
-
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(commitment.title)
-                            .font(PactFonts.interSemiBold(16))
-                            .foregroundStyle(PactPalette.softInkPrimary)
-                            .lineLimit(2)
-                            .minimumScaleFactor(0.85)
-                            .fixedSize(horizontal: false, vertical: true)
-                        Text(softGirlSubtitle(for: commitment, progress: progress, isComplete: isComplete))
-                            .font(PactFonts.interRegular(13))
-                            .foregroundStyle(PactPalette.softInkSecondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                    }
-
-                    Spacer(minLength: 6)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier(commitment.kind == .check ? "checkToggle_\(index)" : "softGirlRow_\(index)")
-
-            // Interactive button or gold star sticker on right
-            if commitment.kind == .water && !isComplete {
-                Button {
-                    adjustWater(commitment, deltaOz: waterUnit.ozValue(fromDisplay: waterUnit.quickStep))
-                } label: {
-                    Text(waterUnit == .oz ? "+ 8 oz" : "+ 250 mL")
-                        .font(PactFonts.interBold(13))
-                        .lineLimit(1)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
-                        .background(PactPalette.softStrawberry, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
-                .accessibilityIdentifier("waterAddButton")
-            } else if (commitment.kind == .pages || commitment.kind == .minutes) && !isComplete {
-                let unit = commitment.kind == .pages ? String(localized: "unit.pagesShort") : String(localized: "unit.minutesShort")
-                Button {
-                    adjustNumeric(commitment, delta: commitment.stepValue)
-                } label: {
-                    Text("+ \(Int(commitment.stepValue.rounded())) \(unit)")
-                        .font(PactFonts.interBold(13))
-                        .lineLimit(1)
-                        .foregroundStyle(PactPalette.softBerry)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
-                        .background(Color.white.opacity(0.85), in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
-                .accessibilityIdentifier("counterAdd_\(index)")
-            } else if commitment.kind == .photo && !isComplete {
-                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
-                    Text(String(localized: "today.photoSnapCTA"))
-                        .font(PactFonts.interBold(13))
-                        .lineLimit(1)
-                        .foregroundStyle(PactPalette.softBerry)
-                        .padding(.horizontal, 12)
-                        .frame(minHeight: 38)
-                        .background(Color.white.opacity(0.85), in: Capsule())
-                }
-                .fixedSize(horizontal: true, vertical: false)
-                .layoutPriority(1)
-                .simultaneousGesture(TapGesture().onEnded {
-                    photoTargetCommitmentID = commitment.id
-                })
-            } else if isComplete {
-                SoftStarShape()
-                    .fill(PactPalette.softGoldStar)
-                    .overlay(SoftStarShape().stroke(.white, lineWidth: 1.2))
-                    .frame(width: 24, height: 24)
-                    .rotationEffect(.degrees(10))
-                    .accessibilityHidden(true)
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(minHeight: 64)
-        .background(cardBG, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
-        .shadow(color: PactPalette.softRoseText.opacity(0.08), radius: 10, x: 0, y: 4)
-    }
-
-    private func softGirlSubtitle(for commitment: PactCommitment, progress: Double, isComplete: Bool) -> String {
-        switch commitment.kind {
-        case .water:
-            let cur = waterUnit.formatAmount(fromOz: progress)
-            let tgt = waterUnit.formatAmount(fromOz: commitment.targetValue)
-            return "\(cur) / \(tgt)"
-        case .pages:
-            return "\(Int(progress.rounded())) / \(Int(commitment.targetValue.rounded())) \(String(localized: "unit.pagesShort"))"
-        case .minutes:
-            return "\(Int(progress.rounded())) / \(Int(commitment.targetValue.rounded())) \(String(localized: "unit.minutesShort"))"
-        case .photo:
-            return isComplete ? String(localized: "today.privatePhotoSaved") : String(localized: "today.photoTaskSubtitle")
-        case .avoid:
-            return isComplete ? String(localized: "today.avoidKeptLabel") : String(localized: "today.avoidSlippedLabel")
-        case .check:
-            return isComplete ? String(localized: "softgirl.task.doneSub") : String(localized: "softgirl.task.openSub")
-        }
-    }
-
-    private func handleSoftGirlRowTap(_ commitment: PactCommitment) {
-        switch commitment.kind {
-        case .check:
-            toggleCheck(commitment)
-        case .water:
-            adjustWater(commitment, deltaOz: waterUnit.ozValue(fromDisplay: waterUnit.quickStep))
-        case .pages, .minutes:
-            adjustNumeric(commitment, delta: commitment.stepValue)
-        case .avoid:
-            toggleAvoid(commitment)
-        case .photo:
-            break
-        }
-    }
-
-    private var softGirlCheerFooter: some View {
-        let remaining = max(0, commitments.count - completedTodayCount)
-        let message: String
-        if remaining == 0 && !commitments.isEmpty {
-            message = String(localized: "softgirl.cheer.allDone")
-        } else if remaining == 1 {
-            message = String(localized: "softgirl.cheer.oneMore")
-        } else {
-            message = String(localized: "softgirl.cheer.keepGoing")
-        }
-
-        return Button {
-            PactHaptics.tick()
-            showingNoteSheet = true
-        } label: {
-            Text(message)
-                .font(PactFonts.caveatBold(24))
-                .foregroundStyle(PactPalette.softRoseText)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 6)
-        }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("softGirlReflectionButton")
     }
 
     // MARK: - Editorial "Your why" Blush Card (Today.dc.html)
@@ -1201,20 +942,37 @@ struct TodayPactView: View {
                     .font(PactFonts.frauncesBold(24))
                     .foregroundStyle(PactPalette.inkPrimary)
 
-                TextEditor(text: $noteDraft)
-                    .font(PactFonts.frauncesMedium(16))
-                    .foregroundStyle(PactPalette.inkPrimary)
-                    .scrollContentBackground(.hidden)
-                    .frame(minHeight: 150)
-                    .padding(14)
-                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-                    )
-                    .onChange(of: noteDraft) { _, newValue in
-                        saveNote(newValue)
-                    }
+                JournalMood(pactID: pact.id, date: selectedDateKey, readOnly: pact.isArchived)
+                if pact.isArchived {
+                    Text(noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                         ? String(localized: "archived.readOnlyNotice")
+                         : noteDraft)
+                        .font(PactFonts.frauncesMedium(16))
+                        .foregroundStyle(noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? PactPalette.inkSecondary : PactPalette.inkPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+                        .padding(14)
+                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .accessibilityIdentifier("todayReflectionReadOnly")
+                } else {
+                    TextEditor(text: $noteDraft)
+                        .font(PactFonts.frauncesMedium(16))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .scrollContentBackground(.hidden)
+                        .frame(minHeight: 150)
+                        .padding(14)
+                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .onChange(of: noteDraft) { _, newValue in
+                            saveNote(newValue)
+                        }
+                }
 
                 if let fname = activeLog?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
                     HStack(spacing: 12) {
@@ -1258,6 +1016,7 @@ struct TodayPactView: View {
     }
 
     private func toggleCheck(_ commitment: PactCommitment) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -1270,6 +1029,7 @@ struct TodayPactView: View {
     }
 
     private func toggleAvoid(_ commitment: PactCommitment) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -1282,7 +1042,17 @@ struct TodayPactView: View {
         checkCompletionTransition(wasComplete: wasComplete)
     }
 
+    // Present the celebration only once the entry sheet has left the presentation stack.
+    private func applyEntry() {
+        defer { pendingEntry = nil }
+        guard canMutateSelectedDate, let entry = pendingEntry, entry.key == selectedDateKey,
+              let goal = commitments.first(where: { $0.id == entry.id }) else { return }
+        if goal.kind == .water { adjustWater(goal, deltaOz: entry.delta) }
+        else { adjustNumeric(goal, delta: entry.delta) }
+    }
+
     private func adjustWater(_ commitment: PactCommitment, deltaOz: Double) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -1295,6 +1065,7 @@ struct TodayPactView: View {
     }
 
     private func adjustNumeric(_ commitment: PactCommitment, delta: Double) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -1307,6 +1078,7 @@ struct TodayPactView: View {
     }
 
     private func togglePauseDay() {
+        guard pact.isActive, !isLockedByFreeDayCap, snapshot.isWithinEditableWindow(dateKey: selectedDateKey) else { return }
         let log = ensureLog(for: selectedDateKey)
         if log.status == .paused {
             log.status = .open
@@ -1358,6 +1130,7 @@ struct TodayPactView: View {
     }
 
     private func saveNote(_ text: String) {
+        guard pact.isActive, !isLockedByFreeDayCap, snapshot.isWithinEditableWindow(dateKey: selectedDateKey) else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard activeLog != nil || !trimmed.isEmpty else { return }
         let log = ensureLog(for: selectedDateKey)
@@ -1381,5 +1154,140 @@ struct TodayPactView: View {
         ]
         let idx = abs(dayNumber - 1) % quotes.count
         return quotes[idx]
+    }
+}
+
+private struct GoalEntrySheet: View {
+    let goal: PactCommitment
+    let progress: Double
+    let waterUnit: WaterUnit
+    let save: (Double) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var serving = 8
+    @State private var total = 0
+    @State private var deadline: Date?
+    @State private var remaining = 0
+    @State private var showingManualMinutes = false
+
+    private var timerDuration: Int {
+        max(0, Int(ceil((goal.targetValue - progress) * 60)))
+    }
+
+    private func secondsRemaining(at date: Date) -> Int {
+        deadline.map { max(0, Int(ceil($0.timeIntervalSince(date)))) } ?? remaining
+    }
+
+    private func openManualMinutes() {
+        let seconds = secondsRemaining(at: .now)
+        remaining = seconds
+        deadline = nil
+        // Pause the timer and draft today's total, including only full elapsed minutes.
+        total = Int(progress) + max(0, timerDuration - seconds) / 60
+        showingManualMinutes = true
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 20) {
+                    Image(goal.kind == .water ? "JournalWater" : goal.kind == .pages ? "JournalRead" : "JournalWalk")
+                        .resizable().scaledToFit().frame(height: 80).accessibilityHidden(true)
+                    if goal.kind == .water {
+                        Text(waterUnit.formatAmount(fromOz: progress) + " / " + waterUnit.formatAmount(fromOz: goal.targetValue))
+                            .font(.title2.monospacedDigit())
+                        Picker(goal.title, selection: $serving) {
+                            ForEach([8, 12, 16], id: \.self) { oz in
+                                Text(waterUnit.formatAmount(fromOz: Double(oz))).tag(oz)
+                            }
+                        }.pickerStyle(.segmented)
+                        Button("+ " + waterUnit.formatAmount(fromOz: Double(serving))) { save(Double(serving)) }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                        if progress > 0 {
+                            Button("− " + waterUnit.formatAmount(fromOz: min(progress, Double(serving)))) {
+                                save(-Double(serving))
+                            }.frame(minHeight: 44)
+                        }
+                    } else if goal.kind == .pages {
+                        Stepper(value: $total, in: 0...max(1, Int(goal.targetValue * 3))) {
+                            Text("\(total) / \(Int(goal.targetValue)) " + String(localized: "unit.pagesShort"))
+                                .font(.title3.monospacedDigit())
+                        }
+                        Button(String(localized: "common.done")) { save(Double(total) - progress) }
+                            .buttonStyle(.borderedProminent).controlSize(.large)
+                    } else if showingManualMinutes {
+                        Stepper(value: $total, in: 0...max(1, Int(goal.targetValue * 3), Int(progress))) {
+                            Text("\(total) / \(Int(goal.targetValue)) " + String(localized: "unit.minutesShort"))
+                                .font(.title3.monospacedDigit())
+                        }
+                        .accessibilityIdentifier("walkManualStepper")
+                        Button(String(localized: "common.save", defaultValue: "Save")) {
+                            save(Double(total) - progress)
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .accessibilityIdentifier("walkManualSave")
+                        Button(String(localized: "journal.returnTimer")) {
+                            // Discard the manual draft; the timer stays paused at its prior time.
+                            showingManualMinutes = false
+                        }
+                        .frame(minHeight: 44)
+                        .foregroundStyle(PactPalette.inkSecondary)
+                    } else {
+                        TimelineView(.periodic(from: .now, by: 1)) { context in
+                            let seconds = secondsRemaining(at: context.date)
+                            Text(String(format: String(localized: "journal.clock"), seconds / 60, seconds % 60))
+                                .font(.largeTitle.monospacedDigit())
+                            Button(seconds == 0 ? String(localized: "common.done") :
+                                    deadline == nil ? String(localized: "journal.start") : String(localized: "journal.pause")) {
+                                let currentSeconds = secondsRemaining(at: .now)
+                                if currentSeconds == 0 { save(max(0, goal.targetValue - progress)) }
+                                else if deadline == nil { deadline = Date.now.addingTimeInterval(Double(remaining)) }
+                                else { remaining = currentSeconds; deadline = nil }
+                            }.buttonStyle(.borderedProminent).controlSize(.large)
+                        }
+                        Button(String(localized: "journal.manualMinutes")) { openManualMinutes() }
+                            .frame(minHeight: 44)
+                            .foregroundStyle(PactPalette.inkSecondary)
+                            .accessibilityIdentifier("walkManualButton")
+                    }
+                }.padding(20)
+            }
+            .background(PactPalette.paperCanvas)
+            .navigationTitle(goal.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(String(localized: "common.close")) { dismiss() }
+                }
+            }
+        }
+        .tint(PactPalette.waxTerracotta)
+        .onAppear {
+            total = Int(progress)
+            remaining = timerDuration
+        }
+    }
+}
+
+struct JournalMood: View {
+    @AppStorage private var selection: Int
+    var readOnly: Bool
+
+    init(pactID: UUID, date: String, readOnly: Bool = false) {
+        _selection = AppStorage(wrappedValue: 0, "mood.\(pactID.uuidString).\(date)")
+        self.readOnly = readOnly
+    }
+
+    var body: some View {
+        let moods = [String(localized: "journal.mood"), String(localized: "journal.heavy"),
+                     String(localized: "journal.quiet"), String(localized: "journal.bright"),
+                     String(localized: "journal.energy")]
+        if readOnly {
+            if selection > 0, moods.indices.contains(selection) {
+                Label(moods[selection], systemImage: "heart").foregroundStyle(PactPalette.inkSecondary)
+            }
+        } else {
+            Picker(String(localized: "journal.mood"), selection: $selection) {
+                ForEach(moods.indices, id: \.self) { idx in Text(moods[idx]).tag(idx) }
+            }.pickerStyle(.menu).tint(PactPalette.waxTerracotta)
+        }
     }
 }

@@ -1,82 +1,101 @@
 import SwiftUI
 import SwiftData
 
-/// 16-Screen Personalized Onboarding Quiz + Task Editor + Seal Picker + PencilKit Long-Press Wax Seal (UX Spec v2).
-/// - All P0 & P1 screens implemented cleanly (zero paywall in onboarding, zero body metrics, zero fake analyzing).
-/// - Every screen after Screen 1 has Back & Skip; normal path <= 90s, full-skip path <= 30s.
+/// Keepsake v1 Native Onboarding:
+/// - Default fast route: Welcome -> Duration -> 3–7 Editable Daily Promises -> Review & Tap Sign -> Day 1 directly.
+/// - Optional skippable secondary quiz (content recommendations only, Skip throughout, last step "See my match").
+/// - Preserves rose & sage editorial paper theme throughout (no style selector) and optional sealed letter to final day.
 struct PactOnboardingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(StoreManager.self) private var store
     @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
-    @AppStorage("dailyReminderEnabled") private var reminderEnabled: Bool = false
-    @AppStorage("dailyReminderHour") private var reminderHour: Int = 21
-    @AppStorage("dailyReminderMinute") private var reminderMinute: Int = 30
 
     var isModalCreation: Bool = false
     var initialStepOverride: Int? = nil
     var onComplete: (Pact) -> Void
     var onCancel: (() -> Void)? = nil
 
-    // 0: Name | 1..6: Binary x6 | 7: Quit Reason | 8: Start + Intensity | 9: Persona Card
-    // 10: Commitments Editor | 11: Seal Picker | 12: Sign + Long-Press Seal | 13: Reminder | 14: Day 75 Letter | 15: Attribution
-    @State private var step: Int = 0
+    private enum OnboardingStep: Equatable {
+        case welcome
+        case duration
+        case promises
+        case review
+        case guidedQuiz(Int)
+        case guidedMatch
 
-    // Quiz & Pact Draft State
+        var telemetryName: String {
+            switch self {
+            case .welcome: return "welcome"
+            case .duration: return "duration"
+            case .promises: return "promises"
+            case .review: return "review"
+            case .guidedQuiz(let idx): return "quiz_\(idx)"
+            case .guidedMatch: return "match"
+            }
+        }
+    }
+
+    private let minPromises = 3
+    private let maxPromises = PactTaskLibrary.maxCommitmentsPerPact
+    private let durationChoices = [30, 60, 75, 90]
+    private let quizQuestions = [
+        String(localized: "fit.why"), String(localized: "fit.progress"),
+        String(localized: "fit.busy"), String(localized: "fit.time")
+    ]
+    private let choices = [
+        [String(localized: "fit.love"), String(localized: "fit.measure"), String(localized: "fit.room")],
+        [String(localized: "fit.memories"), String(localized: "fit.number"), String(localized: "fit.small")],
+        [String(localized: "fit.reason"), String(localized: "fit.list"), String(localized: "fit.breath")],
+        [String(localized: "fit.breakfast"), String(localized: "fit.lunch"), String(localized: "fit.bed"), String(localized: "common.off")]
+    ]
+
+    @State private var step: OnboardingStep = .welcome
+
+    // Core Pact Draft State
+    @State private var targetDays: Int = 75
+    @State private var startOption: PactStartOption = .today
+    @State private var drafts: [PactCommitmentDraft] = PactOnboardingView.defaultPromises()
     @State private var displayName: String = ""
     @State private var initialBounce: CGFloat = 1.0
-    @State private var answers = PactQuizAnswers()
-    @State private var quitReason: PactQuitReason = .missedOneDay
-    @State private var startOption: PactStartOption = .today
-    @State private var intensity: PactIntensity = .medium
-    @State private var targetDays: Int = 75
-    @State private var selectedTemplate: PactTemplateKind = .medium
-    @State private var drafts: [PactCommitmentDraft] = PactTaskLibrary.buildCommitments(template: .medium, answers: PactQuizAnswers())
-    @State private var showingTaskLibrary: Bool = false
-
-    // Seal Customization (P1)
-    @State private var selectedSealColor: PactSealColor = .rose
-    @State private var hasCustomizedSealColor: Bool = false
-    @State private var hasCustomizedDrafts: Bool = false
-    @State private var selectedEmblem: PactSealEmblem = .initial
-    @State private var sealPreviewScale: CGFloat = 1.0
-    @State private var sealPreviewTwist: Double = 0
-    @State private var showingProEmblemNote: Bool = false
-
-    // Binary Card Fly-Out Motion ⭐ & Cancellable Transitions
-    @State private var flyingSide: String? = nil // "left" or "right"
-    @State private var quizCardRiseOffset: CGFloat = 0
-    @State private var pendingTransitionWorkItem: DispatchWorkItem? = nil
-
-    // Persona Share Render
-    @State private var renderedPersonaImage: UIImage?
-
-    // Signature & Seal State ⭐
-    @State private var hasSignature: Bool = false
-    @State private var signatureClearToken: Int = 0
-    @State private var signatureData: Data? = nil
-    @State private var pactAlreadySealed: Bool = false
-
-    // Letter to Day 75 (P1) ⭐
     @State private var letterText: String = ""
-    @State private var isLetterSealed: Bool = false
+    @State private var showOptionalLetter: Bool = false
+    @State private var showingPromiseLibrary: Bool = false
+    @State private var didCompletePact: Bool = false
 
-    // Attribution
-    @State private var selectedAttribution: String = ""
+    // Optional Secondary Quiz State (content recommendations only)
+    @State private var picks = [0, 0, 0, 2]
+    @State private var usedGuidedMatch: Bool = false
+    @State private var enteredFromGuidedMatch: Bool = false
 
-    private let totalSteps = 16
+    private let activeSealColor: Color = PactPalette.waxTerracotta
 
     private var waterUnit: WaterUnit {
         WaterUnit(rawValue: waterUnitRaw) ?? .oz
     }
 
+    // Majority wins. A three-way tie follows the progress preference.
+    private var match: Int {
+        picks[0] == picks[2] ? picks[0] : picks[1]
+    }
+
     private var resolvedPersona: PactPersona {
-        PactTaskLibrary.resolvePersona(answers: answers, quitReason: quitReason)
+        [PactPersona.softRomantic, .mainCharacter, .quietAchiever][match]
+    }
+
+    private var recommendedPromises: [PactCommitmentDraft] {
+        var goals = Self.defaultPromises()
+        if match == 0 {
+            goals[2] = PactCommitmentDraft(title: String(localized: "fit.line"), kind: .check, symbolName: "pencil")
+        } else if match == 2 {
+            goals[0] = PactCommitmentDraft(title: String(localized: "fit.tea"), kind: .check, symbolName: "cup.and.saucer")
+            goals[2] = PactCommitmentDraft(title: String(localized: "fit.phone"), kind: .check, symbolName: "moon")
+        }
+        return goals
     }
 
     private var initialLetter: String {
-        let t = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.first.map { String($0).uppercased() } ?? "P"
+        let trimmed = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.first.map { String($0).uppercased() } ?? "P"
     }
 
     private var startDateKey: String {
@@ -87,16 +106,52 @@ struct PactOnboardingView: View {
         PactCalendarEngine.addingDays(targetDays - 1, to: startDateKey)
     }
 
-    private var activeSealColor: Color {
-        PactPalette.color(for: selectedSealColor)
-    }
-
     private var pactTitle: String {
         let name = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         if name.isEmpty {
             return String(format: String(localized: "onboarding.pactTitle.unnamedFormat"), targetDays)
         }
         return String(format: String(localized: "onboarding.pactTitle.namedFormat"), name, targetDays)
+    }
+
+    private var canContinueFromPromises: Bool {
+        drafts.count >= minPromises
+            && drafts.count <= maxPromises
+            && drafts.allSatisfy { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
+    private var hasNonDefaultPromises: Bool {
+        let defaults = Self.defaultPromises()
+        guard drafts.count == defaults.count else { return true }
+        return zip(drafts, defaults).contains { a, b in
+            a.title != b.title || a.kind != b.kind || abs(a.targetValue - b.targetValue) > 0.01
+        }
+    }
+
+    static func defaultPromises() -> [PactCommitmentDraft] {
+        [
+            PactCommitmentDraft(
+                title: String(localized: "quick.default.walk"),
+                kind: .minutes,
+                targetValue: 20,
+                stepValue: 5,
+                symbolName: "figure.walk"
+            ),
+            PactCommitmentDraft(
+                title: String(localized: "quick.default.read"),
+                kind: .pages,
+                targetValue: 10,
+                stepValue: 5,
+                symbolName: "book.closed.fill"
+            ),
+            PactCommitmentDraft(
+                title: String(localized: "quick.default.water"),
+                kind: .water,
+                targetValue: 64,
+                stepValue: 8,
+                symbolName: "drop.fill"
+            )
+        ]
     }
 
     var body: some View {
@@ -106,62 +161,62 @@ struct PactOnboardingView: View {
             VStack(spacing: 0) {
                 headerBar
 
-                ScrollView {
+                ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 20) {
                         stepContent
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 10)
-                    .padding(.bottom, 28)
+                    .padding(.top, step == .welcome ? 8 : 10)
+                    .padding(.bottom, 24)
                 }
+                .scrollDismissesKeyboard(.interactively)
 
-                if shouldShowPrimaryBottomBar {
-                    bottomActionBar
-                }
+                bottomActionBar
             }
         }
         .preferredColorScheme(.light)
-        .sheet(isPresented: $showingTaskLibrary) {
-            TaskLibraryPickerSheet(drafts: $drafts)
+        .sheet(isPresented: $showingPromiseLibrary) {
+            QuickPromiseLibrarySheet(drafts: $drafts, maxPromises: maxPromises)
         }
         .onAppear {
-            if let override = initialStepOverride {
-                step = max(0, min(totalSteps - 1, override))
-            }
-            PactTelemetry.track("onboarding_step_viewed", properties: ["step": step])
+            applyStepOverride(initialStepOverride)
+            PactTelemetry.track("onboarding_step_viewed", properties: ["step": step.telemetryName])
         }
         .onChange(of: initialStepOverride) { _, newOverride in
-            if let newOverride {
-                step = max(0, min(totalSteps - 1, newOverride))
-            }
+            applyStepOverride(newOverride)
         }
-        .onDisappear {
-            pendingTransitionWorkItem?.cancel()
-            pendingTransitionWorkItem = nil
-        }
-        .onChange(of: step) { oldStep, newStep in
-            PactTelemetry.track("onboarding_step_viewed", properties: ["step": newStep])
-            if newStep == 9 {
-                if oldStep < newStep && !hasCustomizedSealColor {
-                    selectedSealColor = resolvedPersona.defaultSealColor
-                }
-                renderPersonaShareCard()
-            } else if newStep == 10 && oldStep < newStep && !hasCustomizedDrafts {
-                let rec = PactTaskLibrary.recommendedTemplate(intensity: intensity, persona: resolvedPersona, quitReason: quitReason)
-                selectedTemplate = rec
-                drafts = PactTaskLibrary.buildCommitments(template: rec, answers: answers)
-            }
+        .onChange(of: step) { _, newStep in
+            PactTelemetry.track("onboarding_step_viewed", properties: ["step": newStep.telemetryName])
         }
     }
 
-    // MARK: - Top Navigation Bar (Back + Progress + Skip on steps 1..15)
+    // MARK: - Top Navigation Bar
 
+    @ViewBuilder
     private var headerBar: some View {
-        HStack(spacing: 12) {
-            if step > 0 {
+        if step == .welcome {
+            if isModalCreation, let onCancel {
+                HStack {
+                    Button {
+                        onCancel()
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .frame(width: 44, height: 44, alignment: .leading)
+                    }
+                    .accessibilityLabel(String(localized: "common.close"))
+                    .accessibilityIdentifier("onboardingCloseButton")
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.top, 6)
+            }
+        } else {
+            HStack(spacing: 12) {
                 Button {
                     PactHaptics.tick()
-                    goToStep(step - 1)
+                    goBack()
                 } label: {
                     Image(systemName: "chevron.left")
                         .font(.body.weight(.semibold))
@@ -170,362 +225,207 @@ struct PactOnboardingView: View {
                 }
                 .accessibilityLabel(String(localized: "common.back"))
                 .accessibilityIdentifier("onboardingBackButton")
-            } else if isModalCreation, let onCancel {
-                Button {
-                    onCancel()
-                } label: {
-                    Image(systemName: "xmark")
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                        .frame(width: 44, height: 44, alignment: .leading)
-                }
-                .accessibilityLabel(String(localized: "common.close"))
-            } else {
-                Spacer().frame(width: 44, height: 44)
-            }
 
-            Spacer()
+                Spacer()
 
-            if (1...6).contains(step) {
-                VStack(spacing: 4) {
-                    Text("\(step) / 6")
-                        .font(.caption.weight(.semibold))
-                        .monospacedDigit()
-                        .foregroundStyle(PactPalette.inkSecondary)
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(PactPalette.paperRule)
-                            Capsule()
-                                .fill(activeSealColor)
-                                .frame(width: geo.size.width * CGFloat(step) / 6.0)
-                                .animation(.snappy(duration: 0.22), value: step)
-                        }
+                progressIndicator
+
+                Spacer()
+
+                if isGuidedRouteStep {
+                    Button {
+                        PactHaptics.tick()
+                        skipGuidedRoute()
+                    } label: {
+                        Text(String(localized: "common.skip"))
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(PactPalette.inkSecondary)
+                            .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
                     }
-                    .frame(width: 120, height: 5)
+                    .accessibilityIdentifier("onboardingSkipButton")
+                } else {
+                    Spacer().frame(width: 44, height: 44)
                 }
-            } else {
-                GeometryReader { geo in
-                    ZStack(alignment: .leading) {
-                        Capsule().fill(PactPalette.paperRule)
-                        Capsule()
-                            .fill(activeSealColor)
-                            .frame(width: geo.size.width * CGFloat(step + 1) / CGFloat(totalSteps))
-                            .animation(.snappy(duration: 0.22), value: step)
-                    }
-                }
-                .frame(width: 120, height: 5)
             }
-
-            Spacer()
-
-            if step > 0 {
-                Button {
-                    PactHaptics.tick()
-                    handleSkip()
-                } label: {
-                    Text(String(localized: "common.skip"))
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(PactPalette.inkSecondary)
-                        .frame(minWidth: 44, minHeight: 44, alignment: .trailing)
-                }
-                .accessibilityIdentifier("onboardingSkipButton")
-            } else {
-                Spacer().frame(width: 44, height: 44)
-            }
+            .padding(.horizontal, 16)
+            .padding(.top, 6)
+            .padding(.bottom, 4)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 6)
-        .padding(.bottom, 4)
     }
 
-    // MARK: - Step Router (16 Screens)
+    private var isGuidedRouteStep: Bool {
+        switch step {
+        case .guidedQuiz, .guidedMatch:
+            return true
+        case .welcome, .duration, .promises, .review:
+            return false
+        }
+    }
+
+    @ViewBuilder
+    private var progressIndicator: some View {
+        switch step {
+        case .duration:
+            stepProgressBar(current: 1, total: 3)
+        case .promises:
+            stepProgressBar(current: 2, total: 3)
+        case .review:
+            stepProgressBar(current: 3, total: 3)
+        case .guidedQuiz(let index):
+            stepProgressBar(current: index + 1, total: quizQuestions.count)
+        case .guidedMatch:
+            stepProgressBar(current: quizQuestions.count, total: quizQuestions.count)
+        case .welcome:
+            EmptyView()
+        }
+    }
+
+    private func stepProgressBar(current: Int, total: Int) -> some View {
+        let ratio = max(0, min(1, CGFloat(current) / CGFloat(max(1, total))))
+        return VStack(spacing: 4) {
+            Text("\(current) / \(total)")
+                .font(.caption.weight(.semibold))
+                .monospacedDigit()
+                .foregroundStyle(PactPalette.inkSecondary)
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(PactPalette.paperRule)
+                    Capsule()
+                        .fill(activeSealColor)
+                        .frame(width: geo.size.width * ratio)
+                        .animation(
+                            PactMotion.transition(reduceMotion: reduceMotion, standard: .snappy(duration: 0.22)),
+                            value: current
+                        )
+                }
+            }
+            .frame(width: 120, height: 5)
+        }
+    }
+
+    // MARK: - Step Router
 
     @ViewBuilder
     private var stepContent: some View {
         switch step {
-        case 0:
-            nameScreen
-        case 1...6:
-            binaryQuizScreen(question: PactBinaryQuestion.all[step - 1])
-        case 7:
-            quitReasonScreen
-        case 8:
-            startAndIntensityScreen
-        case 9:
-            personaCardScreen
-        case 10:
-            commitmentsEditorScreen
-        case 11:
-            sealPickerScreen
-        case 12:
-            signAndSealScreen
-        case 13:
-            reminderExplainerScreen
-        case 14:
-            letterToDay75Screen
-        default:
-            attributionScreen
+        case .welcome:
+            welcomeScreen
+        case .duration:
+            durationScreen
+        case .promises:
+            promisesScreen
+        case .review:
+            reviewAndSignScreen
+        case .guidedQuiz(let index):
+            let clamped = max(0, min(quizQuestions.count - 1, index))
+            guidedQuestion(clamped)
+        case .guidedMatch:
+            guidedMatchScreen
         }
     }
 
-    // MARK: - Screen 1 (step 0): Name + Live Initial Wax Seal (QName.dc.html)
+    // MARK: - Welcome Screen
 
-    private var nameScreen: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            Text("Pact75")
-                .font(PactFonts.frauncesBold(15))
-                .foregroundStyle(activeSealColor)
-                .padding(.top, 12)
+    private var welcomeScreen: some View {
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(spacing: 8) {
+                WaxSealView(size: 30, color: activeSealColor, label: "75", seed: 75)
+                Text("Pact75")
+                    .font(PactFonts.frauncesBold(17))
+                    .foregroundStyle(activeSealColor)
+            }
+            .padding(.top, isModalCreation ? 4 : 12)
+
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: 220)
+                .background(PactPalette.paperElevated)
+                .overlay {
+                    Image("JournalCoast")
+                        .resizable()
+                        .scaledToFill()
+                }
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                )
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "onboarding.name.title"))
-                    .font(PactFonts.frauncesBold(36))
-                    .foregroundStyle(PactPalette.inkPrimary)
-
-                Text(String(localized: "onboarding.name.subtitle"))
-                    .font(PactFonts.interRegular(16))
-                    .foregroundStyle(PactPalette.inkSecondary)
-                    .lineSpacing(3)
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "onboarding.name.fieldLabel"))
-                    .font(PactFonts.interSemiBold(13))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                TextField(String(localized: "onboarding.name.placeholder"), text: $displayName)
-                    .font(PactFonts.frauncesMedium(22))
-                    .foregroundStyle(PactPalette.inkPrimary)
-                    .textInputAutocapitalization(.words)
-                    .autocorrectionDisabled()
-                    .padding(.horizontal, 18)
-                    .frame(minHeight: 56)
-                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(activeSealColor, lineWidth: 1.5)
-                    )
-                    .accessibilityIdentifier("onboardingNameField")
-                    .onChange(of: displayName) { _, _ in
-                        guard !reduceMotion else { return }
-                        initialBounce = 0.90
-                        withAnimation(PactMotion.initialBounceSpring) {
-                            initialBounce = 1.0
-                        }
-                    }
-            }
-
-            // Horizontal compact live seal preview matching QName.dc.html
-            HStack(spacing: 12) {
-                WaxSealView(size: 48, color: activeSealColor, label: initialLetter, italicLabel: true, seed: initialLetter.hashValue)
-                    .scaleEffect(initialBounce)
-
-                Text(String(format: String(localized: "onboarding.name.sealCarryFormat"), initialLetter))
-                    .font(PactFonts.interRegular(14))
-                    .foregroundStyle(PactPalette.inkSecondary)
-                Spacer()
-            }
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 12)
-
-            Text(String(localized: "onboarding.name.footer"))
-                .font(PactFonts.interRegular(13))
-                .foregroundStyle(PactPalette.inkMuted)
-                .frame(maxWidth: .infinity, alignment: .center)
-                .padding(.top, 8)
-        }
-    }
-
-    // MARK: - Screens 2–7 (steps 1..6): 2-Column Editorial Binary Choice Cards (Q1Swipe.dc.html + M3Fly.dc.html) ⭐
-
-    private func binaryQuizScreen(question: PactBinaryQuestion) -> some View {
-        VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 6) {
-                (Text(String(localized: "quiz.thisWord"))
+                Text(String(localized: "quick.welcome.title"))
                     .font(PactFonts.frauncesBold(34))
                     .foregroundStyle(PactPalette.inkPrimary)
-                 + Text(" ")
-                 + Text(String(localized: "quiz.orWord"))
-                    .font(PactFonts.frauncesItalic(34))
-                    .foregroundStyle(activeSealColor)
-                 + Text(" ")
-                 + Text(String(localized: "quiz.thatWord"))
-                    .font(PactFonts.frauncesBold(34))
-                    .foregroundStyle(PactPalette.inkPrimary))
-                .lineLimit(2)
-                .minimumScaleFactor(0.75)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                Text(question.prompt)
+                Text(String(localized: "quick.welcome.subtitle"))
                     .font(PactFonts.interRegular(15))
                     .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-
-            HStack(spacing: 12) {
-                binaryChoiceCard(option: question.left, side: "left", questionIndex: question.id)
-                binaryChoiceCard(option: question.right, side: "right", questionIndex: question.id)
-            }
-            .offset(y: reduceMotion ? 0 : quizCardRiseOffset)
-
-            Text(question.whatItChanges)
-                .font(PactFonts.interRegular(13))
-                .foregroundStyle(PactPalette.waxDeep)
-                .lineSpacing(3)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-                .background(PactPalette.waxTerracottaSoft, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
         }
     }
 
-    private func binaryChoiceCard(option: PactBinaryChoiceOption, side: String, questionIndex: Int) -> some View {
-        let isFlying = flyingSide == side
-        let isOtherFading = flyingSide != nil && flyingSide != side
-        let flyX: CGFloat = side == "left" ? -PactMotion.binaryFlyOutDistance : PactMotion.binaryFlyOutDistance
-        let flyTilt: Double = side == "left" ? -PactMotion.binaryFlyOutTiltDegrees : PactMotion.binaryFlyOutTiltDegrees
+    // MARK: - Step 1: Duration & Start Date
 
-        return Button {
-            selectBinaryChoice(questionIndex: questionIndex, optionID: option.id, side: side)
-        } label: {
-            VStack(alignment: .leading, spacing: 0) {
-                ZStack {
-                    Color(pactHex: option.tintHex)
-                    Text(option.glyph)
-                        .font(PactFonts.latinItalic(60))
-                        .foregroundStyle(Color(pactHex: option.inkHex))
-                }
-                .frame(maxWidth: .infinity)
-                .frame(height: 172)
+    private var durationScreen: some View {
+        VStack(alignment: .leading, spacing: 22) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(String(localized: "quick.duration.title"))
+                    .font(PactTypography.onboardingTitle)
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
 
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(option.title)
-                        .font(PactFonts.frauncesBold(19))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
-                    Text(option.subtitle)
-                        .font(PactFonts.interRegular(13))
-                        .foregroundStyle(PactPalette.inkSecondary)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                }
-                .frame(maxWidth: .infinity, minHeight: 84, alignment: .topLeading)
-                .padding(14)
-                .background(PactPalette.paperCard)
+                Text(String(localized: "quick.duration.subtitle"))
+                    .font(PactFonts.interRegular(15))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .strokeBorder(isFlying ? activeSealColor : PactPalette.paperRule, lineWidth: isFlying ? 1.5 : 1)
-            )
-        }
-        .buttonStyle(.plain)
-        .scaleEffect(isFlying ? (reduceMotion ? 1.0 : 1.05) : (isOtherFading ? 0.92 : 1.0))
-        .rotationEffect(.degrees(isFlying && !reduceMotion ? flyTilt : 0))
-        .offset(x: isFlying && !reduceMotion ? flyX : 0)
-        .opacity(isOtherFading || (isFlying && reduceMotion) ? 0.0 : 1.0)
-        .accessibilityIdentifier("binaryChoice_\(questionIndex)_\(side)")
-    }
 
-    private func selectBinaryChoice(questionIndex: Int, optionID: String, side: String) {
-        guard flyingSide == nil else { return }
-        PactHaptics.selection()
-
-        switch questionIndex {
-        case 0: answers.morningPour = optionID
-        case 1: answers.movementStyle = optionID
-        case 2: answers.journalTiming = optionID
-        case 3: answers.tone = (optionID == "loudly") ? .loudly : .softly
-        case 4: answers.accountability = optionID
-        case 5: answers.memoryStyle = optionID
-        default: break
-        }
-
-        withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .easeInOut(duration: PactMotion.binaryFlyOutDuration))) {
-            flyingSide = side
-        }
-
-        let expectedStep = step
-        let delay = reduceMotion ? 0.18 : PactMotion.binaryFlyOutDuration
-        pendingTransitionWorkItem?.cancel()
-        let work = DispatchWorkItem {
-            flyingSide = nil
-            guard step == expectedStep else { return }
-            quizCardRiseOffset = reduceMotion ? 0 : PactMotion.binaryRiseInOffset
-            step = expectedStep + 1
-            withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .easeOut(duration: PactMotion.binaryRiseInDuration))) {
-                quizCardRiseOffset = 0
-            }
-        }
-        pendingTransitionWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: work)
-    }
-
-    // MARK: - Screen 8 (step 7): Why Past Attempts Faded + Matched Feature Card
-
-    private var quitReasonScreen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(String(localized: "onboarding.quit.title"))
-                .font(PactTypography.onboardingTitle)
-                .foregroundStyle(PactPalette.inkPrimary)
-
-            VStack(spacing: 10) {
-                ForEach(PactQuitReason.allCases) { reason in
-                    let selected = quitReason == reason
+            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                ForEach(durationChoices, id: \.self) { days in
+                    let selected = targetDays == days
                     Button {
                         PactHaptics.selection()
-                        quitReason = reason
-                        if reason == .tooBusy {
-                            intensity = .soft
-                        }
+                        targetDays = days
                     } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(selected ? activeSealColor : PactPalette.paperRule)
-                            Text(reason.title)
-                                .font(.body.weight(.medium))
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(alignment: .top) {
+                                Text("\(days)")
+                                    .font(PactFonts.frauncesBold(30))
+                                    .monospacedDigit()
+                                    .foregroundStyle(selected ? activeSealColor : PactPalette.inkPrimary)
+                                Spacer()
+                                Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                                    .font(.body)
+                                    .foregroundStyle(selected ? activeSealColor : PactPalette.paperRule)
+                            }
+
+                            Text(String(format: String(localized: "quick.duration.daysLabelFormat"), days))
+                                .font(PactFonts.interSemiBold(14))
                                 .foregroundStyle(PactPalette.inkPrimary)
-                                .multilineTextAlignment(.leading)
-                            Spacer()
+
+                            Text(durationNote(for: days))
+                                .font(PactFonts.interRegular(12))
+                                .foregroundStyle(PactPalette.inkSecondary)
+                                .lineLimit(2)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         .paperSheet(
-                            fill: PactPalette.paperCard,
+                            fill: selected ? PactPalette.waxTerracottaSoft : PactPalette.paperCard,
                             border: selected ? activeSealColor : PactPalette.paperRule,
-                            cornerRadius: 14,
-                            padding: 15
+                            cornerRadius: 16,
+                            padding: 14
                         )
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("quitReason_\(reason.rawValue)")
+                    .accessibilityIdentifier("durationOption_\(days)")
                 }
             }
-
-            // Matched feature reassurance card
-            HStack(spacing: 14) {
-                Image(systemName: quitReason.featureSymbol)
-                    .font(.title2)
-                    .foregroundStyle(activeSealColor)
-                    .frame(width: 34)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(quitReason.featureTitle)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                    Text(quitReason.featureDescription)
-                        .font(.footnote)
-                        .foregroundStyle(PactPalette.inkSecondary)
-                }
-                Spacer()
-            }
-            .paperSheet(fill: PactPalette.waxTerracottaSoft, border: activeSealColor.opacity(0.35), cornerRadius: 14, padding: 14)
-        }
-    }
-
-    // MARK: - Screen 9 (step 8): Start Date + Intensity + Horizon
-
-    private var startAndIntensityScreen: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(String(localized: "onboarding.schedule.title"))
-                .font(PactTypography.onboardingTitle)
-                .foregroundStyle(PactPalette.inkPrimary)
 
             VStack(alignment: .leading, spacing: 10) {
                 Text(String(localized: "onboarding.schedule.startLabel"))
@@ -547,7 +447,10 @@ struct PactOnboardingView: View {
                                 .padding(.horizontal, 6)
                                 .frame(maxWidth: .infinity)
                                 .frame(minHeight: 44)
-                                .background(selected ? PactPalette.inkPrimary : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                .background(
+                                    selected ? PactPalette.inkPrimary : PactPalette.paperCard,
+                                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                )
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                                         .strokeBorder(selected ? Color.clear : PactPalette.paperRule, lineWidth: 1)
@@ -558,858 +461,710 @@ struct PactOnboardingView: View {
                     }
                 }
 
-                Text(String(format: String(localized: "onboarding.dateSpanFormat"), targetDays, PactCalendarEngine.shortLabel(for: startDateKey), PactCalendarEngine.shortLabel(for: endDateKey)))
-                    .font(.footnote)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "onboarding.schedule.durationLabel"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                HStack(spacing: 8) {
-                    ForEach([30, 60, 75, 90], id: \.self) { days in
-                        let selected = targetDays == days
-                        Button {
-                            PactHaptics.selection()
-                            targetDays = days
-                        } label: {
-                            Text(String(format: String(localized: "onboarding.daysShortFormat"), days))
-                                .font(PactFonts.interSemiBold(14))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                                .monospacedDigit()
-                                .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 42)
-                                .background(selected ? activeSealColor : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .strokeBorder(selected ? Color.clear : PactPalette.paperRule, lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "onboarding.schedule.intensityLabel"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                ForEach(PactIntensity.allCases) { level in
-                    let selected = intensity == level
-                    Button {
-                        PactHaptics.selection()
-                        intensity = level
-                    } label: {
-                        HStack(spacing: 12) {
-                            Image(systemName: selected ? "checkmark.circle.fill" : "circle")
-                                .font(.title3)
-                                .foregroundStyle(selected ? activeSealColor : PactPalette.paperRule)
-                            VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 8) {
-                                    Text(level.title)
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(PactPalette.inkPrimary)
-                                    Text(level.taskRangeLabel)
-                                        .font(.caption.weight(.medium))
-                                        .foregroundStyle(PactPalette.inkSecondary)
-                                }
-                                Text(level.effectSummary)
-                                    .font(.caption)
-                                    .foregroundStyle(PactPalette.inkSecondary)
-                                    .multilineTextAlignment(.leading)
-                            }
-                            Spacer()
-                        }
-                        .paperSheet(
-                            fill: PactPalette.paperCard,
-                            border: selected ? activeSealColor : PactPalette.paperRule,
-                            cornerRadius: 14,
-                            padding: 14
-                        )
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityIdentifier("intensity_\(level.rawValue)")
-                }
+                Text(
+                    String(
+                        format: String(localized: "onboarding.dateSpanFormat"),
+                        targetDays,
+                        PactCalendarEngine.shortLabel(for: startDateKey),
+                        PactCalendarEngine.shortLabel(for: endDateKey)
+                    )
+                )
+                .font(.footnote)
+                .monospacedDigit()
+                .foregroundStyle(PactPalette.inkSecondary)
             }
         }
     }
 
-    // MARK: - Screen 10 (step 9, P1): Deterministic Pact Persona Card
+    private func durationNote(for days: Int) -> String {
+        switch days {
+        case 30: return String(localized: "quick.duration.30.note")
+        case 60: return String(localized: "quick.duration.60.note")
+        case 75: return String(localized: "quick.duration.75.note")
+        default: return String(localized: "quick.duration.90.note")
+        }
+    }
 
-    private var personaCardScreen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(String(localized: "onboarding.persona.title"))
-                .font(PactTypography.onboardingTitle)
-                .foregroundStyle(PactPalette.inkPrimary)
+    // MARK: - Step 2: 3–7 Editable Daily Promises
 
-            PactPersonaCardCanvas(
-                displayName: displayName,
-                persona: resolvedPersona,
-                sealColor: activeSealColor
+    private var promisesScreen: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(localized: "quick.promises.title"))
+                    .font(PactTypography.onboardingTitle)
+                    .foregroundStyle(PactPalette.inkPrimary)
+
+                Text(String(localized: "quick.promises.subtitle"))
+                    .font(PactFonts.interRegular(15))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            HStack {
+                Text(String(format: String(localized: "quick.promises.countFormat"), drafts.count))
+                    .font(PactFonts.interSemiBold(13))
+                    .monospacedDigit()
+                    .foregroundStyle(PactPalette.inkSecondary)
+
+                Spacer()
+
+                if hasNonDefaultPromises {
+                    Button {
+                        PactHaptics.tick()
+                        usedGuidedMatch = false
+                        drafts = Self.defaultPromises()
+                    } label: {
+                        Text(String(localized: "quick.promises.resetDefaults"))
+                            .font(PactFonts.interSemiBold(13))
+                            .foregroundStyle(activeSealColor)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("resetDefaultPromisesButton")
+                }
+            }
+
+            if drafts.count >= maxPromises {
+                HStack(spacing: 8) {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(PactPalette.pauseAmber)
+                    Text(String(localized: "quick.promises.maxHint"))
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                }
+                .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 12, padding: 10)
+            } else if drafts.count <= minPromises {
+                Text(String(localized: "quick.promises.minHint"))
+                    .font(PactFonts.interRegular(12))
+                    .foregroundStyle(PactPalette.inkMuted)
+            }
+
+            VStack(spacing: 0) {
+                ForEach(Array(drafts.enumerated()), id: \.element.id) { idx, item in
+                    promiseRow(item: item, index: idx)
+
+                    if idx < drafts.count - 1 {
+                        Divider().overlay(PactPalette.paperRule).padding(.leading, 62)
+                    }
+                }
+            }
+            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .strokeBorder(PactPalette.paperRule, lineWidth: 1)
             )
-            .aspectRatio(4.0 / 5.0, contentMode: .fit)
-            .accessibilityIdentifier("onboardingPersonaCard")
 
-            if let renderedPersonaImage {
-                ShareLink(
-                    item: Image(uiImage: renderedPersonaImage),
-                    preview: SharePreview(resolvedPersona.title, image: Image(uiImage: renderedPersonaImage))
-                ) {
-                    Label(String(localized: "onboarding.persona.shareCTA"), systemImage: "square.and.arrow.up")
+            if drafts.count < maxPromises {
+                Button {
+                    PactHaptics.tick()
+                    showingPromiseLibrary = true
+                } label: {
+                    Label(String(localized: "quick.promises.addCTA"), systemImage: "plus.circle.fill")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(activeSealColor)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 46)
+                        .frame(minHeight: 48)
                         .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                         .overlay(
                             RoundedRectangle(cornerRadius: 12, style: .continuous)
                                 .strokeBorder(activeSealColor.opacity(0.45), lineWidth: 1)
                         )
                 }
-                .simultaneousGesture(TapGesture().onEnded {
-                    PactTelemetry.track("persona_shared", properties: ["persona": resolvedPersona.rawValue])
-                })
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("openTaskLibraryButton")
             }
         }
     }
 
-    // MARK: - Screen 11 (step 10): Daily Commitments Editor + 5 Templates + 25-Task Library
+    private func promiseRow(item: PactCommitmentDraft, index: Int) -> some View {
+        let cat = PactTaskLibrary.category(for: item)
+        return HStack(spacing: 12) {
+            Text(cat.shortBadge)
+                .font(PactFonts.interBold(10))
+                .foregroundStyle(Color(pactHex: cat.badgeInkHex))
+                .frame(width: 36, height: 34)
+                .background(Color(pactHex: cat.badgeTintHex), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
 
-    private var commitmentsEditorScreen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "onboarding.step2.title"))
-                    .font(PactTypography.onboardingTitle)
+            VStack(alignment: .leading, spacing: 2) {
+                TextField(String(localized: "quick.promises.namePlaceholder"), text: titleBinding(for: item.id))
+                    .font(PactFonts.interMedium(15))
                     .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.editor.subtitle"))
-                    .font(.subheadline)
+                    .submitLabel(.done)
+                    .accessibilityIdentifier("promiseTitleField_\(index)")
+
+                Text(commitmentMetaLabel(item))
+                    .font(PactFonts.interRegular(12))
+                    .monospacedDigit()
                     .foregroundStyle(PactPalette.inkSecondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
 
-            // 5 template pills
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) {
-                    ForEach(PactTemplateKind.allCases) { tpl in
-                        let selected = selectedTemplate == tpl
-                        Button {
-                            PactHaptics.selection()
-                            selectedTemplate = tpl
-                            hasCustomizedDrafts = true
-                            drafts = PactTaskLibrary.buildCommitments(template: tpl, answers: answers)
-                        } label: {
-                            Text(tpl.title)
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
-                                .padding(.horizontal, 14)
-                                .frame(minHeight: 38)
-                                .background(selected ? PactPalette.inkPrimary : PactPalette.paperCard, in: Capsule())
-                                .overlay(
-                                    Capsule().strokeBorder(selected ? Color.clear : PactPalette.paperRule, lineWidth: 1)
-                                )
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("templatePill_\(tpl.rawValue)")
+            Spacer(minLength: 4)
+
+            if item.kind == .water || item.kind == .pages || item.kind == .minutes {
+                HStack(spacing: 6) {
+                    Button {
+                        adjustTarget(id: item.id, delta: -item.stepValue)
+                    } label: {
+                        Image(systemName: "minus")
+                            .font(.caption.weight(.bold))
+                            .frame(width: 30, height: 30)
+                            .background(PactPalette.paperElevated, in: Circle())
                     }
-                }
-            }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("promiseMinus_\(index)")
 
-            if drafts.count >= PactTaskLibrary.maxCommitmentsPerPact {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(PactPalette.pauseAmber)
-                    Text(String(localized: "onboarding.editor.maxReachedHint"))
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                }
-                .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 12, padding: 10)
-            }
-
-            // Active commitments list with target adjuster & remove button
-            VStack(spacing: 0) {
-                ForEach(Array(drafts.enumerated()), id: \.element.id) { idx, item in
-                    HStack(spacing: 12) {
-                        let cat = PactTaskLibrary.category(for: item)
-                        Text(cat.shortBadge)
-                            .font(PactFonts.interBold(10))
-                            .foregroundStyle(Color(pactHex: cat.badgeInkHex))
-                            .frame(width: 36, height: 34)
-                            .background(Color(pactHex: cat.badgeTintHex), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(item.title)
-                                .font(PactFonts.interMedium(15))
-                                .foregroundStyle(PactPalette.inkPrimary)
-                                .lineLimit(2)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text(commitmentMetaLabel(item))
-                                .font(PactFonts.interRegular(12))
-                                .foregroundStyle(PactPalette.inkSecondary)
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.85)
-                        }
-
-                        Spacer(minLength: 6)
-
-                        if item.kind == .water || item.kind == .pages || item.kind == .minutes {
-                            HStack(spacing: 6) {
-                                Button {
-                                    adjustTarget(at: idx, delta: -item.stepValue)
-                                } label: {
-                                    Image(systemName: "minus")
-                                        .font(.caption.weight(.bold))
-                                        .frame(width: 28, height: 28)
-                                        .background(PactPalette.paperElevated, in: Circle())
-                                }
-                                .buttonStyle(.plain)
-
-                                Button {
-                                    adjustTarget(at: idx, delta: item.stepValue)
-                                } label: {
-                                    Image(systemName: "plus")
-                                        .font(.caption.weight(.bold))
-                                        .frame(width: 28, height: 28)
-                                        .background(PactPalette.paperElevated, in: Circle())
-                                }
-                                .buttonStyle(.plain)
-                            }
-                            .foregroundStyle(PactPalette.inkPrimary)
-                            .fixedSize(horizontal: true, vertical: false)
-                        }
-
-                        if drafts.count > 1 {
-                            Button {
-                                PactHaptics.tick()
-                                hasCustomizedDrafts = true
-                                drafts.remove(at: idx)
-                            } label: {
-                                Image(systemName: "xmark.circle.fill")
-                                    .foregroundStyle(PactPalette.inkMuted.opacity(0.75))
-                                    .frame(width: 28, height: 28)
-                            }
-                            .buttonStyle(.plain)
-                        }
+                    Button {
+                        adjustTarget(id: item.id, delta: item.stepValue)
+                    } label: {
+                        Image(systemName: "plus")
+                            .font(.caption.weight(.bold))
+                            .frame(width: 30, height: 30)
+                            .background(PactPalette.paperElevated, in: Circle())
                     }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-
-                    if idx < drafts.count - 1 {
-                        Divider().overlay(PactPalette.paperRule).padding(.leading, 50)
-                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("promisePlus_\(index)")
                 }
-            }
-            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-            )
-
-            Button {
-                PactHaptics.tick()
-                hasCustomizedDrafts = true
-                showingTaskLibrary = true
-            } label: {
-                Label(String(localized: "onboarding.editor.openLibrary"), systemImage: "plus.circle.fill")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(activeSealColor)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 48)
-                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .strokeBorder(activeSealColor.opacity(0.45), lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("openTaskLibraryButton")
-        }
-    }
-
-    // MARK: - Screen 12 (step 11, P1): Choose Your Wax Seal (4 Colors + 4 Emblems)
-
-    private var sealPickerScreen: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "onboarding.seal.title"))
-                    .font(PactTypography.onboardingTitle)
-                    .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.seal.subtitle"))
-                    .font(.subheadline)
-                    .foregroundStyle(PactPalette.inkSecondary)
+                .foregroundStyle(PactPalette.inkPrimary)
+                .fixedSize(horizontal: true, vertical: false)
             }
 
-            VStack(spacing: 10) {
-                WaxSealView(
-                    size: 132,
-                    color: activeSealColor,
-                    label: selectedEmblem == .initial ? initialLetter : nil,
-                    systemImage: selectedEmblem.systemImage,
-                    seed: 75
-                )
-                .scaleEffect(sealPreviewScale)
-                .rotationEffect(.degrees(sealPreviewTwist))
-
-                Text("\(selectedSealColor.displayName) • \(selectedEmblem.displayName)")
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 20)
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 16)
-
-            // 4 Wax Colors
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "onboarding.seal.colorLabel"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                HStack(spacing: 12) {
-                    ForEach(PactSealColor.allCases) { col in
-                        let selected = selectedSealColor == col
-                        Button {
-                            selectedSealColor = col
-                            hasCustomizedSealColor = true
-                            animateSealPreview()
-                        } label: {
-                            VStack(spacing: 6) {
-                                Circle()
-                                    .fill(PactPalette.color(for: col))
-                                    .frame(width: 44, height: 44)
-                                    .overlay(
-                                        Circle()
-                                            .strokeBorder(.white, lineWidth: selected ? 3 : 0)
-                                            .padding(2)
-                                    )
-                                    .overlay(
-                                        Circle()
-                                            .strokeBorder(selected ? PactPalette.inkPrimary : Color.clear, lineWidth: 2)
-                                    )
-                                Text(col.displayName)
-                                    .font(PactFonts.interMedium(12))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .foregroundStyle(PactPalette.inkPrimary)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("sealColor_\(col.stableKey)")
-                    }
-                }
-            }
-
-            // 4 Emblems (Flower marked Pro)
-            VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "onboarding.seal.emblemLabel"))
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                HStack(spacing: 10) {
-                    ForEach(PactSealEmblem.allCases) { emb in
-                        let selected = selectedEmblem == emb
-                        let isLockedPro = emb.isProOnly && !store.isPro
-                        Button {
-                            if isLockedPro {
-                                PactHaptics.tick()
-                                showingProEmblemNote = true
-                            } else {
-                                showingProEmblemNote = false
-                                selectedEmblem = emb
-                                animateSealPreview()
-                            }
-                        } label: {
-                            VStack(spacing: 6) {
-                                ZStack(alignment: .topTrailing) {
-                                    Group {
-                                        if let img = emb.systemImage {
-                                            Image(systemName: img)
-                                                .font(.title3)
-                                        } else {
-                                            Text(initialLetter)
-                                                .font(PactFonts.numeralBold(20))
-                                        }
-                                    }
-                                    .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(height: 48)
-                                    .background(selected ? activeSealColor : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .strokeBorder(selected ? activeSealColor : PactPalette.paperRule, lineWidth: 1)
-                                    )
-
-                                    if isLockedPro {
-                                        Text("Pro")
-                                            .font(.system(size: 9, weight: .bold))
-                                            .foregroundStyle(.white)
-                                            .padding(.horizontal, 5)
-                                            .padding(.vertical, 2)
-                                            .background(PactPalette.inkPrimary, in: Capsule())
-                                            .offset(x: -4, y: 4)
-                                    }
-                                }
-                                Text(emb.displayName)
-                                    .font(PactFonts.interMedium(12))
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .foregroundStyle(PactPalette.inkPrimary)
-                            }
-                            .frame(maxWidth: .infinity)
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("sealEmblem_\(emb.rawValue)")
-                    }
-                }
-
-                if showingProEmblemNote {
-                    Text(String(localized: "onboarding.seal.proEmblemHint"))
-                        .font(.caption)
-                        .foregroundStyle(PactPalette.inkSecondary)
-                }
-            }
-        }
-    }
-
-    // MARK: - Screen 13 (step 12): Sign + Long-Press Wax Seal ⭐
-
-    private var signAndSealScreen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "onboarding.step3.title"))
-                    .font(PactTypography.onboardingTitle)
-                    .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.sign.subtitle"))
-                    .font(.subheadline)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-
-            // Contract Summary
-            VStack(alignment: .leading, spacing: 12) {
-                Text(pactTitle)
-                    .font(PactTypography.sectionHeading)
-                    .foregroundStyle(PactPalette.inkPrimary)
-
-                Text(String(format: String(localized: "onboarding.dateSpanFormat"), targetDays, PactCalendarEngine.shortLabel(for: startDateKey), PactCalendarEngine.shortLabel(for: endDateKey)))
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                Divider().overlay(PactPalette.paperRule)
-
-                VStack(alignment: .leading, spacing: 7) {
-                    ForEach(drafts) { item in
-                        HStack(spacing: 8) {
-                            Image(systemName: item.symbolName)
-                                .font(.caption)
-                                .foregroundStyle(PactPalette.sageForest)
-                                .frame(width: 18)
-                            Text(item.title)
-                                .font(.subheadline)
-                                .foregroundStyle(PactPalette.inkPrimary)
-                            Spacer()
-                        }
-                    }
-                }
-
-                Divider().overlay(PactPalette.paperRule)
-
-                // PencilKit Finger Signature Pad
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text(String(localized: "onboarding.sign.signatureLabel"))
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(PactPalette.inkSecondary)
-                        Spacer()
-                        if hasSignature {
-                            Button(String(localized: "onboarding.sign.clear")) {
-                                signatureClearToken += 1
-                            }
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(activeSealColor)
-                        }
-                    }
-
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(PactPalette.paperCanvas)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(PactPalette.paperRule, style: StrokeStyle(lineWidth: 1, dash: [4]))
-                            )
-                        if !hasSignature {
-                            Text(String(localized: "onboarding.sign.drawHint"))
-                                .font(.caption)
-                                .foregroundStyle(PactPalette.inkMuted)
-                        }
-                        SignatureCanvasView(
-                            hasDrawing: $hasSignature,
-                            clearToken: $signatureClearToken,
-                            drawingData: $signatureData
-                        )
-                        .clipShape(.rect(cornerRadius: 10))
-                    }
-                    .frame(height: 92)
-                }
-            }
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 16)
-
-            // Long-press 1000ms Wax Seal ⭐
-            LongPressWaxSealButton(
-                sealColor: activeSealColor,
-                label: selectedEmblem == .initial ? initialLetter : nil,
-                systemImage: selectedEmblem.systemImage
-            ) {
-                guard step == 12 else { return }
-                pactAlreadySealed = true
-                goToStep(13)
-            }
-            .frame(maxWidth: .infinity)
-            .padding(.top, 4)
-
-            // Optional Witness invite (system share sheet)
-            ShareLink(
-                item: String(format: String(localized: "onboarding.sign.witnessShareBody"), pactTitle, targetDays)
-            ) {
-                HStack(spacing: 8) {
-                    Image(systemName: "person.badge.plus")
-                    Text(String(localized: "onboarding.sign.addWitness"))
-                        .font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(answers.prefersWitness ? activeSealColor : PactPalette.inkSecondary)
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 8)
-            }
-        }
-    }
-
-    // MARK: - Screen 14 (step 13): Reminder Explainer (Permission ONLY on tap)
-
-    private var reminderExplainerScreen: some View {
-        let person = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let previewName = person.isEmpty ? String(localized: "onboarding.name.defaultPreview") : person
-        let timeLabel = answers.defaultReminderTimeString
-
-        return VStack(alignment: .leading, spacing: 20) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(String(localized: "onboarding.reminder.title"))
-                    .font(PactTypography.onboardingTitle)
-                    .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.reminder.subtitle"))
-                    .font(.body)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-
-            // Sample iOS Notification Preview Card
-            HStack(spacing: 12) {
-                WaxSealView(size: 42, color: activeSealColor, label: "75", seed: 14)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
-                        Text("Pact75")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(PactPalette.inkPrimary)
-                        Spacer()
-                        Text(timeLabel)
-                            .font(.caption)
-                            .foregroundStyle(PactPalette.inkMuted)
-                    }
-                    Text(String(format: String(localized: "onboarding.reminder.sampleBodyFormat"), previewName))
-                        .font(.footnote)
-                        .foregroundStyle(PactPalette.inkSecondary)
-                }
-            }
-            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
-
-            HStack(spacing: 10) {
-                Image(systemName: "bell.badge")
-                    .foregroundStyle(PactPalette.sageForest)
-                Text(String(localized: "onboarding.reminder.promise"))
-                    .font(.footnote)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-            .padding(.top, 4)
-
-            VStack(spacing: 10) {
+            if drafts.count > minPromises {
                 Button {
-                    enableReminderAndContinue()
+                    removePromise(id: item.id)
                 } label: {
-                    Text(String(format: String(localized: "onboarding.reminder.enableCTAFormat"), timeLabel))
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
-                        .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(PactPalette.inkMuted.opacity(0.75))
+                        .frame(width: 28, height: 28)
                 }
-                .accessibilityIdentifier("onboardingEnableReminderButton")
-
-                Button {
-                    PactHaptics.tick()
-                    PactTelemetry.track("notification_opt_in", properties: ["opted_in": false])
-                    goToStep(14)
-                } label: {
-                    Text(String(localized: "onboarding.reminder.notNow"))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(PactPalette.inkSecondary)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
-                }
-                .accessibilityIdentifier("onboardingReminderNotNowButton")
+                .buttonStyle(.plain)
+                .accessibilityLabel(String(localized: "common.remove"))
+                .accessibilityIdentifier("promiseRemove_\(index)")
             }
-            .padding(.top, 12)
         }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
     }
 
-    // MARK: - Screen 15 (step 14, P1): Letter to Day 75 ⭐
+    // MARK: - Step 3: Review & Tap Sign -> Day 1
 
-    private var letterToDay75Screen: some View {
+    private var reviewAndSignScreen: some View {
+        let trimmedLetter = letterText.trimmingCharacters(in: .whitespacesAndNewlines)
         let openDateLabel = PactCalendarEngine.shortLabel(for: endDateKey)
 
         return VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(String(format: String(localized: "onboarding.letter.titleFormat"), targetDays))
+                Text(String(localized: "quick.review.title"))
                     .font(PactTypography.onboardingTitle)
                     .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.letter.subtitle"))
-                    .font(.subheadline)
+
+                Text(String(localized: "quick.review.subtitle"))
+                    .font(PactFonts.interRegular(15))
                     .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            if isLetterSealed {
-                Day75EnvelopeSealView(
-                    sealColor: activeSealColor,
-                    emblem: selectedEmblem,
-                    initialLetter: initialLetter,
-                    openDateLabel: openDateLabel,
-                    isSealed: true
-                )
-                .padding(.vertical, 12)
+            // Contract Summary Card (single flat paper sheet, zero nested cards)
+            VStack(alignment: .leading, spacing: 14) {
+                HStack(spacing: 14) {
+                    WaxSealView(
+                        size: 54,
+                        color: activeSealColor,
+                        label: initialLetter,
+                        italicLabel: true,
+                        seed: initialLetter.hashValue
+                    )
+                    .scaleEffect(initialBounce)
 
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(pactTitle)
+                            .font(PactTypography.sectionHeading)
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(
+                            String(
+                                format: String(localized: "onboarding.dateSpanFormat"),
+                                targetDays,
+                                PactCalendarEngine.shortLabel(for: startDateKey),
+                                openDateLabel
+                            )
+                        )
+                        .font(.caption.weight(.medium))
+                        .monospacedDigit()
+                        .foregroundStyle(PactPalette.inkSecondary)
+                    }
+                }
+
+                Divider().overlay(PactPalette.paperRule)
+
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(drafts) { item in
+                        HStack(spacing: 10) {
+                            Image(systemName: item.symbolName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(PactPalette.sageForest)
+                                .frame(width: 18)
+                            Text(item.title)
+                                .font(PactFonts.interMedium(14))
+                                .foregroundStyle(PactPalette.inkPrimary)
+                            Spacer(minLength: 8)
+                            Text(commitmentMetaLabel(item))
+                                .font(PactFonts.interRegular(12))
+                                .monospacedDigit()
+                                .foregroundStyle(PactPalette.inkSecondary)
+                        }
+                    }
+                }
+
+                Divider().overlay(PactPalette.paperRule)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(String(localized: "quick.review.nameLabel"))
+                        .font(PactFonts.interSemiBold(12))
+                        .foregroundStyle(PactPalette.inkSecondary)
+
+                    TextField(String(localized: "onboarding.name.placeholder"), text: $displayName)
+                        .font(PactFonts.frauncesMedium(19))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .textInputAutocapitalization(.words)
+                        .autocorrectionDisabled()
+                        .submitLabel(.done)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 44)
+                        .background(PactPalette.paperCanvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .accessibilityIdentifier("onboardingNameField")
+                        .onChange(of: displayName) { _, _ in
+                            guard !reduceMotion else { return }
+                            initialBounce = 0.90
+                            withAnimation(PactMotion.initialBounceSpring) {
+                                initialBounce = 1.0
+                            }
+                        }
+                }
+            }
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 16)
+
+            // Optional Letter to Future You (preserved cleanly as a sibling paper sheet)
+            VStack(alignment: .leading, spacing: 12) {
+                Button {
+                    PactHaptics.tick()
+                    withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .snappy(duration: 0.22))) {
+                        showOptionalLetter.toggle()
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "envelope")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(activeSealColor)
+
+                        Text(String(format: String(localized: "quick.review.letterToggleFormat"), targetDays))
+                            .font(PactFonts.interSemiBold(14))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .multilineTextAlignment(.leading)
+
+                        Spacer(minLength: 6)
+
+                        if !trimmedLetter.isEmpty {
+                            Text(String(localized: "quick.review.letterSavedBadge"))
+                                .font(PactFonts.interSemiBold(11))
+                                .foregroundStyle(PactPalette.sageForest)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(PactPalette.sageSoft, in: Capsule())
+                        }
+
+                        Image(systemName: showOptionalLetter ? "chevron.up" : "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(PactPalette.inkMuted)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("onboardingLetterToggleButton")
+
+                if showOptionalLetter {
+                    Divider().overlay(PactPalette.paperRule)
+
+                    TextField(String(localized: "onboarding.letter.placeholder"), text: $letterText, axis: .vertical)
+                        .lineLimit(3...6)
+                        .font(PactFonts.interRegular(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .padding(12)
+                        .background(PactPalette.paperCanvas, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .accessibilityIdentifier("onboardingLetterField")
+
+                    Text(String(format: String(localized: "onboarding.letter.opensFormat"), openDateLabel))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(PactPalette.inkMuted)
+                }
+            }
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
+        }
+    }
+
+    // MARK: - Optional Secondary Quiz (Content Recommendations Only)
+
+    private func guidedQuestion(_ index: Int) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Text(quizQuestions[index]).font(PactTypography.onboardingTitle)
+                .foregroundStyle(PactPalette.inkPrimary).fixedSize(horizontal: false, vertical: true)
+            Color.clear.frame(height: 120)
+                .overlay {
+                    Image(["JournalCafe", "JournalCoast", "JournalTrail", "JournalBook"][index])
+                        .resizable().scaledToFill()
+                }.clipped().accessibilityHidden(true)
+            ForEach(choices[index].indices, id: \.self) { option in
+                let selected = picks[index] == option
+                Button {
+                    picks[index] = option
+                    PactHaptics.selection()
+                } label: {
+                    HStack(spacing: 12) {
+                        Text(choices[index][option])
+                            .font(.body.weight(.medium)).multilineTextAlignment(.leading)
+                            .foregroundStyle(PactPalette.inkPrimary)
+                        Spacer()
+                        Image(systemName: selected ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(selected ? activeSealColor : PactPalette.inkMuted)
+                    }
+                    .frame(minHeight: 48).padding(.horizontal, 14).padding(.vertical, 4)
+                    .background(selected ? PactPalette.waxTerracottaSoft : PactPalette.paperCard,
+                                in: RoundedRectangle(cornerRadius: 14))
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .accessibilityIdentifier("fitChoice_\(index)_\(option)")
+            }
+        }
+    }
+
+    private var guidedMatchScreen: some View {
+        let matched = recommendedPromises
+        return VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(String(localized: "quick.match.title"))
+                    .font(PactTypography.onboardingTitle)
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(String(localized: "quick.match.subtitle"))
+                    .font(PactFonts.interRegular(15))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            PactPersonaCardCanvas(
+                displayName: displayName,
+                persona: resolvedPersona,
+                sealColor: activeSealColor
+            )
+            .accessibilityIdentifier("onboardingPersonaCard")
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text(String(localized: "quick.match.promisesHeading"))
+                    .font(PactFonts.interSemiBold(13))
+                    .foregroundStyle(PactPalette.inkSecondary)
+
+                VStack(spacing: 0) {
+                    ForEach(Array(matched.enumerated()), id: \.element.id) { idx, item in
+                        HStack(spacing: 10) {
+                            Image(systemName: item.symbolName)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(PactPalette.sageForest)
+                                .frame(width: 20)
+                            Text(item.title)
+                                .font(PactFonts.interMedium(14))
+                                .foregroundStyle(PactPalette.inkPrimary)
+                            Spacer(minLength: 6)
+                            Text(commitmentMetaLabel(item))
+                                .font(PactFonts.interRegular(12))
+                                .monospacedDigit()
+                                .foregroundStyle(PactPalette.inkSecondary)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 11)
+
+                        if idx < matched.count - 1 {
+                            Divider().overlay(PactPalette.paperRule).padding(.leading, 44)
+                        }
+                    }
+                }
+                .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                )
+            }
+        }
+    }
+
+    // MARK: - Sticky Bottom Action Bar
+
+    private var bottomActionBar: some View {
+        VStack(spacing: 0) {
+            Divider().overlay(PactPalette.paperRule)
+
+            switch step {
+            case .welcome:
                 VStack(spacing: 10) {
                     Button {
                         PactHaptics.tap()
-                        goToStep(15)
+                        enteredFromGuidedMatch = false
+                        goTo(.duration)
                     } label: {
-                        Text(String(localized: "common.continue"))
+                        Text(String(localized: "quick.welcome.primaryCTA"))
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 54)
+                            .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("onboardingQuickStartButton")
+
+                    Button {
+                        PactHaptics.tick()
+                        goTo(.guidedQuiz(0))
+                    } label: {
+                        Text(String(localized: "quick.welcome.secondaryQuizCTA"))
+                            .font(PactFonts.interSemiBold(15))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 48)
+                            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("onboardingStartQuizButton")
+
+                    Text(String(localized: "quick.welcome.footnote"))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(PactPalette.inkMuted)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 2)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+
+            case .duration:
+                primaryBottomButton(
+                    title: String(localized: "common.continue"),
+                    identifier: "onboardingNextButton",
+                    isEnabled: true
+                ) {
+                    PactHaptics.tap()
+                    goTo(.promises)
+                }
+
+            case .promises:
+                primaryBottomButton(
+                    title: String(localized: "common.continue"),
+                    identifier: "onboardingNextButton",
+                    isEnabled: canContinueFromPromises
+                ) {
+                    PactHaptics.tap()
+                    goTo(.review)
+                }
+
+            case .review:
+                Button {
+                    finalizeAndCreatePact()
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "seal.fill")
+                            .font(.subheadline.weight(.semibold))
+                        Text(String(localized: "quick.review.signCTA"))
+                            .font(.headline)
+                    }
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 54)
+                    .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain)
+                .disabled(didCompletePact)
+                .accessibilityIdentifier("onboardingSignPactButton")
+                .padding(.horizontal, 20)
+                .padding(.vertical, 14)
+
+            case .guidedQuiz(let index):
+                let isLast = index >= quizQuestions.count - 1
+                primaryBottomButton(
+                    title: isLast ? String(localized: "quick.quiz.seeMyMatch") : String(localized: "common.continue"),
+                    identifier: isLast ? "onboardingSeeMyMatchButton" : "onboardingNextButton",
+                    isEnabled: true
+                ) {
+                    PactHaptics.tap()
+                    if isLast {
+                        goTo(.guidedMatch)
+                    } else {
+                        goTo(.guidedQuiz(index + 1))
+                    }
+                }
+
+            case .guidedMatch:
+                VStack(spacing: 8) {
+                    Button {
+                        PactHaptics.tap()
+                        drafts = recommendedPromises
+                        usedGuidedMatch = true
+                        enteredFromGuidedMatch = true
+                        goTo(.duration)
+                    } label: {
+                        Text(String(localized: "quick.match.useCTA"))
                             .font(.headline)
                             .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: 52)
                             .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
                     }
-                    .accessibilityIdentifier("onboardingLetterContinueButton")
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("onboardingUseMatchButton")
 
                     Button {
                         PactHaptics.tick()
-                        pendingTransitionWorkItem?.cancel()
-                        pendingTransitionWorkItem = nil
-                        isLetterSealed = false
+                        drafts = Self.defaultPromises()
+                        usedGuidedMatch = false
+                        enteredFromGuidedMatch = true
+                        goTo(.duration)
                     } label: {
-                        Text(String(localized: "onboarding.letter.editCTA"))
-                            .font(.subheadline.weight(.semibold))
+                        Text(String(localized: "quick.match.keepSimpleCTA"))
+                            .font(PactFonts.interMedium(14))
                             .foregroundStyle(PactPalette.inkSecondary)
                             .frame(maxWidth: .infinity)
-                            .frame(minHeight: 44)
-                    }
-                    .accessibilityIdentifier("onboardingLetterEditButton")
-                }
-            } else {
-                TextField(String(localized: "onboarding.letter.placeholder"), text: $letterText, axis: .vertical)
-                    .lineLimit(5...9)
-                    .font(.body)
-                    .foregroundStyle(PactPalette.inkPrimary)
-                    .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 16)
-                    .accessibilityIdentifier("onboardingLetterField")
-
-                Button {
-                    sealLetterAndContinue()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: "envelope.fill")
-                        Text(String(localized: "onboarding.letter.sealCTA"))
-                            .font(.headline)
-                    }
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: 52)
-                    .background(
-                        letterText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? PactPalette.inkPrimary : activeSealColor,
-                        in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    )
-                }
-                .accessibilityIdentifier("onboardingSealLetterButton")
-            }
-        }
-    }
-
-    // MARK: - Screen 16 (step 15): Attribution Source -> Start Day 1
-
-    private var attributionScreen: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(String(localized: "onboarding.attribution.title"))
-                    .font(PactTypography.onboardingTitle)
-                    .foregroundStyle(PactPalette.inkPrimary)
-                Text(String(localized: "onboarding.attribution.subtitle"))
-                    .font(.subheadline)
-                    .foregroundStyle(PactPalette.inkSecondary)
-            }
-
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                ForEach(PactTaskLibrary.attributionOptions, id: \.self) { source in
-                    let selected = selectedAttribution == source
-                    Button {
-                        PactHaptics.selection()
-                        selectedAttribution = source
-                    } label: {
-                        Text(PactTaskLibrary.localizedAttributionLabel(for: source))
-                            .font(PactFonts.interSemiBold(14))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                            .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
-                            .padding(.horizontal, 8)
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: 48)
-                            .background(selected ? activeSealColor : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .strokeBorder(selected ? activeSealColor : PactPalette.paperRule, lineWidth: 1)
-                            )
+                            .frame(minHeight: 40)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityIdentifier("attribution_\(source)")
+                    .accessibilityIdentifier("onboardingKeepDefaultsButton")
                 }
-            }
-        }
-    }
-
-    // MARK: - Bottom Bar
-
-    private var shouldShowPrimaryBottomBar: Bool {
-        // Binary quiz (1..6), Sign+LongPress (12), Reminder (13), and Letter (14) have dedicated in-page controls
-        ![1, 2, 3, 4, 5, 6, 12, 13, 14].contains(step)
-    }
-
-    private var bottomActionBar: some View {
-        VStack(spacing: 0) {
-            Divider().overlay(PactPalette.paperRule)
-
-            if step == 15 {
-                Button {
-                    finalizeAndCreatePact()
-                } label: {
-                    Text(String(localized: "onboarding.startDayOneCTA"))
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 54)
-                        .background(activeSealColor, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .accessibilityIdentifier("onboardingStartDayOneButton")
                 .padding(.horizontal, 20)
-                .padding(.vertical, 14)
-            } else {
-                Button {
-                    PactHaptics.tap()
-                    goToStep(step + 1)
-                } label: {
-                    Text(step == 9 ? String(localized: "onboarding.persona.looksLikeMe") : String(localized: "common.continue"))
-                        .font(.headline)
-                        .foregroundStyle(.white)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 52)
-                        .background(PactPalette.inkPrimary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                }
-                .accessibilityIdentifier("onboardingNextButton")
-                .padding(.horizontal, 20)
-                .padding(.vertical, 14)
+                .padding(.vertical, 12)
             }
         }
         .background(PactPalette.paperCanvas)
     }
 
-    // MARK: - Actions & Helpers
+    private func primaryBottomButton(
+        title: String,
+        identifier: String,
+        isEnabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: 52)
+                .background(
+                    isEnabled ? activeSealColor : PactPalette.inkMuted.opacity(0.45),
+                    in: RoundedRectangle(cornerRadius: 14, style: .continuous)
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .accessibilityIdentifier(identifier)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+    }
 
-    private func goToStep(_ next: Int) {
-        pendingTransitionWorkItem?.cancel()
-        pendingTransitionWorkItem = nil
-        flyingSide = nil
-        withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .snappy(duration: 0.24))) {
-            step = max(0, min(totalSteps - 1, next))
+    // MARK: - Navigation & Helpers
+
+    private func applyStepOverride(_ override: Int?) {
+        guard let override else { return }
+        switch override {
+        case 0:
+            step = .welcome
+        case 1...4:
+            step = .guidedQuiz(min(quizQuestions.count - 1, override - 1))
+        case 7:
+            step = .guidedQuiz(quizQuestions.count - 1)
+        case 8:
+            step = .duration
+        case 9:
+            step = .guidedMatch
+        case 10:
+            step = .promises
+        case 14:
+            showOptionalLetter = true
+            step = .review
+        default:
+            step = .review
         }
     }
 
-    private func handleSkip() {
-        if step == 15 {
-            finalizeAndCreatePact()
-        } else if (1...6).contains(step) {
-            // Skipping binary quiz jumps smoothly to step + 1 with safe defaults
-            goToStep(step + 1)
-        } else if step == 12 {
-            // Skip signature -> proceed to Reminder
-            goToStep(13)
-        } else {
-            goToStep(step + 1)
+    private func goTo(_ next: OnboardingStep) {
+        withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .snappy(duration: 0.22))) {
+            step = next
         }
     }
 
-    private func animateSealPreview() {
-        PactHaptics.selection()
-        guard !reduceMotion else { return }
-        sealPreviewScale = 0.96
-        sealPreviewTwist = 3.0
-        withAnimation(PactMotion.emblemChangeSpring) {
-            sealPreviewScale = 1.0
-            sealPreviewTwist = 0
+    private func goBack() {
+        switch step {
+        case .welcome:
+            break
+        case .duration:
+            goTo(enteredFromGuidedMatch ? .guidedMatch : .welcome)
+        case .promises:
+            goTo(.duration)
+        case .review:
+            goTo(.promises)
+        case .guidedQuiz(let index):
+            if index <= 0 {
+                goTo(.welcome)
+            } else {
+                goTo(.guidedQuiz(index - 1))
+            }
+        case .guidedMatch:
+            goTo(.guidedQuiz(quizQuestions.count - 1))
         }
     }
 
-    private func enableReminderAndContinue() {
-        PactHaptics.tap()
-        reminderHour = answers.defaultReminderHour
-        reminderMinute = answers.defaultReminderMinute
-        reminderEnabled = true
-        PactTelemetry.track("notification_opt_in", properties: [
-            "opted_in": true,
-            "time": answers.defaultReminderTimeString
-        ])
-        Task {
-            await PactReminderScheduler.scheduleDailyReminder(
-                enabled: true,
-                hour: reminderHour,
-                minute: reminderMinute
-            )
-        }
-        goToStep(14)
+    private func skipGuidedRoute() {
+        enteredFromGuidedMatch = false
+        usedGuidedMatch = false
+        drafts = Self.defaultPromises()
+        goTo(.duration)
     }
 
-    private func sealLetterAndContinue() {
-        let trimmed = letterText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else {
-            goToStep(15)
-            return
-        }
-        PactHaptics.envelopeSeal()
-        withAnimation(PactMotion.transition(reduceMotion: reduceMotion, standard: .easeInOut(duration: PactMotion.envelopeSealDuration))) {
-            isLetterSealed = true
-        }
-        let expectedStep = step
-        pendingTransitionWorkItem?.cancel()
-        let work = DispatchWorkItem {
-            guard step == expectedStep else { return }
-            goToStep(15)
-        }
-        pendingTransitionWorkItem = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + (reduceMotion ? 0.35 : PactMotion.envelopeSealDuration + 0.15), execute: work)
+    private func titleBinding(for id: UUID) -> Binding<String> {
+        Binding(
+            get: { drafts.first(where: { $0.id == id })?.title ?? "" },
+            set: { newValue in
+                if let idx = drafts.firstIndex(where: { $0.id == id }) {
+                    drafts[idx].title = newValue
+                }
+            }
+        )
     }
 
-    private func adjustTarget(at index: Int, delta: Double) {
-        guard drafts.indices.contains(index) else { return }
+    private func adjustTarget(id: UUID, delta: Double) {
+        guard let idx = drafts.firstIndex(where: { $0.id == id }) else { return }
         PactHaptics.tick()
-        hasCustomizedDrafts = true
-        let next = max(drafts[index].stepValue, drafts[index].targetValue + delta)
-        drafts[index].targetValue = next
+        let next = max(drafts[idx].stepValue, drafts[idx].targetValue + delta)
+        drafts[idx].targetValue = next
+    }
+
+    private func removePromise(id: UUID) {
+        guard drafts.count > minPromises,
+              let idx = drafts.firstIndex(where: { $0.id == id }) else { return }
+        PactHaptics.tick()
+        drafts.remove(at: idx)
     }
 
     private func commitmentMetaLabel(_ draft: PactCommitmentDraft) -> String {
@@ -1417,11 +1172,14 @@ struct PactOnboardingView: View {
         case .check:
             return String(localized: "commitment.kind.check")
         case .water:
+            if waterUnit == .oz {
+                return String(format: String(localized: "quick.unit.flOzFormat"), Int(draft.targetValue.rounded()))
+            }
             return waterUnit.formatAmount(fromOz: draft.targetValue)
         case .pages:
-            return String(format: String(localized: "commitment.pagesTargetFormat"), Int(draft.targetValue))
+            return String(format: String(localized: "commitment.pagesTargetFormat"), Int(draft.targetValue.rounded()))
         case .minutes:
-            return String(format: String(localized: "commitment.minutesTargetFormat"), Int(draft.targetValue))
+            return String(format: String(localized: "commitment.minutesTargetFormat"), Int(draft.targetValue.rounded()))
         case .photo:
             return String(localized: "commitment.kind.photo")
         case .avoid:
@@ -1429,28 +1187,24 @@ struct PactOnboardingView: View {
         }
     }
 
-    @MainActor
-    private func renderPersonaShareCard() {
-        let renderer = ImageRenderer(
-            content: PactPersonaCardCanvas(
-                displayName: displayName,
-                persona: resolvedPersona,
-                sealColor: activeSealColor
-            )
-            .frame(width: 360, height: 450)
-            .padding(16)
-            .background(PactPalette.paperCanvas)
-        )
-        renderer.scale = 3.0
-        renderedPersonaImage = renderer.uiImage
-    }
-
     private func finalizeAndCreatePact() {
+        guard !didCompletePact else { return }
+        didCompletePact = true
         PactHaptics.waxSealStamp()
 
-        let finalDrafts = drafts.isEmpty
-            ? PactTaskLibrary.buildCommitments(template: .soft, answers: answers)
-            : Array(drafts.prefix(PactTaskLibrary.maxCommitmentsPerPact))
+        let cleanedDrafts = drafts.compactMap { draft -> PactCommitmentDraft? in
+            let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !title.isEmpty else { return nil }
+            var copy = draft
+            copy.title = title
+            return copy
+        }
+        let finalDrafts = cleanedDrafts.count >= minPromises
+            ? Array(cleanedDrafts.prefix(maxPromises))
+            : Self.defaultPromises()
+
+        let trimmedName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedLetter = letterText.trimmingCharacters(in: .whitespacesAndNewlines)
 
         let pact = Pact(
             title: pactTitle,
@@ -1458,19 +1212,19 @@ struct PactOnboardingView: View {
             startDateKey: startDateKey,
             isActive: true,
             isSample: false,
-            displayName: displayName.trimmingCharacters(in: .whitespacesAndNewlines),
-            persona: resolvedPersona.rawValue,
-            sealColorHex: selectedSealColor.rawValue,
-            sealEmblem: selectedEmblem.rawValue,
-            signatureData: signatureData,
+            displayName: trimmedName,
+            persona: usedGuidedMatch ? resolvedPersona.rawValue : "",
+            sealColorHex: PactSealColor.rose.rawValue,
+            sealEmblem: PactSealEmblem.initial.rawValue,
+            signatureData: nil,
             whyNote: String(localized: "today.defaultWhyQuote"),
-            letterToDay75: letterText.trimmingCharacters(in: .whitespacesAndNewlines),
-            letterOpenDateKey: endDateKey,
-            reminderTime: answers.defaultReminderTimeString,
-            photoSlotEnabled: answers.photoSlotEnabled,
-            intensity: intensity.rawValue,
-            tone: answers.tone.rawValue,
-            attributionSource: selectedAttribution
+            letterToDay75: trimmedLetter,
+            letterOpenDateKey: trimmedLetter.isEmpty ? "" : endDateKey,
+            reminderTime: usedGuidedMatch ? ["08:00", "13:00", "20:30", ""][picks[3]] : "21:30",
+            photoSlotEnabled: true,
+            intensity: finalDrafts.count <= 3 ? PactIntensity.soft.rawValue : (finalDrafts.count >= 5 ? PactIntensity.hard.rawValue : PactIntensity.medium.rawValue),
+            tone: PactTone.softly.rawValue,
+            attributionSource: ""
         )
 
         let models = finalDrafts.enumerated().map { idx, draft in
@@ -1488,19 +1242,214 @@ struct PactOnboardingView: View {
         modelContext.insert(pact)
         try? modelContext.save()
 
-        if !selectedAttribution.isEmpty {
-            PactTelemetry.track("attribution_source", properties: ["source": selectedAttribution])
-        }
         PactTelemetry.track("pact_signed", properties: [
             "target_days": targetDays,
             "commitments_count": models.count,
-            "persona": resolvedPersona.rawValue,
-            "seal_color": selectedSealColor.stableKey,
-            "intensity": intensity.rawValue,
-            "has_letter": !pact.letterToDay75.isEmpty,
+            "used_guided_quiz": usedGuidedMatch,
+            "has_letter": !trimmedLetter.isEmpty,
             "is_modal_creation": isModalCreation
         ])
 
+        if usedGuidedMatch && !isModalCreation && picks[3] < 3 {
+            // Suggest a time. Authorization is only requested if the person switches reminders on.
+            UserDefaults.standard.set([8, 13, 20][picks[3]], forKey: "dailyReminderHour")
+            UserDefaults.standard.set(picks[3] == 2 ? 30 : 0, forKey: "dailyReminderMinute")
+        }
         onComplete(pact)
+    }
+}
+
+// MARK: - Curated & Custom Promise Picker Sheet (Supports up to 7 Promises)
+
+private struct QuickPromiseLibrarySheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    @Binding var drafts: [PactCommitmentDraft]
+    let maxPromises: Int
+
+    @State private var selectedCategory: PactTaskCategory = .move
+    @State private var customTitle: String = ""
+    @State private var customKind: CommitmentKind = .check
+
+    private var atMaxLimit: Bool {
+        drafts.count >= maxPromises
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if atMaxLimit {
+                        HStack(spacing: 10) {
+                            Image(systemName: "sparkles")
+                                .foregroundStyle(PactPalette.pauseAmber)
+                            Text(String(localized: "quick.promises.maxHint"))
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(PactPalette.inkPrimary)
+                        }
+                        .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.4), cornerRadius: 12, padding: 12)
+                    }
+
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 8) {
+                            ForEach(PactTaskCategory.allCases) { cat in
+                                let active = selectedCategory == cat
+                                Button {
+                                    PactHaptics.selection()
+                                    selectedCategory = cat
+                                } label: {
+                                    Label(cat.localizedTitle, systemImage: cat.symbolName)
+                                        .font(PactFonts.interSemiBold(13))
+                                        .foregroundStyle(active ? .white : PactPalette.inkPrimary)
+                                        .padding(.horizontal, 14)
+                                        .frame(minHeight: 38)
+                                        .background(active ? PactPalette.inkPrimary : PactPalette.paperElevated, in: Capsule())
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    VStack(spacing: 0) {
+                        let tasks = PactTaskLibrary.tasks(in: selectedCategory)
+                        ForEach(Array(tasks.enumerated()), id: \.element.id) { idx, task in
+                            let alreadyAdded = drafts.contains { $0.title.caseInsensitiveCompare(task.title) == .orderedSame }
+                            Button {
+                                guard !alreadyAdded, !atMaxLimit else { return }
+                                PactHaptics.tick()
+                                drafts.append(task.toDraft())
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: task.symbolName)
+                                        .foregroundStyle(alreadyAdded ? PactPalette.sageForest : PactPalette.inkSecondary)
+                                        .frame(width: 26)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(task.title)
+                                            .font(.body.weight(.medium))
+                                            .foregroundStyle(PactPalette.inkPrimary)
+                                        Text(task.kind.displayLabel)
+                                            .font(.caption)
+                                            .foregroundStyle(PactPalette.inkSecondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: alreadyAdded ? "checkmark.circle.fill" : "plus.circle")
+                                        .font(.title3)
+                                        .foregroundStyle(alreadyAdded ? PactPalette.sageForest : (atMaxLimit ? PactPalette.inkMuted : PactPalette.waxTerracotta))
+                                }
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(alreadyAdded || atMaxLimit)
+                            .accessibilityIdentifier("libraryTask_\(task.id)")
+
+                            if idx < tasks.count - 1 {
+                                Divider().overlay(PactPalette.paperRule).padding(.leading, 52)
+                            }
+                        }
+                    }
+                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                    )
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(String(localized: "onboarding.addCustomHeader"))
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(PactPalette.inkSecondary)
+
+                        HStack(spacing: 10) {
+                            TextField(String(localized: "onboarding.addCustomPlaceholder"), text: $customTitle)
+                                .font(.body)
+                                .foregroundStyle(PactPalette.inkPrimary)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                                )
+                                .accessibilityIdentifier("onboardingAddCustomField")
+
+                            Button {
+                                addCustomTask()
+                            } label: {
+                                Text(String(localized: "common.add"))
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 16)
+                                    .frame(minHeight: 44)
+                                    .background(
+                                        (customTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || atMaxLimit)
+                                            ? PactPalette.inkMuted
+                                            : PactPalette.sageForest,
+                                        in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    )
+                            }
+                            .disabled(customTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || atMaxLimit)
+                            .accessibilityIdentifier("onboardingAddCustomButton")
+                        }
+
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(CommitmentKind.allCases) { kind in
+                                    let selected = customKind == kind
+                                    Button {
+                                        PactHaptics.selection()
+                                        customKind = kind
+                                    } label: {
+                                        Text(kind.displayLabel)
+                                            .font(PactFonts.interSemiBold(12))
+                                            .foregroundStyle(selected ? .white : PactPalette.inkPrimary)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 7)
+                                            .background(selected ? PactPalette.inkPrimary : PactPalette.paperElevated, in: Capsule())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
+                        }
+                    }
+                    .paperSheet(fill: PactPalette.paperElevated, border: PactPalette.paperRule)
+                }
+                .padding(20)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(PactPalette.paperCanvas.ignoresSafeArea())
+            .navigationTitle(String(localized: "onboarding.library.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(String(localized: "common.done")) {
+                        dismiss()
+                    }
+                    .foregroundStyle(PactPalette.waxTerracotta)
+                    .accessibilityIdentifier("taskLibraryDoneButton")
+                }
+            }
+        }
+        .preferredColorScheme(.light)
+    }
+
+    private func addCustomTask() {
+        let trimmed = customTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, !atMaxLimit else { return }
+        PactHaptics.tick()
+        let target: Double
+        let step: Double
+        switch customKind {
+        case .check, .photo, .avoid:
+            target = 1; step = 1
+        case .water:
+            target = 64; step = 8
+        case .pages:
+            target = 10; step = 5
+        case .minutes:
+            target = 20; step = 5
+        }
+        drafts.append(PactCommitmentDraft(title: trimmed, kind: customKind, targetValue: target, stepValue: step))
+        customTitle = ""
     }
 }

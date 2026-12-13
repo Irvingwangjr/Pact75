@@ -15,6 +15,7 @@ struct PaywallView: View {
     }
 
     @State private var selectedPlan: PlanChoice = .yearly
+    @State private var trialAvailable: Bool?
     @State private var statusBanner: String?
 
     var body: some View {
@@ -23,8 +24,8 @@ struct PaywallView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         headerBlock
-                        featureChecklist
                         planCards
+                        featureChecklist
                     }
                     .padding(.horizontal, 20)
                     .padding(.top, 12)
@@ -47,10 +48,39 @@ struct PaywallView: View {
             }
         }
         .preferredColorScheme(.light)
+        .task(id: store.yearlyProduct) {
+            trialAvailable = nil
+            guard let yearly = store.yearlyProduct else { return }
+            let eligible = await Self.hasTrial(yearly)
+            guard !Task.isCancelled else { return }
+            trialAvailable = eligible
+        }
         .task {
             if store.products.isEmpty {
                 await store.loadProducts()
             }
+        }
+    }
+
+    static func hasTrial(_ product: Product) async -> Bool {
+        guard let subscription = product.subscription,
+              let offer = subscription.introductoryOffer, offer.paymentMode == .freeTrial,
+              offer.periodCount == 1,
+              (offer.period.unit == .week && offer.period.value == 1) ||
+              (offer.period.unit == .day && offer.period.value == 7) else { return false }
+        return await subscription.isEligibleForIntroOffer
+    }
+
+    private var priceTerms: String {
+        guard let product = selectedProduct else { return "" }
+        switch selectedPlan {
+        case .yearly:
+            let format = trialAvailable == true ? String(localized: "journal.trial") : String(localized: "journal.year")
+            return String(format: format, product.displayPrice)
+        case .monthly:
+            return String(format: String(localized: "journal.month"), product.displayPrice)
+        case .lifetime:
+            return String(format: String(localized: "journal.once"), product.displayPrice)
         }
     }
 
@@ -105,16 +135,16 @@ struct PaywallView: View {
             planCard(
                 choice: .yearly,
                 title: String(localized: "paywall.plan.yearly"),
-                subtitle: String(localized: "paywall.plan.yearlySubtitle"),
-                price: store.yearlyProduct?.displayPrice ?? "$19.99",
-                badge: String(localized: "paywall.badge.trial")
+                subtitle: trialAvailable == true ? String(localized: "paywall.plan.yearlySubtitle") : String(localized: "journal.annual"),
+                price: store.yearlyProduct?.displayPrice ?? "…",
+                badge: trialAvailable == true ? String(localized: "paywall.badge.trial") : nil
             )
 
             planCard(
                 choice: .lifetime,
                 title: String(localized: "paywall.plan.lifetime"),
                 subtitle: String(localized: "paywall.plan.lifetimeSubtitle"),
-                price: store.lifetimeProduct?.displayPrice ?? "$29.99",
+                price: store.lifetimeProduct?.displayPrice ?? "…",
                 badge: String(localized: "paywall.badge.oneTime")
             )
 
@@ -122,7 +152,7 @@ struct PaywallView: View {
                 choice: .monthly,
                 title: String(localized: "paywall.plan.monthly"),
                 subtitle: String(localized: "paywall.plan.monthlySubtitle"),
-                price: store.monthlyProduct?.displayPrice ?? "$2.99",
+                price: store.monthlyProduct?.displayPrice ?? "…",
                 badge: nil
             )
         }
@@ -199,6 +229,15 @@ struct PaywallView: View {
                     .padding(.horizontal, 20)
             }
 
+            if !priceTerms.isEmpty {
+                Text(priceTerms)
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 18)
+                    .accessibilityIdentifier("paywallBillingTerms")
+            }
+
             Button {
                 Task { await handlePurchase() }
             } label: {
@@ -214,41 +253,58 @@ struct PaywallView: View {
                 .frame(minHeight: 52)
                 .background(PactPalette.waxTerracotta, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .disabled(store.isPurchasing)
+            .disabled(store.isPurchasing || store.isLoadingProducts || (selectedPlan == .yearly && selectedProduct != nil && trialAvailable == nil))
             .accessibilityIdentifier("paywallPurchaseButton")
             .padding(.horizontal, 20)
 
-            HStack(spacing: 14) {
-                Button {
-                    Task { await handleRestore() }
-                } label: {
-                    Text(String(localized: "paywall.restore"))
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(PactPalette.inkPrimary)
+            Button(String(localized: "journal.view")) { dismiss() }
+                .font(.subheadline).foregroundStyle(PactPalette.inkPrimary)
+                .frame(minHeight: 44)
+                .accessibilityIdentifier("viewJournalButton")
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 16) {
+                    restoreAction
+                    legalLinks
+                }.fixedSize(horizontal: true, vertical: false)
+                VStack(spacing: 0) {
+                    restoreAction
+                    legalLinks
                 }
-                .accessibilityIdentifier("paywallRestoreButton")
-
-                Text("•").foregroundStyle(PactPalette.inkMuted)
-
-                Link(String(localized: "legal.privacy"), destination: AppConfig.privacyPolicyURL)
-                    .font(.footnote)
-                    .foregroundStyle(PactPalette.inkSecondary)
-
-                Text("•").foregroundStyle(PactPalette.inkMuted)
-
-                Link(String(localized: "legal.terms"), destination: AppConfig.termsOfServiceURL)
-                    .font(.footnote)
-                    .foregroundStyle(PactPalette.inkSecondary)
             }
-            .padding(.bottom, 10)
+            .padding(.horizontal, 12)
         }
         .background(PactPalette.paperCanvas)
     }
 
+    private var restoreAction: some View {
+        Button {
+            Task { await handleRestore() }
+        } label: {
+            Text(String(localized: "paywall.restore"))
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(PactPalette.inkPrimary)
+                .frame(minHeight: 44)
+        }
+        .accessibilityIdentifier("paywallRestoreButton")
+    }
+
+    private var legalLinks: some View {
+        HStack(spacing: 16) {
+            Link(String(localized: "legal.privacy"), destination: AppConfig.privacyPolicyURL)
+                .frame(minWidth: 44, minHeight: 44)
+            Link(String(localized: "legal.terms"), destination: AppConfig.termsOfServiceURL)
+                .frame(minWidth: 44, minHeight: 44)
+        }
+        .font(.footnote)
+        .foregroundStyle(PactPalette.inkSecondary)
+    }
+
     private var primaryCTALabel: String {
+        guard selectedProduct != nil else { return String(localized: "journal.reload") }
         switch selectedPlan {
         case .yearly:
-            return String(localized: "paywall.cta.yearly")
+            return trialAvailable == true ? String(localized: "paywall.cta.yearly") : String(localized: "journal.annual")
         case .lifetime:
             return String(localized: "paywall.cta.lifetime")
         case .monthly:
@@ -268,14 +324,16 @@ struct PaywallView: View {
         statusBanner = nil
         guard let product = selectedProduct else {
             await store.loadProducts()
-            guard let refreshed = selectedProduct else {
-                statusBanner = String(localized: "paywall.productsUnavailable")
+            if selectedProduct == nil { statusBanner = String(localized: "paywall.productsUnavailable") }
+            return
+        }
+        if selectedPlan == .yearly {
+            let eligible = await Self.hasTrial(product)
+            guard selectedPlan == .yearly, selectedProduct == product else { return }
+            if trialAvailable != eligible {
+                trialAvailable = eligible
                 return
             }
-            if await store.purchase(refreshed) {
-                dismiss()
-            }
-            return
         }
         if await store.purchase(product) {
             dismiss()

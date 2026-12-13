@@ -4,13 +4,16 @@
 > 1. **Before implementing any new feature, screen, or bugfix**, add its leaf nodes to this tree first.
 > 2. **Before committing or shipping to TestFlight**, every leaf node MUST be backed by automated tests (`Pact75Tests`, `Pact75UITests`, or `preflight_audit.py`) and marked `✅` (zero open gaps or unchecked items).
 
-## Feature × State Coverage Tree (29 / 29 = 100% Automated ✅)
+## Feature × State Coverage Tree (legacy coverage inventory)
+
+Checkmarks record test traceability. Keepsake finishing coverage and acceptance gates are listed separately below; individual execution results belong in CI/PR records.
 
 ```text
-Pact75 Test Coverage Tree (100% Automated)
-├── 1. 16 屏个性化引导问卷、任务库与重点特效 (Issue #3 UX Spec v2)
-│   ├── 1.1 完整正常路径（名字 -> 二选一×6飞出 -> 放弃原因 -> 开始+强度 -> 人格卡 -> 编辑器+25任务库 -> 挑火漆 -> 签名长按盖章 -> 提醒 -> 第75天信 -> 渠道）≤ 90s .. ✅ XCUITest + 📸
-│   ├── 1.2 全跳过路径（每步默认合理值，无付费墙、无身体数据）≤ 30s ......................... ✅ XCUITest
+Pact75 Test Coverage Tree (legacy test mappings)
+├── 1. 快速签约为主，问卷为可选入口
+│   ├── 1.1 Quick Start → 75 days → 3 unchanged defaults → sign → Day 1, strictly <30s … ✅ XCUITest
+│   │   └── Extended customization → walking 20→15→20 → fourth promise → letter → sign → Day 1 (untimed) … ✅ XCUITest
+│   ├── 1.2 可选问卷与每步跳过 … XCUITest
 │   ├── 1.3 25 项 5 分类任务库（零卡路里/体重/节食、零 75 Hard/Soft 商标词） ............... ✅ XCTest (Unit)
 │   ├── 1.4 确定性 4 人格映射 + 5 模板生成 + 3 种开始日期 + SwiftData 默认值迁移 .......... ✅ XCTest (Unit)
 │   └── 1.5 动效与震动（PactMotion / PactHaptics，减弱动态效果降级保留震动） ............... ✅ XCTest + 📸
@@ -38,7 +41,7 @@ Pact75 Test Coverage Tree (100% Automated)
 │   ├── 5.1 「Developer / App Review」折叠区 1 键加载 Day 14 示例契约 ..................... ✅ XCUITest + 📸
 │   ├── 5.2 非 Pro 尝试并行开启第 2 个契约 -> 弹出 Paywall ................................ ✅ XCUITest
 │   ├── 5.3 Paywall 顶部 56pt WaxSealView + 吸底首屏免滚动 CTA + 恢复购买 ................. ✅ XCUITest + 📸
-│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 完整导出 ........................................ ✅ XCTest + XCUITest
+│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 仅导出日期和完成计数 ........................................ ✅ XCTest + XCUITest
 │
 ├── 6. 合规、埋点与发版红线 (Compliance & Preflight Gate + Issue #1)
 │   ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数 / 3.1.2(c) EULA 链接 ........ ✅ preflight_audit CI
@@ -52,10 +55,11 @@ Pact75 Test Coverage Tree (100% Automated)
     └── 7.4 Core Haptics 10 份 AHAP 打包与 CHHapticPattern 解析 + 降级回退 ................ ✅ XCTest (Unit)
 ```
 
-## Traceability Checklist (29 / 29 Automated)
+## Traceability Checklist (legacy test mappings)
 
-- [x] `1.1` Full 16-screen onboarding personalized flow completes under 90s (`Pact75FlowUITests.testOnboardingFullPersonalizedPathUnderNinetySeconds`)
-- [x] `1.2` Full-skip onboarding path completes under 30s with safe defaults (`Pact75FlowUITests.testOnboardingFullSkipPathUnderThirtySeconds`)
+- [x] `1.1` Default Quick Start (`testOnboardingQuickDefaultPathUnderThirtySeconds`): fresh launch/reset → Quick Start → select 75 days → retain exactly three original promises (walking 20 min/day, reading 10 pages/day, water 64 fl oz/day) → sign → visible `Day 1 of 75`. Strict elapsed time **<30.0 seconds**, measured immediately before the Quick Start tap until Day 1 is visible; no edits, task-library visit, added tasks or optional letter, no skipped interactions or animation overrides.
+- [x] `1.1` Extended customization (`testOnboardingQuickExtendedCustomizationPath`): independent fresh launch/reset; validate all default targets, adjust walking 20 → 15 → 20, open library and add stretching as the fourth promise, require the optional letter field and type `Keep going.`, sign and validate `Day 1 of 75`. Full interaction/validation coverage is retained separately, without the default-path timing budget.
+- [x] `1.2` Guided and skip paths (`testOnboardingOptionalQuizSeeMyMatchPath`, `testOnboardingOptionalQuizSkipPathUnderThirtySeconds`)
 - [x] `1.3` 25-task 5-category library contains zero calorie/weight/diet or trademark terms (`Pact75EngineTests.testTaskLibraryZeroDietAndTwentyFiveTasksAcrossFiveCategories`, `Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`)
 - [x] `1.4` Deterministic 4-persona mapping, 5-template generation, start date options & SwiftData defaults (`Pact75EngineTests.testDeterministicPersonaMappingAndTemplateGeneration`, `Pact75EngineTests.testStartDateOptionsResolution`, `Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
 - [x] `1.5` Centralized `PactMotion` & `PactHaptics` with Reduce Motion fade fallback (`Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
@@ -83,3 +87,42 @@ Pact75 Test Coverage Tree (100% Automated)
 - [x] `7.2` Weekly amendment cooldown prevents >1 amendment per 7 days while preserving past seals (`Pact75EngineTests.testPactWeeklyAmendmentGuard`)
 - [x] `7.3` All 5 locales (including 25 library tasks & sample pact) and OFL Latin + CJK fonts (`ZCOOLXiaoWei`, `LXGWWenKaiLite`) bundled and registered (`Pact75EngineTests.testFiveLocalesAndBundledFontsPresent`)
 - [x] `7.4` All 10 Core Haptics `.ahap` cues bundled in `Pact75.app` and parsed cleanly via `CHHapticPattern(contentsOf:)` (`Pact75EngineTests.testAllTenAHAPFilesBundledAndParseWithCoreHaptics`)
+
+## Keepsake v1 verification matrix
+- Setup → default path in three steps, guided skip, editable quantitative goals, immediate Day 1.
+- Diary → empty seal through partial progress, last goal celebration, undo, paused state, selected serving and single reading input.
+- Calendar → June 8 amendment, June 14 locked, June 15 available, first-week totals, planned finish and weekly cue.
+- Access → trial eligibility and price, readable history, private export exclusions and local deletion notice.
+- Visual review → 54 prototype states, small-screen layouts and five-language strings audit.
+
+## Closing and sharing — native coverage
+The following leaves map product acceptance criteria to deterministic model tests, real navigation flows and visual capture routes.
+- Archive eligibility → before/at/after the last day, unsealed last day, pause-shifted finish, archived read-only and released active slot; deterministic XCTest plus closing → archive → history → new-pact XCUITest.
+- Private album → empty, missing local file, deterministic chronological ordering and album → day navigation; isolated temporary photo storage only, never the user's photo directory.
+- Milestone → zero and 13 earned seals (not current day), both layouts, private text/photo exclusion, 1080 × 1350 pixel renders; XCTest and layout-switch XCUITest.
+- Partial walk → seeded Day 14 `goalDetails_0` starts complete at 15 minutes; open `walkManualButton`, decrement `walkManualStepper`, save with `walkManualSave`, reopen and assert `01:00` remaining; seal stays pending.
+- Visual routes → seeded `album`, `closing`, `archived`, `sharecard` and `sharecard_blue` in all five locales (`en`, `zh-Hans`, `ja`, `de`, `es`), with every generated image inspected for visual correctness and overflow.
+
+### Native finishing traceability
+| Leaf | Implemented automation |
+|---|---|
+| Album empty, missing/blank filename | `testPhotoAlbumEmptyAndMissingFiles` — injected existence lookup; no disk access |
+| Album ordering and duplicate dates | `testPhotoAlbumNewestFirstAndLatestDuplicateWins` — newest-first and newest record wins |
+| Photo storage isolation | `testPhotoStorageIsolatedRoundTripAndInvalidFiles` — unique temporary directories, image round trip, corrupt/missing files, path rejection and isolated deletion |
+| Archive eligibility | `testArchiveEligibilityBeforeOnAndAfterFinalDay` — before start, before finish, unsealed final date, elapsed period, sealed final date and already archived |
+| Pause extension / archived read-only | `testPauseExtendsArchiveBoundaryAndArchivedJournalIsReadOnly` — August 14 → 15, edit/amend gates including Pro/sample, unchanged history and released active slot |
+| Sharing zero / privacy / earned count | `testShareZeroSealsCannotExportInEitherLayout`, `testShareUsesThirteenEarnedSealsAndExcludesPrivateContent` |
+| Both exported layouts | `testShareLayoutsRenderExact1080By1350Pixels` — two renders only, actual CGImage dimensions and differing image data |
+| Album navigation / stacked dismissal | `testPrivateAlbumOpensDatedDayAndDismissesStackedSheets` — real Journey album entry, Day 12 and dismissal |
+| Closing → archive → read-only → new pact | `testClosingArchiveTransitionReadOnlyHistoryAndNewPact` — Day 75 archive, album/day notice, archived Today and signed Day 1 |
+| Layout switching | `testShareCardSwitchesLayoutsWithoutChangingEarnedCount` — selection traits, 13-seal headline and enabled export (does not publish) |
+| Partial walking entry | `testPartialWalkManualEditReopensWithOneMinuteRemainingAndPendingSeal` — 15 → 14 using native Stepper decrement, save/reopen `01:00 left`, no earned seal |
+| Visual captures | `scripts/sim_visual_qa.sh`: five finishing routes above; `QA_LANG` controls each invocation, use separate `QA_OUT_DIR` per locale |
+
+### Acceptance gates and verification limits
+- Run the preflight/type-format audit before any build and resolve all failures.
+- Build and run unit/UI suites with Swift 5.9 / Xcode 16.2, including the existing legacy flows. Model cases use fixed dates; UI cases use QA in-memory launches, no timer waits and no system photo picker.
+- Run the visual harness for `en`, `zh-Hans`, `ja`, `de`, `es`; inspect every generated image, small-screen overflow and Reduce Motion archive behavior. Capture completion is not visual approval.
+- The 54 prototype states are acceptance scenarios, not standalone native pages; validate their mapping to shared views and native interactions.
+- StoreKit prices and introductory-offer eligibility require store-backed validation; offline fixtures do not establish a customer's eligibility. The free first week and StoreKit trial are separate access rules.
+- Simulator automation does not replace physical-device haptics and performance testing.

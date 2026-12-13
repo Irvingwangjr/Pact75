@@ -180,27 +180,30 @@ struct LongPressWaxSealButton: View {
         let duration = PactMotion.longPressDuration
         pressTimer?.invalidate()
         pressTimer = Timer.scheduledTimer(withTimeInterval: 1.0 / 60.0, repeats: true) { timer in
-            let elapsed = Date().timeIntervalSince(start)
-            let pct = min(1.0, elapsed / duration)
-            progress = CGFloat(pct)
+            // The timer is installed on the main run loop by the press gesture.
+            MainActor.assumeIsolated {
+                let elapsed = Date().timeIntervalSince(start)
+                let pct = min(1.0, elapsed / duration)
+                progress = CGFloat(pct)
 
-            if !usingAHAP {
-                if pct >= 0.25 && !firedMilestones.contains(25) {
-                    firedMilestones.insert(25)
-                    PactHaptics.softTick()
-                } else if pct >= 0.50 && !firedMilestones.contains(50) {
-                    firedMilestones.insert(50)
-                    PactHaptics.softTick()
-                } else if pct >= 0.75 && !firedMilestones.contains(75) {
-                    firedMilestones.insert(75)
-                    PactHaptics.tap()
+                if !usingAHAP {
+                    if pct >= 0.25 && !firedMilestones.contains(25) {
+                        firedMilestones.insert(25)
+                        PactHaptics.softTick()
+                    } else if pct >= 0.50 && !firedMilestones.contains(50) {
+                        firedMilestones.insert(50)
+                        PactHaptics.softTick()
+                    } else if pct >= 0.75 && !firedMilestones.contains(75) {
+                        firedMilestones.insert(75)
+                        PactHaptics.tap()
+                    }
                 }
-            }
 
-            if pct >= 1.0 {
-                timer.invalidate()
-                pressTimer = nil
-                finishSeal()
+                if pct >= 1.0 {
+                    timer.invalidate()
+                    pressTimer = nil
+                    finishSeal()
+                }
             }
         }
     }
@@ -398,7 +401,7 @@ struct TaskLibraryPickerSheet: View {
                         HStack(spacing: 10) {
                             Image(systemName: "sparkles")
                                 .foregroundStyle(PactPalette.pauseAmber)
-                            Text(String(localized: "onboarding.editor.maxReachedHint"))
+                            Text(String(localized: "quick.promises.maxHint"))
                                 .font(.footnote.weight(.medium))
                                 .foregroundStyle(PactPalette.inkPrimary)
                         }

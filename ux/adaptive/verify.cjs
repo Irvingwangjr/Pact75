@@ -3,7 +3,10 @@ const { chromium } = require('playwright'),
 (async () => {
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 920 }, reducedMotion: 'reduce' });
+    const page = await browser.newPage({
+      viewport: { width: 1280, height: 920 },
+      reducedMotion: 'reduce',
+    });
     const errors = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(pathToFileURL(process.cwd() + '/index.html').href);
@@ -45,48 +48,96 @@ const { chromium } = require('playwright'),
             start(1);
             tap(2, 'answer:' + a, 3, 'answer:' + b, 4, 'answer:' + c, 5, 'time:0', 'match');
             const m = a === c ? a : b;
-            ok(id === 6 && state.mode === m && state.time === 0, 'recommendation');
+            ok(id === 6 && state.match === m && state.time === 0, 'recommendation');
             counts[m]++;
-            ok(state.chosen.join() == sets[a].join(), 'starter set');
+            ok(state.chosen.join() == sets[m].join(), 'starter set');
             tap(8, 'duration:0', 9, 'validate', 'sign');
-            ok(id === 16 + m && state.days === 30 && state.day === 1 && !state.remind, 'signature');
+            ok(id === 16 && state.days === 30 && state.day === 1 && !state.remind, 'signature');
             ok(phone.querySelector('[data-act="' + ['22', 'left', '26'][c] + '"]'), 'support');
-            const prior = [...state.chosen];
-            tap(7, 'preview:' + ((m + 1) % 3), 'apply');
-            ok(id === 16 + ((m + 1) % 3) && prior.join() === state.chosen.join(), 'view change');
           }
-      for (let m = 0; m < 3; m++) {
-        start(16 + m);
-        tap(29, 32 + m);
-        ok(id === 32 + m, 'week');
-        start(16 + m);
-        tap(7, 'preview:' + ((m + 2) % 3), 'apply');
-        ok(state.done.join() === '1' && state.read === 4 && state.water === 32, 'lost progress');
-      }
       start(1);
-      tap('quick', 9, 11, 'pages:1', 9, 'validate', 'sign', 'tick:1', 'tick:0', 'tick:3');
-      ok(id === 25 && state.pages === 11, 'quick path');
+      tap(
+        'quick',
+        9,
+        'edit:1',
+        'adjust:1',
+        'useGoal',
+        'edit:2',
+        'adjust:1',
+        'useGoal',
+        'edit:0',
+        'adjust:1',
+        'useGoal',
+        'validate',
+        'sign',
+      );
+      ok(
+        id === 16 &&
+          state.walk === 25 &&
+          state.pages === 11 &&
+          state.ounces === 72 &&
+          !phone.querySelector('.wax'),
+        'quick setup',
+      );
+      tap('tick:0', 'tick:1', 'tick:2');
+      ok(id === 25, 'award');
       tap(29, 'past:1');
-      ok(id === 30, 'record');
+      ok(id === 30, 'history');
       start(16);
-      tap(20, 'morePages:2', 'back');
+      ok(!phone.querySelector('.wax') && phone.querySelector('.imprint'), 'seal too soon');
+      tap(20, 'read:1', 'back');
       ok(state.read === 4, 'cancel');
-      tap(20, 'morePages:2', 'save:0', 19, 'drink:2', 'drink:2', 'save:2');
-      ok(id === 25, 'measured seal');
+      tap('tick:0', 19, 'serving:2');
+      ok(state.water === 32, 'draft');
+      tap('save:2', 19, 'save:2');
+      ok(id === 25 && state.water === 64, 'seal once');
       tap(38);
       ok(!phone.textContent.includes(state.note), 'privacy');
       start(16);
       tap('more', 26, 'pause', 'resume');
-      ok(id === 16 && state.done.join() === '1', 'pause');
-      start(46);
-      tap(2, 'answer:2', 3, 'answer:2', 4, 'answer:2', 5, 'match', 'confirmView');
-      ok(id === 18 && state.chosen.join() === '1,0,2' && state.done.join() === '1', 'revisit');
-      start(16);
-      tap(41, 46, 7, 'preview:2', 'apply');
-      ok(id === 18, 'direct override');
+      ok(id === 16 && state.done.join() === '1', 'resume');
+      start(29);
+      tap(32, 33);
+      ok(phone.querySelectorAll('.week .wax').length === 7, '7 seals');
+      tap(34, 36, 'experiment:1', 'cue');
+      ok(phone.textContent.includes(cues[1]), 'cue');
+      start(43);
+      ok(!phone.querySelector('[data-act=amend]') && phone.textContent.includes('June 15'), 'cooldown');
       start(51);
-      tap('plan:2', 'buy');
-      ok(id === 51, 'payment simulated');
+      ok(phone.textContent.includes('7-day free trial'), 'trial');
+      tap('plan:2');
+      ok(phone.querySelector('.primary').textContent.includes('once'), 'lifetime');
+      start(53);
+      tap('newCover:1');
+      ok(phone.querySelector('.picked').textContent.includes('Breakfast'), 'cover');
+      start(54);
+      ok(!phone.querySelector('.primary'), 'duplicate exit');
+      start(5);
+      ok(phone.querySelector('.primary').textContent.includes('See my match'), 'last question');
+      tap('quick');
+      ok(id === 8, 'skip last question');
+      start(21);
+      ok(
+        phone.querySelectorAll('.primary').length === 1 && phone.textContent.includes('15:00'),
+        'timer hierarchy',
+      );
+      tap('timer', 'timer', 'resetTimer');
+      ok(!state.running && state.seconds === 900, 'reset');
+      start(26);
+      ok(phone.textContent.includes('August 15'), 'finish date');
+      start(35);
+      ok(
+        firstWeekPages.reduce((a, b) => a + b) === 76 && firstWeekPages.every((x) => x >= state.pages),
+        'weekly detail',
+      );
+      start(51);
+      state.eligible = false;
+      paint();
+      ok(
+        !phone.textContent.includes('trial') && !phone.textContent.includes('7 days free'),
+        'no intro offer',
+      );
+      ok(overflow.length === 0, 'vertical overflow ' + overflow);
       return { screens: cards.length, counts, overflow };
     });
     if (errors.length) throw Error(errors.join(', '));

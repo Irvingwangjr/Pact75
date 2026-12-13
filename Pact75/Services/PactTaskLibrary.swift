@@ -274,7 +274,7 @@ struct PactQuizAnswers: Equatable {
 }
 
 enum PactTaskLibrary {
-    static let maxCommitmentsPerPact = 6
+    static let maxCommitmentsPerPact = 7
 
     /// 25 curated self-care & habit tasks across 5 categories & 5 task types (Check / Count / Timer / Photo / Avoid).
     /// Strictly zero calories/weight/diet tasks.
@@ -364,7 +364,7 @@ enum PactTaskLibrary {
         }
     }
 
-    /// Builds a tailored starter commitment list from template + binary quiz choices (capped at 6).
+    /// Builds a tailored starter commitment list from template + binary quiz choices (up to seven).
     static func buildCommitments(template: PactTemplateKind, answers: PactQuizAnswers) -> [PactCommitmentDraft] {
         let moveTask = task(id: answers.movementStyle == "gym" ? "move.workout" : "move.pilates")
         let journalTask = task(id: answers.prefersMorningReminder ? "mind.morningpages" : "mind.nightjournal")

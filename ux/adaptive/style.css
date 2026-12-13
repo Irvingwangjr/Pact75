@@ -172,14 +172,14 @@ main {
   }
 }
 #phone {
-  --bg: #fff8ea;
-  --ink: #302019;
-  --soft: #70584d;
-  --red: #ad3026;
-  --tint: #f3e6ce;
-  --rule: #39221731;
+  --bg: #fbf6f1;
+  --ink: #2e2422;
+  --soft: #6e5f5a;
+  --red: #b04459;
+  --tint: #f9e6e9;
+  --rule: #ece0d8;
   --head: F;
-  --green: #246048;
+  --green: #47725f;
   background: var(--bg);
   color: var(--ink);
   width: 390px;
@@ -193,23 +193,6 @@ main {
     -apple-system,
     sans-serif;
   letter-spacing: -0.33px;
-}
-#phone.v1 {
-  --bg: #f5f6ff;
-  --ink: #141e4c;
-  --red: #203fcb;
-  --soft: #4c5074;
-  --tint: #e3e7ff;
-  --rule: #11269a33;
-  --head: I;
-}
-#phone.v2 {
-  --bg: #eef3e8;
-  --ink: #123e36;
-  --red: #1e5548;
-  --tint: #dbe8d6;
-  --soft: #405d51;
-  --rule: #224b3e33;
 }
 #phone svg {
   color: inherit;
@@ -288,14 +271,6 @@ h1,
   letter-spacing: -1.8px;
   margin: 8px 0 12px;
   text-wrap: balance;
-}
-.v1 h1,
-.v1 h3 {
-  font-weight: 700;
-  letter-spacing: -1.6px;
-}
-.v2 h1 {
-  font: italic 39px/1.12 F;
 }
 h1 em,
 .word i {
@@ -441,12 +416,6 @@ p {
   color: white;
   height: 54px;
   font-size: 16px;
-}
-.v1 .primary,
-.v1 .seg,
-.v1 .seg button,
-.v1 .block {
-  border-radius: 12px;
 }
 .link {
   display: inline-flex;
@@ -698,69 +667,6 @@ textarea:focus {
 .screen16 section {
   padding-top: 4px;
 }
-.score {
-  position: relative;
-  background: #213fce;
-  color: #fff;
-  padding: 23px;
-  margin-top: 5px;
-  overflow: hidden;
-}
-.sports {
-  font-size: 24px;
-  letter-spacing: -1px;
-  font-weight: 700;
-}
-.sports span {
-  font-size: 17px;
-  color: #d7e0ff;
-}
-.score .big {
-  font: 900 90px/1 Arial;
-  color: #ecff79;
-  letter-spacing: -6px;
-}
-.score small {
-  color: white;
-}
-.score .track {
-  background: #ffffff55;
-  height: 12px;
-  margin: 18px 0 1px;
-}
-.score .track div {
-  background: #e6ff74;
-}
-.score .sticker {
-  position: absolute;
-  right: 18px;
-  top: 27px;
-  transform: rotate(14deg);
-}
-.v1 .tick u {
-  border-radius: 8px;
-  border-color: var(--red);
-  color: var(--red);
-}
-.v1 .done .tick u {
-  background: var(--red);
-  color: white;
-}
-.screen17 .tasklabel span {
-  font-size: 19px;
-}
-.screen17 .task {
-  min-height: 79px;
-}
-.screen17 .link {
-  margin-top: 18px;
-}
-.screen18 .script {
-  margin: 18px 0 14px;
-}
-.screen18 .primary {
-  margin: 19px 0 0;
-}
 .ring {
   margin: 28px auto;
   display: grid;
@@ -879,11 +785,11 @@ textarea:focus {
 }
 .chart u {
   display: block;
-  background: #9baff9;
+  background: #e3b2bd;
   border-radius: 5px;
 }
 .chart .hot u {
-  background: #203fcb;
+  background: #b04459;
 }
 .postcard {
   background: #fffdf6;
@@ -1014,71 +920,40 @@ textarea:focus {
   width: 62px !important;
   height: 62px !important;
 }
-#phone .v1 {
-  font-weight: 500;
-}
-.v1 .toolbar b {
-  letter-spacing: -0.55px;
-}
-.v1 .score .track {
-  position: relative;
-}
-.score .track:after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(to right, transparent 0 9%, #213fce 9% 10%);
-}
-.v1 .quiz .on {
-  background: var(--tint);
-}
-.v2 .quiz .sticker {
-  transform: rotate(-6deg);
-}
-.v2 .score .track {
-  position: relative;
-}
-.v2 .block:not(.tray) {
-  border-radius: 30px;
-}
-.screen6.v1 .print,
-.v1 .sample .print {
-  transform: none;
-  border: none;
-  background: #203fcb;
-  color: white;
-  padding: 0;
-  border-radius: 10px;
-  overflow: hidden;
-}
-.screen6.v1 .print:before {
-  display: none;
-}
-.screen6.v1 .print .script {
-  font: 700 20px I;
-  letter-spacing: -0.7px;
-  color: #efff78;
-  transform: none;
-  text-align: left;
-  padding: 3px 10px 8px;
-}
-.screen6.v2 .print {
-  transform: none;
-  background: transparent;
-  border: 0;
-  padding: 0;
-}
-.screen6.v2 .print:before,
-.screen6.v2 .print .sticker {
-  display: none;
-}
-.screen6.v2 .print .art {
-  border-radius: 155px 155px 8px 8px;
-}
-.screen6.v2 .script {
-  text-align: center;
-  color: var(--red);
-}
 #phone .wall button {
   min-width: 44px;
+}
+
+.imprint {
+  display: block;
+  width: 54px;
+  height: 54px;
+  border: 2px dashed var(--red);
+  border-radius: 50%;
+  opacity: 0.58;
+}
+.cue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.editGoal .row {
+  flex: 1;
+}
+.picked {
+  outline: 3px solid var(--red);
+  outline-offset: 2px;
+  border-radius: 9px;
+}
+.wax {
+  filter: hue-rotate(-23deg) saturate(0.73);
+}
+.screen16 .task {
+  min-height: 64px;
+}
+.screen16 .help {
+  margin-top: 2px;
 }

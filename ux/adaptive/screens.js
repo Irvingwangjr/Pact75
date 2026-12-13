@@ -60,15 +60,25 @@ const field = (key, txt, rows = 4) =>
 
 function task(j) {
   const [title, goal, ...more] = tasks[j] || [esc(state.custom), 'Check off', 9, 0];
-  return [title, j === 0 ? state.pages + ' pages' : j === 2 ? volume(64) : goal, ...more];
+  return [
+    title,
+    j === 0
+      ? state.pages + ' pages'
+      : j === 1
+        ? state.walk + ' minutes'
+        : j === 2
+          ? volume(state.ounces)
+          : goal,
+    ...more,
+  ];
 }
 function volume(oz) {
   return state.unit ? Math.round(oz * 29.57353) + ' mL' : oz + ' fl oz';
 }
 function build(id, z) {
-  const m = z.mode,
-    today = 16 + m,
-    review = 32 + m,
+  const m = z.match,
+    today = 16,
+    review = 32,
     N = z.days,
     D = z.day,
     K = z.chosen.length,
@@ -86,16 +96,16 @@ function build(id, z) {
     list(
       z.chosen.map((j) => {
         const [title, goal, icon, dest] = task(j);
-        return row(
-          editable ? 'remove:' + j : dest || 'tick:' + j,
-          icon,
-          title,
-          goal,
-          editable ? i('minus', 18) : i('chevron-right', 18),
-        );
+        if (editable)
+          return pair(
+            row(j < 3 ? 'edit:' + j : 'remove:' + j, icon, title, goal, j < 3 ? i('pencil', 17) : ''),
+            ib('remove:' + j, 'minus', 'Remove ' + title),
+            'editGoal',
+          );
+        return row(dest || 'tick:' + j, icon, title, goal);
       }),
     );
-  const action = (j, pace = false) => {
+  const action = (j) => {
     const [title, goal, icon, dest] = task(j),
       done = z.done.includes(j);
     const detail = done
@@ -105,14 +115,14 @@ function build(id, z) {
         : j === 2
           ? (z.unit ? Math.round(z.water * 29.57353) : z.water) + ' of ' + goal
           : goal;
-    return `<div class="task ${done ? 'done' : ''}">${b(dest || 'tick:' + j, (pace ? '' : s(icon, 46)) + `<span>${title}<small>${detail}</small></span>`, 'tasklabel')}${b('tick:' + j, '<u>' + (done ? i('check', 18) : pace ? i('plus', 19) : '') + '</u>', 'tick', (done ? 'Undo ' : 'Complete ') + title)}</div>`;
+    return `<div class="task ${done ? 'done' : ''}">${b(dest || 'tick:' + j, s(icon, 46) + `<span>${title}<small>${detail}</small></span>`, 'tasklabel')}${b('tick:' + j, '<u>' + (done ? i('check', 18) : '') + '</u>', 'tick', (done ? 'Undo ' : 'Complete ') + title)}</div>`;
   };
   const help = pair(
     link(support[2], i(support[1], 18) + support[0]),
     ib('more', 'ellipsis', 'Daily options'),
     'help',
   );
-  const topopt = { right: ib(7, 'palette', 'Switch view'), root: true };
+  const topopt = { right: ib(53, 'palette', 'Choose cover'), root: true };
   if (id >= 2 && id <= 4) {
     const q = id - 2,
       [title, subtitle, pics, labels, descs] = quizzes[q];
@@ -156,7 +166,11 @@ function build(id, z) {
               'Choose a few daily habits. Collect a wax seal for each day you finish.',
             ),
         ),
-        bottom(2, 'Find my style ' + i('arrow-right', 18), link('quick', 'Set up in three steps')),
+        bottom(
+          'quick',
+          'Set up in three steps ' + i('arrow-right', 18),
+          link(2, 'Help me choose my habits'),
+        ),
         { root: true },
       );
     case 5:
@@ -179,7 +193,8 @@ function build(id, z) {
             ),
             'quiz',
           ),
-        bottom('match', 'See my journal'),
+        bottom('match', 'See my match'),
+        { right: link('quick', 'Skip') },
       );
     case 6:
       return out(
@@ -189,7 +204,7 @@ function build(id, z) {
             p(
               [
                 'Keep a little piece of each day.',
-                'Put your numbers up front.',
+                'Mark your progress with a daily goal.',
                 'Take one promise at a time.',
               ][m],
             ) +
@@ -200,62 +215,29 @@ function build(id, z) {
               165,
             ),
         ) +
-          sub('Why ' + modes[m] + '?') +
-          p(
-            (m === recommend(z.answers)
-              ? m === z.answers[1]
-                ? [
-                    'You like keeping memories.',
-                    'You like seeing numbers move.',
-                    'You prefer a clear next step.',
-                  ][m]
-                : ['You value small rituals.', 'You like measurable routines.', 'You want a quieter day.'][
-                    m
-                  ]
-              : 'You chose this layout.') +
-              ' ' +
-              [
-                'A note keeps your reason close.',
-                'A short list shows what’s left.',
-                'A pause is always close by.',
-              ][z.answers[2]],
-          ) +
-          caption('You can change your view at any time.'),
-        bottom(z.revisit ? 'confirmView' : 8, 'Use ' + modes[m], link(7, 'Compare all three views')),
-        { skin: m },
+          sub('A starting point') +
+          p(sets[m].map((j) => task(j)[0]).join(' · ')) +
+          caption('You can edit each promise before signing.'),
+        bottom(8, 'Use these habits', link(7, 'Compare starter sets')),
       );
-    case 7: {
-      const a = z.preview ?? m;
-      const snippet = [
-        picture(z.cover, 'Sunday, June 14', 0, 132),
-        big(F, '/ ' + K + ' done') +
-          bar(F, K) +
-          z.chosen
-            .slice(0, 2)
-            .map((j) => pair(task(j)[0], task(j)[1], 'rule'))
-            .join(''),
-        center(
-          art(3, 131) +
-            sub(task(z.chosen.find((j) => !z.done.includes(j)) ?? 0)[0]) +
-            p('One promise at a time.'),
-        ),
-      ][a];
+    case 7:
       return out(
-        'Journal view',
-        h('Your style', 'Keep the same promises and history.') +
-          options('preview', modes, a) +
-          block(snippet, 'sample') +
-          p(
-            [
-              'Pictures, a daily list and a weekly scrapbook.',
-              'Quick checks and a weekly breakdown.',
-              'One thing in focus and a quiet weekly reflection.',
-            ][a],
+        'Your match',
+        h('Start small.', 'Choose a routine for your journal.') +
+          list(
+            types.map((t, j) =>
+              choose(
+                'preview:' + j,
+                [3, 2, 7][j],
+                t,
+                sets[j].map((k) => task(k)[0]).join(' · '),
+                (z.preview ?? m) === j,
+              ),
+            ),
+            'quiz',
           ),
-        bottom('apply', 'Use ' + modes[a]),
-        { skin: a },
+        bottom('apply', 'Use this routine'),
       );
-    }
     case 8:
       return out(
         'Your pact',
@@ -279,12 +261,8 @@ function build(id, z) {
       return out(
         'Your pact',
         bar(2, 3) +
-          h(
-            'Daily promises',
-            'Choose 3 to 7. Use the pencil for pages or the minus sign to remove an item.',
-          ) +
+          h('Daily promises', 'Pick 3 to 7. Tap a pencil to edit a goal or minus to remove it.') +
           goalRows(true) +
-          (z.chosen.includes(0) ? link(11, i('pencil', 16) + ' Reading goal') : '') +
           (K < 7 ? link(10, i('plus', 18) + ' Add a promise') : '') +
           caption(K + ' of 7 slots used'),
         bottom('validate', 'Review my pact'),
@@ -295,31 +273,28 @@ function build(id, z) {
         h('Try something', 'Add one thing you can repeat tomorrow.') +
           list(
             tasks.map(([t, g, k], j) =>
-              z.chosen.includes(j) ? '' : row('add:' + j, k, t, g, i('plus', 19)),
+              z.chosen.includes(j) ? '' : row('add:' + j, k, t, task(j)[1], i('plus', 19)),
             ),
           ),
         bottom(12, 'Create my own'),
       );
-    case 11:
+    case 11: {
+      const j = z.edit ?? 0,
+        val = z.draft ?? z.pages;
       return out(
-        'Reading goal',
+        ['Reading', 'Walking', 'Water'][j] + ' goal',
         center(
-          s(3, 108) +
-            h('A few pages', 'How many pages feels doable each day?') +
+          s(task(j)[2], 106) +
+            h(['A few pages', 'Time outside', 'A daily pour'][j], 'How much feels doable each day?') +
             counter(
-              ib('pages:-1', 'minus', 'Fewer pages'),
-              big(z.pages),
-              ib('pages:1', 'plus', 'More pages'),
+              ib('adjust:-1', 'minus', 'Decrease goal'),
+              big(j === 2 ? volume(val) : val, j === 2 ? '' : ['pages', 'min'][j]),
+              ib('adjust:1', 'plus', 'Increase goal'),
             ),
-        ) +
-          options(
-            'pageGoal',
-            [5, 10, 15, 20].map((x) => x + ' pp'),
-            [5, 10, 15, 20].indexOf(z.pages),
-          ) +
-          caption('Count pages as you go. You can make a new plan after signing.'),
-        bottom(9, 'Use this goal'),
+        ),
+        bottom('useGoal', 'Use this goal'),
       );
+    }
     case 12:
       return out(
         'Custom habit',
@@ -358,74 +333,47 @@ function build(id, z) {
         'Reminders',
         center(
           picture(3, 'later, tonight', 7) +
-            h('A little nudge?', 'A reminder at ' + times[z.time] + ' can bring you back to your journal.'),
+            h(
+              'A little nudge?',
+              'A reminder at ' + times[z.time] + ' can bring you back to your journal.',
+            ),
         ) +
           row(48, 'clock-3', 'Reminder time', times[z.time]) +
           caption('Your iPhone will ask for permission next.'),
         bottom('notify', 'Turn on reminders', link(today, 'Not now')),
       );
+    case 17:
+    case 18:
     case 16:
       return out(
         z.started ? 'Monday, June 1' : 'Sunday, June 14',
-        pair(h('Day ' + D + ' <em>of ' + N + '</em>'), wax(D, 56), 'todaytitle') +
-          picture(z.cover, z.day === 1 ? 'the first page' : 'the long way home', 0, 132) +
-          pair(sub('My promises'), `<strong>${F} of ${K}</strong>`) +
+        pair(
+          h('Day ' + D + ' <em>of ' + N + '</em>'),
+          F === K && !z.paused ? wax(D, 56) : '<span class="imprint" aria-label="Seal pending"></span>',
+          'todaytitle',
+        ) +
+          picture(z.cover, D === 1 ? 'the first page' : 'the long way home', 0, 115) +
+          (z.hasCue && D >= 8 && D <= 14 ? p(i('feather', 16) + ' ' + cues[z.experiment], 'cue') : '') +
+          pair(sub('My promises'), '<strong>' + F + ' of ' + K + ' complete</strong>') +
           z.chosen.map((j) => action(j)).join('') +
           help,
         tabs(0),
         topopt,
       );
-    case 17:
-      return out(
-        z.started ? 'Monday, June 1' : 'Sunday, June 14',
-        block(
-          `<div class="sports">Day ${D}<span> / ${N}</span></div>` +
-            big(F, '/ ' + K + ' done') +
-            bar(F, K) +
-            s(2, 102),
-          'score',
-        ) +
-          pair(sub('Today’s targets'), ib('more', 'ellipsis', 'Daily options')) +
-          z.chosen.map((j) => action(j, true)).join('') +
-          link(support[2], i(support[1], 18) + support[0]),
-        tabs(0),
-        topopt,
-      );
-    case 18: {
-      const available = z.chosen.filter((j) => !z.done.includes(j)),
-        j = available[z.focus % available.length],
-        entry = task(j);
-      return out(
-        'Day ' + D + ' of ' + N,
-        center(
-          art(z.coverSet ? z.cover : 2, 199, 'arch') +
-            note(F + ' of ' + K + ' complete') +
-            h(j == null ? 'All done' : entry[0], j == null ? 'Today is sealed.' : entry[1]) +
-            cta(
-              j == null ? 25 : entry[3] || 'tick:' + j,
-              j == null ? 'See my seal' : entry[3] ? 'Start here' : 'Mark as done',
-            ) +
-            (available.length > 1 ? link('next', 'Do something else first') : ''),
-        ) + help,
-        tabs(0),
-        topopt,
-      );
-    }
-
     case 19:
       return out(
         'Water',
         center(
           s(4, 90) +
             h('A glass at a time') +
-            big(z.unit ? Math.round(z.water * 29.57353) : z.water, '/ ' + volume(64)),
+            big(z.unit ? Math.round(z.water * 29.57353) : z.water, '/ ' + volume(z.ounces)),
         ) +
-          bar(z.water, 64) +
+          bar(z.water, z.ounces) +
           sub('Add a drink') +
-          options('drink', [8, 12, 16].map(volume), -1) +
-          pair('Daily goal', volume(64), 'rule') +
+          options('serving', [8, 12, 16].map(volume), z.serving) +
+          pair('Daily goal', volume(z.ounces), 'rule') +
           link(47, 'Change units'),
-        bottom('save:2', 'Save water'),
+        bottom('save:2', 'Add ' + volume([8, 12, 16][z.serving])),
       );
     case 20:
       return out(
@@ -438,7 +386,6 @@ function build(id, z) {
             ib('read:1', 'plus', 'Add a page'),
           ) +
           bar(z.read, z.pages) +
-          options('morePages', ['+1', '+5', '+10'], -1) +
           caption('Add the pages you just read. Your total can go beyond your goal.'),
         bottom('save:0', 'Save reading'),
       );
@@ -447,14 +394,18 @@ function build(id, z) {
         'Walk',
         center(
           h('Take a walk') +
-            ring('<span id="clock">15:00</span>', 'minutes left', 100) +
+            ring('<span id="clock">15:00</span>', 'left', 100) +
             cta(
-              'timer',
-              i(z.running ? 'pause' : 'play', 17) + (z.running ? 'Pause timer' : 'Start timer'),
+              z.seconds === 0 && !z.running ? 'save:1' : 'timer',
+              z.seconds === 0 && !z.running
+                ? 'Save walk'
+                : i(z.running ? 'pause' : 'play', 17) + (z.running ? 'Pause timer' : 'Start timer'),
             ) +
             link('resetTimer', 'Reset timer'),
         ) + caption('Already went out today? You can log your walk without starting a timer.'),
-        bottom('save:1', 'Log my walk'),
+        z.seconds === 0 && !z.running
+          ? ''
+          : '<footer>' + link('save:1', 'Log my walk manually') + '</footer>',
       );
     case 22:
       return out(
@@ -501,11 +452,20 @@ function build(id, z) {
       return out(
         'Pause today',
         center(
-          s(6, 135) + h('Take today off?', 'Nothing to catch up on. Your seals and notes stay right here.'),
+          s(6, 135) +
+            h('Take today off?', 'Nothing to catch up on. Your seals and notes stay right here.'),
         ) +
           pair('Today', 'No seal', 'rule') +
           pair('Tomorrow', 'Day ' + D, 'rule') +
-          pair('Finish date', 'One day later', 'rule') +
+          pair(
+            'Finish date',
+            new Date(Date.UTC(2026, 5, N + 1)).toLocaleDateString('en-US', {
+              month: 'long',
+              day: 'numeric',
+              timeZone: 'UTC',
+            }),
+            'rule',
+          ) +
           caption('You can undo this pause today.'),
         bottom('pause', 'Pause today', link(today, 'Keep today open')),
       );
@@ -547,7 +507,7 @@ function build(id, z) {
         'Journey',
         h('My seals') +
           pair(p('June 1–21'), link(54, i('search', 17) + ' Search')) +
-          `<div class="wall">${Array.from({ length: 21 }, (_, j) => (j < D - 1 || (j === D - 1 && F === K) ? b('past:' + (j + 1), wax(j + 1, 42), '', 'Day ' + (j + 1)) : j === D - 1 ? b(today, D, 'current') : `<span>${j + 1}</span>`)).join('')}</div>` +
+          `<div class="wall">${Array.from({ length: 21 }, (_, j) => (j < D - 1 || (j === D - 1 && F === K && !z.paused) ? b('past:' + (j + 1), wax(j + 1, 42), '', 'Day ' + (j + 1)) : j === D - 1 ? b(today, D, 'current') : `<span>${j + 1}</span>`)).join('')}</div>` +
           (z.started
             ? block(
                 sub('Your first week') +
@@ -560,7 +520,7 @@ function build(id, z) {
                 row(37, 'award', 'Milestones', 'Seven seals'),
               ])),
         tabs(1),
-        { root: true, right: ib(7, 'palette', 'Journal view') },
+        { root: true, right: ib(53, 'palette', 'Choose cover') },
       );
     case 30:
       if (z.started)
@@ -570,16 +530,17 @@ function build(id, z) {
             list(z.chosen.map((j) => pair(task(j)[0], task(j)[1], 'rule'))),
           bottom(29, 'Back to my journey'),
         );
-    case 30:
       return out(
         'Journal entry',
         pair(h('Day ' + (z.past || 7), 'June ' + (z.past || 7)), wax(z.past || 7, 69)) +
           picture(1, 'a slow morning', 12, 132) +
           p('“I took my book to the bakery and stayed for another chapter.”', 'quote') +
           list(
-            ['Walk · 15 minutes', 'Read · 10 pages', 'Water · ' + volume(64)].map((t, j) =>
-              pair(i('check', 18) + t, '', 'rule'),
-            ),
+            [
+              'Walk · ' + ((z.past || 7) <= 8 ? 20 : 15) + ' minutes',
+              'Read · ' + (firstWeekPages[(z.past || 7) - 1] ?? 10) + ' pages',
+              'Water · ' + volume(z.ounces),
+            ].map((t, j) => pair(i('check', 18) + t, '', 'rule')),
           ) +
           caption('Saved in your private journal.'),
         bottom(31, 'Open memory album'),
@@ -600,18 +561,20 @@ function build(id, z) {
           picture(1, 'Sunday at the bakery', 12, 150) +
           p('“I took my book to the bakery and stayed for another chapter.”', 'quote') +
           pair(link(35, '76 pages read ' + i('arrow-right', 16)), link(31, '6 moments')) +
-          link(37, 'See my first milestone'),
+          link(33, 'See week totals'),
         bottom(36, 'Plan next week'),
       );
     case 33:
       return out(
         'June 1–7',
         h('Week one') +
-          block(big('7', '/ 7 days sealed') + bar(7, 7), 'score') +
+          sub('7 of 7 days sealed') +
+          week() +
           pair(sub('Pages read'), link(35, 'Details ' + i('arrow-right', 15))) +
-          chart([10, 12, 10, 10, 10, 14, 10]) +
+          chart(firstWeekPages) +
           pair('Total reading', '76 pages', 'rule') +
-          pair('Time walking', '105 min', 'rule'),
+          pair('Time walking', '140 min', 'rule') +
+          link(34, 'Write a reflection'),
         bottom(36, 'Plan next week'),
       );
     case 34:
@@ -630,10 +593,10 @@ function build(id, z) {
         'Reading',
         pair(h('This week', 'June 1–7'), s(3, 72)) +
           big('76', 'pages') +
-          chart([10, 12, 10, 10, 10, 14, 10]) +
+          chart(firstWeekPages) +
           sub('Seven days on target') +
           p('You hit 10 pages every day. Saturday was your longest read at 14 pages.') +
-          row(30, 'book-open', 'Open Sunday’s note'),
+          row('past:7', 'book-open', 'Open Sunday’s note'),
         bottom(36, 'Plan next week'),
       );
     case 36:
@@ -644,12 +607,10 @@ function build(id, z) {
           'Choose a cue for your next seven days. Your signed goals will stay the same.',
         ) +
           list(
-            ['Leave my book on my pillow', 'Put my shoes by the door', 'Fill my glass at breakfast'].map(
-              (txt, j) => choose('experiment:' + j, [3, 2, 4][j], txt, '', z.experiment === j),
-            ),
+            cues.map((txt, j) => choose('experiment:' + j, [3, 2, 4][j], txt, '', z.experiment === j)),
             'quiz',
           ) +
-          caption('See this on your Today page next week.'),
+          caption('Shown on Today from June 8 through June 14.'),
         bottom('cue', 'Keep this cue', link(today, 'Skip')),
       );
     case 37:
@@ -729,6 +690,19 @@ function build(id, z) {
         bottom(43, 'Review a change'),
       );
     case 43:
+      if (!z.started)
+        return out(
+          'Amend my pact',
+          h(
+            'Next change on June 15',
+            'Today is June 14. You can change your pact once every seven days.',
+          ) +
+            center(s(5, 108)) +
+            pair('Last edit', 'June 8', 'rule') +
+            pair('Walking', '20 → 15 minutes', 'rule') +
+            caption('Changes start the next day. Earlier seals and goals stay as they were.'),
+          bottom(44, 'View change history'),
+        );
       return out(
         'Amend my pact',
         h('A better fit', 'Changes begin tomorrow. All earlier pages keep their original goals.') +
@@ -747,8 +721,13 @@ function build(id, z) {
             ...(z.amended
               ? [row(42, 'pen-line', 'Tomorrow', 'Read ' + [5, 10, 15][z.newGoal ?? 0] + ' pages')]
               : []),
-            row(42, 3, 'June 8 · Reading', '15 pages → 10 pages'),
-            row(42, 10, 'June 1 · Signed', 'Three daily promises'),
+            ...(!z.started ? [row(42, 2, 'June 8 · Walking', '20 → 15 minutes from June 9')] : []),
+            row(
+              42,
+              10,
+              'June 1 · Signed',
+              z.started ? K + ' daily promises' : 'Walk 20 min · Read 10 pages · 64 fl oz',
+            ),
           ]) +
           picture(5, 'the first draft', 5, 130),
         bottom(42, 'Back to my pact'),
@@ -772,15 +751,13 @@ function build(id, z) {
         'Preferences',
         h('Settings') +
           list([
-            row(7, 'palette', 'Journal view', modes[m]),
             row(53, 'brush', 'Cover art'),
             row(47, 'ruler', 'Units and calendar'),
             row(48, 'bell', 'Reminders', z.remind ? times[z.time] : 'Off'),
             row(49, 'lock-keyhole', 'Privacy and data'),
             row(51, 'badge-check', 'Pact75 Pro'),
             row(52, 'refresh-cw', 'Restore purchases'),
-          ]) +
-          link(2, 'Revisit my preferences'),
+          ]),
       );
     case 47:
       return out(
@@ -788,7 +765,7 @@ function build(id, z) {
         h('Make it local', 'Your records stay the same when you switch units.') +
           sub('Water') +
           options('unit', ['US fl oz', 'mL'], z.unit) +
-          pair('Daily goal', volume(64), 'rule') +
+          pair('Daily goal', volume(z.ounces), 'rule') +
           sub('Week starts on') +
           options('first', ['Monday', 'Sunday'], z.first) +
           center(s(4, 100)) +
@@ -824,11 +801,11 @@ function build(id, z) {
             h('Yours to keep.', 'Pact75 stores your journal on this iPhone. You choose what to export.'),
         ) +
           list([
-            row(50, 'download', 'Export a copy', 'Review what to include'),
+            row(50, 'download', 'Export a copy', 'Review the CSV fields'),
             row(38, 'share', 'Shared cards', 'No personal notes or photos'),
-            row(23, 'image', 'Photos', 'Only the ones you choose'),
+            row(50, 'image', 'Photos', 'Photos and letters are never exported'),
           ]) +
-          caption('Deleting the app can remove local entries. Save a copy before changing devices.'),
+          caption('Deleting the app will delete local entries. Exports are partial records.'),
       );
     case 50:
       return out(
@@ -836,18 +813,8 @@ function build(id, z) {
         h('Your journal', 'Create a copy for your own records.') +
           center(s(3, 104)) +
           pair('Dates and totals', i('check', 20), 'rule') +
-          choose(
-            'private',
-            'lock-keyhole',
-            'Include private notes',
-            'Photos and letters stay out.',
-            z.private,
-          ) +
-          sub('Review') +
-          p(
-            z.private
-              ? 'Export will include private writing. Check the destination carefully.'
-              : 'Dates, daily goals and progress only.',
+          caption(
+            'CSV includes dates, day numbers, status and task counts. Photos, notes and letters stay on this iPhone.',
           ),
         bottom('export', 'Export a copy'),
       );
@@ -861,7 +828,11 @@ function build(id, z) {
                 'plan:' + j,
                 '',
                 x,
-                ['$2.99 per month', '$19.99 per year', '$29.99 once'][j],
+                [
+                  '$2.99 per month',
+                  z.eligible ? '7 days free, then $19.99 per year' : '$19.99 per year',
+                  '$29.99 once',
+                ][j],
                 z.plan === j,
               ),
             ),
@@ -869,14 +840,22 @@ function build(id, z) {
           caption(
             z.plan === 2
               ? 'One payment. No renewal.'
-              : 'Renews automatically until canceled. Manage your subscription in App Store settings.',
+              : z.plan === 1
+                ? z.eligible
+                  ? 'After 7 free days, $19.99 is charged each year unless canceled. Manage in App Store settings.'
+                  : '$19.99 is charged each year unless canceled. Manage in App Store settings.'
+                : 'Renews monthly until canceled. Manage in App Store settings.',
           ) +
           pair(link('terms', 'Terms'), link(49, 'Privacy')),
         bottom(
           'buy',
-          ['Subscribe · $2.99/month', 'Subscribe · $19.99/year', 'Buy once · $29.99'][z.plan],
+          [
+            'Subscribe · $2.99/month',
+            z.eligible ? 'Start 7-day free trial' : 'Subscribe · $19.99/year',
+            'Buy once · $29.99',
+          ][z.plan],
           link(52, 'Restore purchases'),
-          link(29, 'Keep reading for free'),
+          link(29, 'Just view my journal'),
         ),
       );
     case 52:
@@ -884,7 +863,10 @@ function build(id, z) {
         'Pact75 Pro',
         center(
           s(10, 120) +
-            h('No purchase found', 'Check that you’re signed in to the Apple Account you used for Pact75.'),
+            h(
+              'No purchase found',
+              'Check that you’re signed in to the Apple Account you used for Pact75.',
+            ),
         ) +
           row(51, 'badge-check', 'See plans') +
           caption('Your first week is still here. You can read your past entries at any time.'),
@@ -894,7 +876,7 @@ function build(id, z) {
       return out(
         'Journal cover',
         h('Pick a cover', 'Use your favorite scene on your journal.') +
-          `<div class="gallery">${['Seaside', 'Breakfast', 'Hills', 'Book nook', 'Gulls', 'Letters'].map((x, j) => b('newCover:' + j, art(j, 97) + pair(x, (z.newCover ?? z.cover) === j ? i('check', 16) : ''), 'photo')).join('')}</div>`,
+          `<div class="gallery">${['Seaside', 'Breakfast', 'Hills', 'Book nook', 'Gulls', 'Letters'].map((x, j) => b('newCover:' + j, art(j, 97) + pair(x, (z.newCover ?? z.cover) === j ? i('check', 16) : ''), (z.newCover ?? z.cover) === j ? 'photo picked' : 'photo')).join('')}</div>`,
         bottom('setcover', 'Use this cover'),
       );
     case 54:
@@ -903,7 +885,6 @@ function build(id, z) {
         h('Find a page') +
           `<input type="search" data-field="query" value="${esc(z.query || '')}" placeholder="Search your journal" aria-label="Search journal"><div id="matches">${matches('')}</div>` +
           caption('Search stays on this device.'),
-        bottom(29, 'Back to my journey'),
       );
   }
 }

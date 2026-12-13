@@ -1,7 +1,7 @@
 import SwiftUI
 import SwiftData
 
-/// Tab 3 — Active & Archived Pacts Switcher, Amend Pact (T4Amend), Dual Visual Theme Picker (Editorial A / Soft Girl B),
+/// Tab 3 — Active & Archived Pacts Switcher, Amend Pact (T4Amend), Keepsake cover chooser,
 /// Sealed Letter Preview, Preferences, Export & Collapsible Developer / App Review Tools.
 struct PactsLibraryView: View {
     @Environment(\.modelContext) private var modelContext
@@ -12,8 +12,8 @@ struct PactsLibraryView: View {
     @Binding var selectedPactID: UUID?
     let onRequestNewPact: () -> Void
     let onOpenPaywall: () -> Void
+    let onOpenClosingPage: () -> Void
 
-    @AppStorage("pactVisualTheme") private var visualThemeRaw: String = PactVisualTheme.editorial.rawValue
     @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
     @AppStorage("dailyReminderEnabled") private var reminderEnabled: Bool = false
     @AppStorage("dailyReminderHour") private var reminderHour: Int = 21
@@ -23,8 +23,16 @@ struct PactsLibraryView: View {
     @State private var showingLetterSheet: Bool = false
     @State private var cachedCSVURL: URL? = nil
 
+    private var activePacts: [Pact] {
+        pacts.filter(\.isActive)
+    }
+
+    private var archivedPacts: [Pact] {
+        pacts.filter(\.isArchived)
+    }
+
     private var activePact: Pact? {
-        pacts.first { $0.id == selectedPactID } ?? pacts.first
+        pacts.first { $0.id == selectedPactID } ?? activePacts.first ?? pacts.first
     }
 
     private var hasSamplePact: Bool {
@@ -53,13 +61,24 @@ struct PactsLibraryView: View {
                 VStack(alignment: .leading, spacing: 20) {
                     headerBar
                     pactsSection
+                    if !archivedPacts.isEmpty {
+                        archivedShelfSection
+                    }
                     if let pact = activePact {
-                        amendPactRow(pact)
+                        let snap = PactCalendarEngine.buildSnapshot(pact: pact)
+                        if pact.isArchived || snap.isEligibleToArchive {
+                            closingPageRow(pact)
+                        }
+                        if pact.isActive {
+                            amendPactRow(pact)
+                        } else {
+                            archivedHistoryRow(pact)
+                        }
                     }
                     if let pact = activePact, !pact.letterToDay75.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         sealedLetterCard(pact)
                     }
-                    themeSwitcherSection
+                    coverSection
                     preferencesSection
                     exportAndMembershipSection
                     developerToolsSection
@@ -77,10 +96,10 @@ struct PactsLibraryView: View {
         }
         .sheet(isPresented: $showingLetterSheet) {
             if let pact = activePact {
-                openedLetterSheet(pact)
+                OpenedDayOneLetterSheet(pact: pact)
             }
         }
-        .task(id: "\(activePact?.id.uuidString ?? "")-\(activePact?.dayLogs.count ?? 0)") {
+        .task(id: "\(activePact?.id.uuidString ?? "")-\(activePact?.dayLogs.count ?? 0)-\(activePact?.isActive ?? true)") {
             if let pact = activePact {
                 cachedCSVURL = PactCSVExporter.exportURL(pact: pact)
             } else {
@@ -101,23 +120,25 @@ struct PactsLibraryView: View {
 
             Spacer()
 
-            Button {
-                PactHaptics.tap()
-                onRequestNewPact()
-            } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "plus")
-                        .font(.system(size: 13, weight: .bold))
-                    Text(String(localized: "pacts.newPact"))
-                        .font(PactFonts.interSemiBold(13))
+            if !activePacts.isEmpty {
+                Button {
+                    PactHaptics.tap()
+                    onRequestNewPact()
+                } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 13, weight: .bold))
+                        Text(String(localized: "pacts.newPact"))
+                            .font(PactFonts.interSemiBold(13))
+                    }
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 38)
+                    .background(sealColor, in: Capsule())
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 38)
-                .background(sealColor, in: Capsule())
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("newPactButton")
             }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("newPactButton")
         }
     }
 
@@ -125,70 +146,179 @@ struct PactsLibraryView: View {
 
     private var pactsSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if !store.isPro {
+            if !store.isPro && !activePacts.isEmpty {
                 Text(String(localized: "pacts.freeOneActiveLabel"))
                     .font(PactFonts.interRegular(12))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkSecondary : PactPalette.inkSecondary)
             }
 
+            if activePacts.isEmpty {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text(String(localized: "pacts.emptyActiveTitle"))
+                        .font(PactTypography.sectionHeading)
+                        .foregroundStyle(PactPalette.inkPrimary)
+                    Text(String(localized: "pacts.emptyActiveSubtitle"))
+                        .font(PactFonts.interRegular(14))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                    Button {
+                        PactHaptics.tap()
+                        onRequestNewPact()
+                    } label: {
+                        Text(String(localized: "closing.startNewPact"))
+                            .font(PactFonts.interSemiBold(15))
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(minHeight: 46)
+                            .background(PactPalette.waxTerracotta, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("emptyActiveSlotNewPactButton")
+                }
+                .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 20, padding: 16)
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(Array(activePacts.enumerated()), id: \.element.id) { idx, pact in
+                        let snap = PactCalendarEngine.buildSnapshot(pact: pact)
+                        let isSelected = (pact.id == activePact?.id)
+                        let color = PactPalette.color(forHex: pact.sealColorHex)
+
+                        Button {
+                            PactHaptics.tick()
+                            selectedPactID = pact.id
+                        } label: {
+                            HStack(spacing: 12) {
+                                if snap.cells.contains(where: { $0.dateKey == snap.todayDateKey && $0.state == .completed }) {
+                                    WaxSealView(
+                                        size: 42,
+                                        color: color,
+                                        label: theme == .softGirl ? nil : "\(snap.currentDayNumber)",
+                                        systemImage: theme == .softGirl ? "heart.fill" : nil,
+                                        isSoftGirl: theme == .softGirl,
+                                        seed: snap.currentDayNumber
+                                    )
+                                } else {
+                                    ZStack {
+                                        Circle()
+                                            .fill(PactPalette.paperElevated)
+                                            .frame(width: 40, height: 40)
+                                        Text("\(snap.currentDayNumber)")
+                                            .font(PactTypography.sealNumber)
+                                            .monospacedDigit()
+                                            .foregroundStyle(PactPalette.inkPrimary)
+                                    }
+                                }
+
+                                VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 6) {
+                                        Text(pact.title)
+                                            .font(PactFonts.interSemiBold(15))
+                                            .foregroundStyle(PactPalette.inkPrimary)
+                                            .lineLimit(3)
+                                            .multilineTextAlignment(.leading)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                        if pact.isSample {
+                                            Text(String(localized: "common.sampleBadge"))
+                                                .font(PactFonts.interSemiBold(11))
+                                                .foregroundStyle(PactPalette.pauseAmber)
+                                                .padding(.horizontal, 6)
+                                                .padding(.vertical, 2)
+                                                .fixedSize(horizontal: true, vertical: true)
+                                                .background(PactPalette.pauseSoft, in: Capsule())
+                                        }
+                                    }
+                                    Text(String(format: String(localized: "pacts.rowMetaFormat"), snap.completedDaysCount, pact.targetDays, snap.currentStreak))
+                                        .font(PactFonts.interRegular(12))
+                                        .monospacedDigit()
+                                        .foregroundStyle(PactPalette.inkSecondary)
+                                }
+
+                                Spacer(minLength: 0)
+
+                                if isSelected {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(theme == .softGirl ? PactPalette.softStrawberry : PactPalette.sageForest)
+                                        .fixedSize()
+                                }
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        if idx < activePacts.count - 1 {
+                            Divider().overlay(PactPalette.paperElevated).padding(.leading, 66)
+                        }
+                    }
+                }
+                .background(theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                )
+            }
+        }
+    }
+
+    // MARK: - On the Shelf (Archived Pacts — Screen 41)
+
+    private var archivedShelfSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(String(localized: "pacts.onTheShelfHeading"))
+                .font(PactTypography.sectionHeading)
+                .foregroundStyle(PactPalette.inkPrimary)
+
             VStack(spacing: 0) {
-                ForEach(Array(pacts.enumerated()), id: \.element.id) { idx, pact in
+                ForEach(Array(archivedPacts.enumerated()), id: \.element.id) { idx, pact in
                     let snap = PactCalendarEngine.buildSnapshot(pact: pact)
                     let isSelected = (pact.id == activePact?.id)
-                    let color = PactPalette.color(forHex: pact.sealColorHex)
 
                     Button {
                         PactHaptics.tick()
                         selectedPactID = pact.id
                     } label: {
                         HStack(spacing: 12) {
-                            if isSelected {
+                            if snap.completedDaysCount > 0 {
                                 WaxSealView(
-                                    size: 42,
-                                    color: color,
-                                    label: theme == .softGirl ? nil : "\(snap.currentDayNumber)",
-                                    systemImage: theme == .softGirl ? "heart.fill" : nil,
-                                    isSoftGirl: theme == .softGirl,
-                                    seed: snap.currentDayNumber
+                                    size: 40,
+                                    color: PactPalette.waxTerracotta,
+                                    label: "\(snap.completedDaysCount)",
+                                    seed: snap.completedDaysCount
                                 )
                             } else {
                                 ZStack {
-                                    Circle()
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
                                         .fill(PactPalette.paperElevated)
                                         .frame(width: 40, height: 40)
-                                    Text("\(snap.currentDayNumber)")
-                                        .font(PactTypography.sealNumber)
-                                        .monospacedDigit()
-                                        .foregroundStyle(PactPalette.inkPrimary)
+                                    Image(systemName: "book.closed.fill")
+                                        .foregroundStyle(PactPalette.inkSecondary)
                                 }
                             }
 
                             VStack(alignment: .leading, spacing: 2) {
-                                HStack(spacing: 6) {
-                                    Text(pact.title)
-                                        .font(PactFonts.interSemiBold(15))
-                                        .foregroundStyle(PactPalette.inkPrimary)
-                                        .lineLimit(1)
-                                    if pact.isSample {
-                                        Text(String(localized: "common.sampleBadge"))
-                                            .font(PactFonts.interSemiBold(11))
-                                            .foregroundStyle(PactPalette.pauseAmber)
-                                            .padding(.horizontal, 6)
-                                            .padding(.vertical, 2)
-                                            .background(PactPalette.pauseSoft, in: Capsule())
-                                    }
-                                }
-                                Text(String(format: String(localized: "pacts.rowMetaFormat"), snap.completedDaysCount, pact.targetDays, snap.currentStreak))
+                                Text(pact.title)
+                                    .font(PactFonts.interSemiBold(15))
+                                    .foregroundStyle(PactPalette.inkPrimary)
+                                    .lineLimit(3)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text(String(format: String(localized: "pacts.shelfMetaFormat"), pact.targetDays, snap.completedDaysCount))
                                     .font(PactFonts.interRegular(12))
                                     .monospacedDigit()
                                     .foregroundStyle(PactPalette.inkSecondary)
                             }
 
-                            Spacer()
+                            Spacer(minLength: 0)
 
                             if isSelected {
                                 Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(theme == .softGirl ? PactPalette.softStrawberry : PactPalette.sageForest)
+                                    .foregroundStyle(PactPalette.sageForest)
+                                    .fixedSize()
+                            } else {
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(PactPalette.inkMuted)
+                                    .fixedSize()
                             }
                         }
                         .padding(.horizontal, 14)
@@ -196,18 +326,88 @@ struct PactsLibraryView: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    .accessibilityIdentifier("archivedPactRow_\(idx)")
 
-                    if idx < pacts.count - 1 {
+                    if idx < archivedPacts.count - 1 {
                         Divider().overlay(PactPalette.paperElevated).padding(.leading, 66)
                     }
                 }
             }
-            .background(theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 20, style: .continuous)
                     .strokeBorder(PactPalette.paperRule, lineWidth: 1)
             )
         }
+        .accessibilityIdentifier("archivedShelfSection")
+    }
+
+    private func closingPageRow(_ pact: Pact) -> some View {
+        Button {
+            PactHaptics.tick()
+            onOpenClosingPage()
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "book.closed.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PactPalette.waxTerracotta)
+                    .frame(width: 34, height: 34)
+                    .background(PactPalette.waxTerracottaSoft, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "journal.closing"))
+                        .font(PactFonts.interSemiBold(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                    Text(pact.isArchived
+                         ? String(localized: "closing.archivedBanner")
+                         : String(localized: "closing.readyBannerSubtitle"))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PactPalette.inkMuted)
+            }
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("openClosingPageButton")
+    }
+
+    private func archivedHistoryRow(_ pact: Pact) -> some View {
+        Button {
+            PactHaptics.tick()
+            showingAmendSheet = true
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "clock.arrow.circlepath")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .frame(width: 34, height: 34)
+                    .background(PactPalette.paperElevated, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "amend.historyHeading"))
+                        .font(PactFonts.interSemiBold(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                    Text(String(localized: "archived.readOnlyNotice"))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
+
+                Spacer()
+
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PactPalette.inkMuted)
+            }
+            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("viewArchivedHistoryButton")
     }
 
     // MARK: - Amend Active Pact Entry (T4Amend)
@@ -252,88 +452,45 @@ struct PactsLibraryView: View {
         .accessibilityIdentifier("amendPactButton")
     }
 
-    // MARK: - Dual Theme Switcher (A · Editorial vs B · Soft Girl)
+    @AppStorage("journalCover") private var cover = 0
 
-    private var themeSwitcherSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(String(localized: "theme.sectionHeading"))
-                .font(PactTypography.sectionHeading)
-                .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
-
-            HStack(spacing: 10) {
-                themeCard(.editorial)
-                themeCard(.softGirl)
-            }
-            .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func themeCard(_ option: PactVisualTheme) -> some View {
-        let isSelected = (theme == option)
-        return Button {
-            PactHaptics.selection()
-            withAnimation(.snappy(duration: 0.25)) {
-                visualThemeRaw = option.rawValue
-            }
-        } label: {
-            VStack(alignment: .leading, spacing: 10) {
-                // Mini aesthetic preview bar
-                HStack(spacing: 5) {
-                    if option == .editorial {
-                        Circle().fill(PactPalette.paperCanvas).frame(width: 18, height: 18).overlay(Circle().strokeBorder(PactPalette.paperRule, lineWidth: 1))
-                        Circle().fill(PactPalette.waxTerracotta).frame(width: 18, height: 18)
-                        Circle().fill(PactPalette.sageForest).frame(width: 18, height: 18)
-                    } else {
-                        Circle().fill(Color(pactHex: "#FFD9E2")).frame(width: 18, height: 18)
-                        Circle().fill(PactPalette.softStrawberry).frame(width: 18, height: 18)
-                        Circle().fill(PactPalette.softGoldStar).frame(width: 18, height: 18)
+    private var coverSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(String(localized: "journal.cover")).font(PactTypography.sectionHeading)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3), spacing: 10) {
+                ForEach(0..<6, id: \.self) { index in
+                    Button {
+                        cover = index
+                    } label: {
+                        Color.clear.frame(height: 70)
+                            .overlay { Image(keepsakeCovers[index]).resizable().scaledToFill() }
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 10)
+                                    .strokeBorder(cover == index ? PactPalette.waxTerracotta : PactPalette.paperRule, lineWidth: cover == index ? 3 : 1)
+                            }
+                            .overlay(alignment: .topTrailing) {
+                                if cover == index {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(.white, PactPalette.waxTerracotta).padding(5)
+                                }
+                            }
                     }
-                    Spacer()
-                    if isSelected {
-                        Image(systemName: "checkmark.circle.fill")
-                            .font(.subheadline)
-                            .foregroundStyle(option == .softGirl ? PactPalette.softStrawberry : PactPalette.waxTerracotta)
-                    }
-                }
-
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(option.localizedTitle)
-                        .font(PactFonts.frauncesBold(17))
-                        .foregroundStyle(option == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
-                    Text(option.localizedSubtitle)
-                        .font(PactFonts.interRegular(12))
-                        .foregroundStyle(option == .softGirl ? PactPalette.softInkSecondary : PactPalette.inkSecondary)
-                        .lineLimit(2)
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(String(localized: "journal.cover") + " " + String(index + 1)))
+                    .accessibilityAddTraits(cover == index ? .isSelected : [])
+                    .accessibilityIdentifier("journalCover_\(index)")
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(14)
-            .background(
-                option == .softGirl
-                    ? AnyShapeStyle(LinearGradient(colors: [Color(pactHex: "#FFE7EE"), Color(pactHex: "#FFF4EC")], startPoint: .topLeading, endPoint: .bottomTrailing))
-                    : AnyShapeStyle(PactPalette.paperCard),
-                in: RoundedRectangle(cornerRadius: 18, style: .continuous)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .strokeBorder(
-                        isSelected ? (option == .softGirl ? PactPalette.softStrawberry : PactPalette.waxTerracotta) : PactPalette.paperRule,
-                        lineWidth: isSelected ? 2 : 1
-                    )
-            )
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("themeOption_\(option.rawValue)")
     }
 
     // MARK: - Sealed Letter to Day 75 Card
 
     private func sealedLetterCard(_ pact: Pact) -> some View {
-        let todayKey = PactCalendarEngine.dateKey(from: Date())
-        let isUnlocked = !pact.letterOpenDateKey.isEmpty && todayKey >= pact.letterOpenDateKey
-        let openDateLabel = pact.letterOpenDateKey.isEmpty
-            ? String(format: String(localized: "today.dayNumberOnlyFormat"), pact.targetDays)
-            : PactCalendarEngine.shortLabel(for: pact.letterOpenDateKey)
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact)
+        let isUnlocked = pact.isArchived || snapshot.isEligibleToArchive || snapshot.todayDateKey >= snapshot.projectedEndDateKey
+        let openDateLabel = PactCalendarEngine.shortLabel(for: snapshot.projectedEndDateKey)
 
         return Button {
             if isUnlocked {
@@ -379,57 +536,21 @@ struct PactsLibraryView: View {
         .accessibilityIdentifier("sealedLetterCardButton")
     }
 
-    private func openedLetterSheet(_ pact: Pact) -> some View {
-        NavigationStack {
-            ZStack {
-                PactCanvasBackground(theme: theme)
-                ScrollView(showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 18) {
-                        HStack {
-                            WaxSealView(
-                                size: 54,
-                                color: PactPalette.color(forHex: pact.sealColorHex),
-                                label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
-                                italicLabel: true,
-                                systemImage: pact.resolvedEmblem.systemImage,
-                                isSoftGirl: theme == .softGirl,
-                                seed: 75
-                            )
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(String(format: String(localized: "pacts.sealedLetterSheetTitle"), pact.targetDays))
-                                    .font(PactFonts.frauncesBold(22))
-                                    .foregroundStyle(PactPalette.inkPrimary)
-                                Text(PactCalendarEngine.shortLabel(for: pact.startDateKey))
-                                    .font(PactFonts.interRegular(13))
-                                    .foregroundStyle(PactPalette.inkSecondary)
-                            }
-                            Spacer()
-                        }
+    // MARK: - Preferences (Hydration Unit + Daily Reminder)
 
-                        Text(pact.letterToDay75)
-                            .font(PactFonts.frauncesItalic(18))
-                            .foregroundStyle(PactPalette.inkPrimary)
-                            .lineSpacing(6)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 18, padding: 18)
-                    }
-                    .padding(20)
-                }
-            }
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(String(localized: "common.done")) {
-                        showingLetterSheet = false
-                    }
-                    .foregroundStyle(sealColor)
+    private var reminderTime: Binding<Date> {
+        Binding {
+            Calendar.current.date(bySettingHour: reminderHour, minute: reminderMinute, second: 0, of: .now) ?? .now
+        } set: { value in
+            reminderHour = Calendar.current.component(.hour, from: value)
+            reminderMinute = Calendar.current.component(.minute, from: value)
+            if reminderEnabled {
+                Task {
+                    await PactReminderScheduler.scheduleDailyReminder(enabled: true, hour: reminderHour, minute: reminderMinute)
                 }
             }
         }
-        .presentationDetents([.medium, .large])
     }
-
-    // MARK: - Preferences (Hydration Unit + Daily Reminder)
 
     private var preferencesSection: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -454,6 +575,11 @@ struct PactsLibraryView: View {
                 }
 
                 Divider().overlay(PactPalette.paperElevated)
+
+                DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
+                    Text(String(localized: "fit.time"))
+                }
+                .tint(PactPalette.waxTerracotta)
 
                 Toggle(isOn: $reminderEnabled) {
                     Label(
@@ -487,6 +613,8 @@ struct PactsLibraryView: View {
 
     private var exportAndMembershipSection: some View {
         VStack(alignment: .leading, spacing: 12) {
+            Text(String(localized: "journal.privacy"))
+                .font(.footnote).foregroundStyle(PactPalette.inkSecondary)
             if let csvURL = cachedCSVURL {
                 ShareLink(item: csvURL) {
                     HStack {
@@ -629,7 +757,7 @@ struct PactsLibraryView: View {
                 modelContext.delete(sample)
             }
             try? modelContext.save()
-            if let fallback = pacts.first(where: { !$0.isSample }) {
+            if let fallback = pacts.first(where: { !$0.isSample && $0.isActive }) ?? pacts.first(where: { !$0.isSample }) {
                 selectedPactID = fallback.id
             } else {
                 selectedPactID = nil

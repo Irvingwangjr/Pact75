@@ -32,8 +32,8 @@ We operate on a **single $99/year personal Apple Developer account** — protect
 ## 5. Mandatory Anti-AI-Slop Visual Craft & Automated Simulator QA Gate
 Every app built in this studio MUST pass BOTH visual craft review and automated Simulator QA before shipping to TestFlight:
 1. **Apple Editorial Craft Floor**:
-   - NEVER nest colored mini-cards inside cards ("nested cards are always wrong"). Use borderless editorial hero typography on OLED black (`#000000`) and flat `0.5pt` hairline tabular grids inside quiet `16pt`-radius surfaces.
-   - Maintain strict color restraint: monochrome pure white (`#FFFFFF`) primary CTA buttons + ONE precision brand accent; reserve semantic colors strictly for text/dots/hairlines — never tinted card backgrounds or heavy neon glows.
+   - Follow section 7 and DESIGN.md for Pact75. Keep the paper background, serif titles and flat hairlines throughout. Never nest cards or use neon glows.
+   - Use rose for the primary action and sage for completion. Use the illustrated cover for personalization.
    - Keep 120Hz ProMotion performance locked: isolate high-frequency scroll/pager progress into dedicated `@Observable` holders, cache derived analytics, prefer zero-blur `RadialGradient`s and single-pass `Canvas` over nested offscreen blurs.
 2. **User-First Copywriting & ASO Gate (`copywriting` + `aso` + `impeccable/clarify`)**:
    - Write strictly from the **user's outcome & emotional value** — NEVER leak developer/geek internals (`闪退`, `崩溃`, `零账号`, `无服务器`, `$180`) into splash screens, paywalls, share posters, or store listings.
@@ -64,5 +64,7 @@ Every production studio repository MUST enforce branch protection and never acce
 - **North Star Metric**: Weekly 7-Day Pact Completers (users completing 100% of daily commitments for ≥ 7 days).
 - **30-Second Aha**: Zero sign-up, zero 20-screen quiz, 3-step onboarding → wax-seal sign → interactive Day 1 hydration/reading check-offs.
 - **Trademark Firewall (Guideline 5.2.1)**: ZERO mentions of `"75 Hard"`, `"75 Soft"`, or `"Andy Frisella"` anywhere in code, strings, metadata, screenshots, or marketing copy.
-- **Visual System (`DESIGN.md`)**: Light-first **Editorial Paper & Wax Seal** (`#F7F3EC` linen, `#FFFFFF` 1pt bordered paper cards, `#B84A27` Terracotta Wax Seal, `#255E4E` Forest Sage, New York serif headings). Zero kickers above headings, zero nested cards, zero ghost shadows, zero dark OLED reuse.
+- **Visual System**: [DESIGN.md](DESIGN.md) defines one Keepsake journal. Cream #FBF6F1, paper #FFFDFB, rose wax #B04459 and sage #47725F. Use the same three tabs and type hierarchy throughout the app. No dashboard, neon or alternate skins.
+- **Setup**: Primary quick start → duration → 3–7 editable commitments → sign → Day 1. Optional guided setup changes the suggested content only. No mandatory quiz, letter, attribution or notification prompt.
+- **Diary**: Keep a dashed placeholder until the full, unpaused day is earned. Handwriting is reserved for decorative annotations.
 - **v1.0 Guardrails**: EN-first (`en-US`), iPhone-only (`TARGETED_DEVICE_FAMILY: "1"`), zero HealthKit in v1.0, hard ASC submission cutoff **2026-12-15**, 6-week sunset evaluation on **2027-01-20**.

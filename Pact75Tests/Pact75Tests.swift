@@ -1,5 +1,6 @@
 import XCTest
 import CoreHaptics
+import UIKit
 @testable import Pact75
 
 final class Pact75EngineTests: XCTestCase {
@@ -8,6 +9,218 @@ final class Pact75EngineTests: XCTestCase {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "America/New_York")!
         return cal
+    }
+
+    // MARK: - Keepsake finishing (fixed clock, no production photo I/O)
+
+    func testPhotoAlbumEmptyAndMissingFiles() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        let empty = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) { _ in
+            XCTFail("An empty album must not look up any file")
+            return false
+        }
+        XCTAssertTrue(empty.isEmpty)
+        let log = try XCTUnwrap(pact.dayLog(for: "2026-06-12"))
+        log.photoFilename = "  missing.jpg  "
+        pact.dayLog(for: "2026-06-11")?.photoFilename = " \n "
+        var lookedUp: [String] = []
+        let items = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) {
+            lookedUp.append($0)
+            return false
+        }
+        XCTAssertEqual(lookedUp, ["missing.jpg"])
+        let item = try XCTUnwrap(items.first)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(item.dateKey, "2026-06-12")
+        XCTAssertEqual(item.dayNumber, 12)
+        XCTAssertEqual(item.cell.dateKey, item.dateKey)
+        XCTAssertTrue(item.isMissingFile)
+    }
+
+    func testPhotoAlbumNewestFirstAndLatestDuplicateWins() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        for day in [7, 10, 12] {
+            let key = String(format: "2026-06-%02d", day)
+            let log = try XCTUnwrap(pact.dayLog(for: key))
+            log.photoFilename = "day-\(day).jpg"
+            log.updatedAt = now
+        }
+        pact.dayLogs.append(PactDayLog(dateKey: "2026-06-10", photoFilename: "old.jpg",
+                                      updatedAt: now.addingTimeInterval(-1), pact: pact))
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        let items = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) { $0 != "day-10.jpg" }
+        XCTAssertEqual(items.map(\.dateKey), ["2026-06-12", "2026-06-10", "2026-06-07"])
+        XCTAssertEqual(items.map(\.filename), ["day-12.jpg", "day-10.jpg", "day-7.jpg"])
+        XCTAssertEqual(items.map(\.isMissingFile), [false, true, false])
+        XCTAssertEqual(items.map(\.cell.dayNumber), [12, 10, 7])
+    }
+
+    @MainActor
+    func testPhotoStorageIsolatedRoundTripAndInvalidFiles() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Pact75Tests-\(UUID().uuidString)", isDirectory: true)
+        let first = root.appendingPathComponent("first", isDirectory: true)
+        let second = root.appendingPathComponent("second", isDirectory: true)
+        PactPhotoStore.setStorageOverride(first)
+        defer {
+            // Restore routing only; never invoke photo I/O after removing the override.
+            PactPhotoStore.setStorageOverride(nil)
+            try? FileManager.default.removeItem(at: root)
+        }
+        XCTAssertTrue(PactPhotoStore.isUsingIsolatedStorage)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let data = try XCTUnwrap(image.pngData())
+        let filename = try XCTUnwrap(PactPhotoStore.saveImageData(data, for: "2026-06-14"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent(filename).path))
+        XCTAssertTrue(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNotNil(PactPhotoStore.loadImage(named: filename))
+        let maxPixelSize = 4
+        let loadedThumbnail = await PactPhotoStore.loadThumbnail(named: filename, maxPixelSize: maxPixelSize)
+        let thumbnail = try XCTUnwrap(loadedThumbnail)
+        let thumbnailPixels = try XCTUnwrap(thumbnail.cgImage)
+        XCTAssertGreaterThan(thumbnailPixels.width, 0)
+        XCTAssertGreaterThan(thumbnailPixels.height, 0)
+        XCTAssertLessThanOrEqual(thumbnailPixels.width, maxPixelSize)
+        XCTAssertLessThanOrEqual(thumbnailPixels.height, maxPixelSize)
+        XCTAssertNil(PactPhotoStore.saveImageData(Data("invalid".utf8), for: "2026-06-14"))
+        try Data("invalid".utf8).write(to: first.appendingPathComponent("corrupt.jpg"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("corrupt.jpg").path))
+        XCTAssertTrue(PactPhotoStore.imageExists(named: "corrupt.jpg"))
+        XCTAssertNil(PactPhotoStore.loadImage(named: "corrupt.jpg"))
+        let corruptThumbnail = await PactPhotoStore.loadThumbnail(named: "corrupt.jpg", maxPixelSize: maxPixelSize)
+        XCTAssertNil(corruptThumbnail)
+        for invalid in ["", "..", "../\(filename)", "folder/image.jpg", "folder\\image.jpg"] {
+            XCTAssertFalse(PactPhotoStore.imageExists(named: invalid))
+            XCTAssertNil(PactPhotoStore.loadImage(named: invalid))
+            PactPhotoStore.deleteImage(named: invalid)
+        }
+        // Same filename in another injected directory must not resolve or delete the first file.
+        PactPhotoStore.setStorageOverride(second)
+        XCTAssertFalse(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNil(PactPhotoStore.loadImage(named: filename))
+        PactPhotoStore.deleteImage(named: filename)
+        PactPhotoStore.setStorageOverride(first)
+        XCTAssertTrue(PactPhotoStore.imageExists(named: filename))
+        PactPhotoStore.deleteImage(named: filename)
+        XCTAssertFalse(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNil(PactPhotoStore.loadImage(named: filename))
+    }
+
+    func testArchiveEligibilityBeforeOnAndAfterFinalDay() throws {
+        let cal = nyCalendar
+        let pact = Pact(title: "Closing", targetDays: 7, startDateKey: "2026-06-01")
+        let goal = PactCommitment(title: "Read", kind: .pages, targetValue: 10, pact: pact)
+        pact.commitments = [goal]
+        func snapshot(_ date: String) throws -> PactSnapshot {
+            PactCalendarEngine.buildSnapshot(pact: pact,
+                now: try XCTUnwrap(PactCalendarEngine.date(from: date, calendar: cal)), calendar: cal)
+        }
+        XCTAssertFalse(try snapshot("2026-05-31").isEligibleToArchive)
+        XCTAssertFalse(try snapshot("2026-06-02").canArchive(isActive: true))
+        let last = try snapshot("2026-06-07")
+        XCTAssertFalse(last.hasElapsed)
+        XCTAssertFalse(last.isFinalDaySealed)
+        XCTAssertFalse(last.canArchive(isActive: true))
+        XCTAssertTrue(try snapshot("2026-06-08").canArchive(isActive: true))
+        pact.dayLogs = [PactDayLog(dateKey: "2026-06-07", status: .completed,
+                                  progressByCommitmentID: [goal.id.uuidString: 10], pact: pact)]
+        let sealed = try snapshot("2026-06-07")
+        XCTAssertTrue(sealed.isFinalDaySealed)
+        XCTAssertTrue(sealed.canArchive(isActive: true))
+        XCTAssertFalse(sealed.canArchive(isActive: false))
+    }
+
+    func testPauseExtendsArchiveBoundaryAndArchivedJournalIsReadOnly() throws {
+        let cal = nyCalendar
+        let pact = Pact(title: "Paused journal", targetDays: 75, startDateKey: "2026-06-01")
+        pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
+        pact.dayLogs = [PactDayLog(dateKey: "2026-06-02", status: .paused, pact: pact)]
+        func snapshot(_ date: String) throws -> PactSnapshot {
+            PactCalendarEngine.buildSnapshot(pact: pact,
+                now: try XCTUnwrap(PactCalendarEngine.date(from: date, calendar: cal)), calendar: cal)
+        }
+        let originalEnd = try snapshot("2026-08-14")
+        XCTAssertEqual(originalEnd.projectedEndDateKey, "2026-08-15")
+        XCTAssertFalse(originalEnd.canArchive(isActive: true))
+        XCTAssertFalse(try snapshot("2026-08-15").canArchive(isActive: true))
+        let elapsed = try snapshot("2026-08-16")
+        XCTAssertTrue(elapsed.canArchive(isActive: true))
+        XCTAssertTrue(elapsed.canEditDate(dateKey: "2026-08-15", isPro: true, isSample: false))
+        pact.isActive = false
+        XCTAssertTrue(pact.isArchived)
+        XCTAssertFalse(pact.canAmend(on: "2026-08-16"))
+        XCTAssertFalse(elapsed.canArchive(isActive: pact.isActive))
+        for pro in [false, true] {
+            for sample in [false, true] {
+                for date in ["2026-08-15", "2026-08-16"] {
+                    XCTAssertFalse(elapsed.canEditDate(dateKey: date, isPro: pro,
+                                                      isSample: sample, isActive: pact.isActive))
+                }
+            }
+        }
+        XCTAssertEqual(try snapshot("2026-08-16"), elapsed, "Archiving preserves readable history")
+        XCTAssertEqual([pact].filter { $0.isActive && !$0.isSample }.count, 0)
+    }
+
+    @MainActor
+    func testShareZeroSealsCannotExportInEitherLayout() {
+        for layout in PactShareCardLayout.allCases {
+            for count in [0, -1] {
+                let model = PactShareCardModel(sealedCount: count, layout: layout, coverIndex: -1)
+                XCTAssertEqual(model.sealedCount, 0)
+                XCTAssertEqual(model.coverIndex, 0)
+                XCTAssertFalse(model.canExport)
+                XCTAssertNil(PactShareCardRenderer.renderImage(for: model))
+            }
+        }
+    }
+
+    func testShareUsesThirteenEarnedSealsAndExcludesPrivateContent() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(snapshot.currentDayNumber, 14)
+        XCTAssertEqual(snapshot.completedDaysCount, 13)
+        let model = PactShareCardModel(snapshot: snapshot)
+        XCTAssertEqual(model.sealedCount, 13)
+        XCTAssertTrue(model.canExport)
+        pact.title = "PRIVATE TITLE"
+        pact.displayName = "PRIVATE NAME"
+        pact.letterToDay75 = "PRIVATE LETTER"
+        pact.whyNote = "PRIVATE WHY"
+        pact.dayLogs.first?.note = "PRIVATE NOTE"
+        pact.dayLogs.first?.photoFilename = "PRIVATE PHOTO.jpg"
+        let changed = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(PactShareCardModel(snapshot: changed), model)
+        XCTAssertEqual(Set(Mirror(reflecting: model).children.compactMap(\.label)),
+                       Set(["sealedCount", "layout", "coverIndex"]))
+    }
+
+    @MainActor
+    func testShareLayoutsRenderExact1080By1350Pixels() throws {
+        XCTAssertEqual(PactShareCardLayout.allCases, [.postcard, .seaBlue])
+        var rendered: [Data] = []
+        for layout in PactShareCardLayout.allCases {
+            let model = PactShareCardModel(sealedCount: 13, layout: layout, coverIndex: 0)
+            XCTAssertEqual(model.layout, layout)
+            XCTAssertEqual(model.artworkName, layout == .seaBlue ? "JournalSky" : keepsakeCovers[0])
+            let image = try XCTUnwrap(PactShareCardRenderer.renderImage(for: model))
+            let pixels = try XCTUnwrap(image.cgImage)
+            XCTAssertEqual(pixels.width, 1080)
+            XCTAssertEqual(pixels.height, 1350)
+            XCTAssertEqual(image.scale, 3)
+            rendered.append(try XCTUnwrap(image.pngData()))
+        }
+        XCTAssertNotEqual(rendered[0], rendered[1], "Switching layouts must change the public image")
     }
 
     // MARK: - 1.3 & 6.3 Trademark Firewall & Zero Diet/Weight Tasks
@@ -196,7 +409,7 @@ final class Pact75EngineTests: XCTestCase {
     func testNorthStarMetricAndWidgetSnapshotSerialization() throws {
         let cal = nyCalendar
         let now = PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!
-        let sample = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let sample = SamplePactData.createPausedSamplePact(now: now, calendar: cal)
         let snap = PactCalendarEngine.buildSnapshot(pact: sample, now: now, calendar: cal)
         XCTAssertEqual(snap.currentDayNumber, 14)
         XCTAssertEqual(snap.completedDaysCount, 13)
@@ -317,12 +530,12 @@ final class Pact75EngineTests: XCTestCase {
     func testCSVExporterHeaderAndRows() throws {
         let cal = nyCalendar
         let now = PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!
-        let sample = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let sample = SamplePactData.createPausedSamplePact(now: now, calendar: cal)
         let url = try XCTUnwrap(PactCSVExporter.exportURL(pact: sample, now: now, calendar: cal))
         let csv = try String(contentsOf: url, encoding: .utf8)
         let lines = csv.split(separator: "\n")
 
-        XCTAssertEqual(lines.first, "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note")
+        XCTAssertEqual(lines.first, "Date,DayNumber,Status,CompletedTasks,TotalTasks")
         XCTAssertEqual(lines.count, 16)
         XCTAssertTrue(csv.contains("\"paused\""))
         XCTAssertTrue(csv.contains("\"completed\""))
@@ -366,6 +579,44 @@ final class Pact75EngineTests: XCTestCase {
     }
 
     // MARK: - 7.2 Weekly Amendment Cooldown (T4Amend)
+
+    func testJuneJournalMatchesWeeklyAndDailyViews() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(snap.cells.prefix(7).filter { $0.state == .completed }.count, 7)
+        XCTAssertEqual(snap.cells[13].state, .todayOpen)
+        XCTAssertEqual(snap.cells[13].completedCommitments, 1)
+        XCTAssertEqual(snap.cells[13].totalCommitments, 3)
+        let book = try XCTUnwrap(pact.commitments.first { $0.kind == .pages })
+        let sum = snap.cells.prefix(7).reduce(0.0) { $0 + (pact.dayLog(for: $1.dateKey)?.value(for: book.id) ?? 0) }
+        XCTAssertEqual(sum, 76)
+        XCTAssertEqual(pact.nextAmendmentKey, "2026-06-15")
+        XCTAssertEqual(snap.projectedEndDateKey, "2026-08-14")
+        pact.dayLog(for: snap.todayDateKey)?.status = .paused
+        XCTAssertEqual(PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal).projectedEndDateKey, "2026-08-15")
+    }
+
+    func testOnlyNewDatesUseAnAmendedTarget() throws {
+        let pact = SamplePactData.createDay14SamplePact()
+        let walk = try XCTUnwrap(pact.sortedCommitments.first)
+        walk.kind = .minutes
+        walk.targetValue = 15
+        var amendment = PactAmendmentRecord(amendmentNumber: 1, effectiveDateKey: "2026-06-09",
+            effectiveDayNumber: 9, reason: "", summary: "")
+        amendment.previousGoals = [PactCommitmentDraft(id: walk.id, title: "Walk", kind: .minutes, targetValue: 20)]
+        pact.amendments = [amendment]
+        pact.lastAmendedDateKey = "2026-06-08"
+        XCTAssertEqual(pact.goalsByDate()("2026-06-08").first?.targetValue, 20)
+        XCTAssertEqual(pact.goalsByDate()("2026-06-09").first?.targetValue, 15)
+        XCTAssertEqual(pact.nextAmendmentKey, "2026-06-15")
+        XCTAssertFalse(pact.canAmend(on: "2026-06-14"))
+        XCTAssertTrue(pact.canAmend(on: "2026-06-15"))
+        pact.dayLogs.first?.note = "Never in CSV"
+        let url = try XCTUnwrap(PactCSVExporter.exportURL(pact: pact))
+        XCTAssertFalse(try String(contentsOf: url, encoding: .utf8).contains("Never in CSV"))
+    }
 
     func testPactWeeklyAmendmentGuard() {
         let pact = Pact(title: "Soft Reset", targetDays: 75, startDateKey: "2026-01-01")
@@ -455,5 +706,95 @@ final class Pact75EngineTests: XCTestCase {
                 }
             }
         }
+    }
+}
+
+private extension SamplePactData {
+    static func createPausedSamplePact(now: Date = Date(), calendar: Calendar = .current) -> Pact {
+        let todayKey = PactCalendarEngine.dateKey(from: now, calendar: calendar)
+        // 13 completed days + 1 paused day = 14 calendar days elapsed before today -> today is Day 14!
+        let startKey = PactCalendarEngine.addingDays(-14, to: todayKey, calendar: calendar)
+
+        let pact = Pact(
+            title: String(localized: "sample.pact.title"),
+            targetDays: 75,
+            startDateKey: startKey,
+            isActive: true,
+            isSample: true,
+            displayName: String(localized: "onboarding.name.defaultPreview"),
+            persona: PactPersona.softRomantic.rawValue,
+            sealColorHex: PactSealColor.rose.rawValue,
+            sealEmblem: PactSealEmblem.initial.rawValue,
+            whyNote: String(localized: "today.defaultWhyQuote"),
+            letterToDay75: String(localized: "sample.pact.letter"),
+            letterOpenDateKey: PactCalendarEngine.addingDays(75, to: startKey, calendar: calendar)
+        )
+
+        let c1 = PactCommitment(title: String(localized: "sample.task.movement"), kind: .check, targetValue: 1, stepValue: 1, symbolName: "figure.walk", sortOrder: 0, pact: pact)
+        let c2 = PactCommitment(title: String(localized: "sample.task.water"), kind: .water, targetValue: 64, stepValue: 8, symbolName: "drop.fill", sortOrder: 1, pact: pact)
+        let c3 = PactCommitment(title: String(localized: "sample.task.read"), kind: .pages, targetValue: 10, stepValue: 5, symbolName: "book.closed.fill", sortOrder: 2, pact: pact)
+        let c4 = PactCommitment(title: String(localized: "sample.task.freshAir"), kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "sun.max.fill", sortOrder: 3, pact: pact)
+        let c5 = PactCommitment(title: String(localized: "sample.task.reflection"), kind: .check, targetValue: 1, stepValue: 1, symbolName: "pencil.and.outline", sortOrder: 4, pact: pact)
+        pact.commitments = [c1, c2, c3, c4, c5]
+
+        let sampleNotes: [Int: String] = [
+            0: String(localized: "sample.note.day1"),
+            3: String(localized: "sample.note.day4"),
+            7: String(localized: "sample.note.day8"),
+            12: String(localized: "sample.note.day13")
+        ]
+
+        var logs: [PactDayLog] = []
+        for offset in 0..<14 {
+            let dk = PactCalendarEngine.addingDays(offset, to: startKey, calendar: calendar)
+            if offset == 7 {
+                let paused = PactDayLog(
+                    dateKey: dk,
+                    status: .paused,
+                    progressByCommitmentID: [:],
+                    note: sampleNotes[offset] ?? "",
+                    pact: pact
+                )
+                logs.append(paused)
+            } else {
+                let fullProgress: [String: Double] = [
+                    c1.id.uuidString: 1,
+                    c2.id.uuidString: 64,
+                    c3.id.uuidString: 10,
+                    c4.id.uuidString: 30,
+                    c5.id.uuidString: 1
+                ]
+                logs.append(
+                    PactDayLog(
+                        dateKey: dk,
+                        status: .completed,
+                        progressByCommitmentID: fullProgress,
+                        note: sampleNotes[offset] ?? "",
+                        pact: pact
+                    )
+                )
+            }
+        }
+
+        // Today (Day 14): 3 of 5 completed so tapping the final 2 triggers the live Wax Seal celebration!
+        let todayPartial: [String: Double] = [
+            c1.id.uuidString: 1,
+            c2.id.uuidString: 48,
+            c3.id.uuidString: 10,
+            c4.id.uuidString: 30,
+            c5.id.uuidString: 0
+        ]
+        logs.append(
+            PactDayLog(
+                dateKey: todayKey,
+                status: .open,
+                progressByCommitmentID: todayPartial,
+                note: "",
+                pact: pact
+            )
+        )
+
+        pact.dayLogs = logs
+        return pact
     }
 }
