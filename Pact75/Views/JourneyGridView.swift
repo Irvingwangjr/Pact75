@@ -190,8 +190,9 @@ struct JourneyGridView: View {
                     .font(PactFonts.frauncesItalic(30))
                     .foregroundStyle(theme == .softGirl ? PactPalette.softInkMuted : PactPalette.inkSecondary))
                 .monospacedDigit()
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
             }
 
             Spacer(minLength: 8)
@@ -208,7 +209,8 @@ struct JourneyGridView: View {
                 }
                 .foregroundStyle(sealColor)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
+                .fixedSize(horizontal: true, vertical: false)
                 .background(theme == .softGirl ? Color.white.opacity(0.84) : PactPalette.paperCard, in: Capsule())
                 .overlay(Capsule().strokeBorder(theme == .softGirl ? Color.white : PactPalette.paperRule, lineWidth: 1))
             }

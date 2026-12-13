@@ -213,13 +213,16 @@ struct PactsLibraryView: View {
                                         Text(pact.title)
                                             .font(PactFonts.interSemiBold(15))
                                             .foregroundStyle(PactPalette.inkPrimary)
-                                            .lineLimit(1)
+                                            .lineLimit(3)
+                                            .multilineTextAlignment(.leading)
+                                            .fixedSize(horizontal: false, vertical: true)
                                         if pact.isSample {
                                             Text(String(localized: "common.sampleBadge"))
                                                 .font(PactFonts.interSemiBold(11))
                                                 .foregroundStyle(PactPalette.pauseAmber)
                                                 .padding(.horizontal, 6)
                                                 .padding(.vertical, 2)
+                                                .fixedSize(horizontal: true, vertical: true)
                                                 .background(PactPalette.pauseSoft, in: Capsule())
                                         }
                                     }
@@ -229,11 +232,12 @@ struct PactsLibraryView: View {
                                         .foregroundStyle(PactPalette.inkSecondary)
                                 }
 
-                                Spacer()
+                                Spacer(minLength: 0)
 
                                 if isSelected {
                                     Image(systemName: "checkmark.circle.fill")
                                         .foregroundStyle(theme == .softGirl ? PactPalette.softStrawberry : PactPalette.sageForest)
+                                        .fixedSize()
                                 }
                             }
                             .padding(.horizontal, 14)
@@ -295,22 +299,26 @@ struct PactsLibraryView: View {
                                 Text(pact.title)
                                     .font(PactFonts.interSemiBold(15))
                                     .foregroundStyle(PactPalette.inkPrimary)
-                                    .lineLimit(1)
+                                    .lineLimit(3)
+                                    .multilineTextAlignment(.leading)
+                                    .fixedSize(horizontal: false, vertical: true)
                                 Text(String(format: String(localized: "pacts.shelfMetaFormat"), pact.targetDays, snap.completedDaysCount))
                                     .font(PactFonts.interRegular(12))
                                     .monospacedDigit()
                                     .foregroundStyle(PactPalette.inkSecondary)
                             }
 
-                            Spacer()
+                            Spacer(minLength: 0)
 
                             if isSelected {
                                 Image(systemName: "checkmark.circle.fill")
                                     .foregroundStyle(PactPalette.sageForest)
+                                    .fixedSize()
                             } else {
                                 Image(systemName: "chevron.right")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(PactPalette.inkMuted)
+                                    .fixedSize()
                             }
                         }
                         .padding(.horizontal, 14)

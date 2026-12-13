@@ -68,7 +68,7 @@
 "intensity.soft.range" = "毎日3つ";
 "intensity.soft.summary" = "毎日3つのやさしい約束。お休みシールド付き。";
 "intensity.soft.title" = "ソフト";
-"journey.collectedWord" = "コレクション";
+"journey.collectedWord" = "獲得";
 "journey.endsFormat" = "%@ 終了予定";
 "journey.historyReadOnlyNotice" = "過去の記録は閲覧専用です。今日と昨日のみ編集できます。";
 "journey.legend.missed" = "未達成";
@@ -81,7 +81,7 @@
 "journey.metric.targetEnd" = "ゴール予定";
 "journey.pauseUsedFormat" = "お休みシールドを %d 回使用 — 終了予定日を自動延長しました。";
 "journey.privatePhotosHeading" = "プライベート記録写真";
-"journey.sealsCountPartFormat" = "%d枚の封蝋";
+"journey.sealsCountPartFormat" = "封蝋 %d 枚";
 "journey.shareCard" = "カードを共有";
 "journey.stampedHeroFormat" = "%d / %d 日封印";
 "legal.onDeviceNotice" = "記録・メモ・写真は100%端末内に保存。匿名利用カウントのみ収集します。";
