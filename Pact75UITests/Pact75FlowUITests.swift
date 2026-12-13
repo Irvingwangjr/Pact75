@@ -6,6 +6,167 @@ final class Pact75FlowUITests: XCTestCase {
         continueAfterFailure = false
     }
 
+    // MARK: - Keepsake finishing: seeded local fixtures, real navigation, no system photo picker
+
+    private func launchSample(screen: String) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-qaResetState", "-qaSeedSample", "-qaScreen", screen]
+        app.launch()
+        return app
+    }
+
+    private func reveal(_ element: XCUIElement, in app: XCUIApplication,
+                        file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<4 {
+            if element.exists && element.isHittable { return }
+            app.swipeUp()
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "Expected a reachable control: \(element)",
+                      file: file, line: line)
+    }
+
+    private func assertSelected(_ element: XCUIElement, _ selected: Bool,
+                                file: StaticString = #filePath, line: UInt = #line) {
+        let predicate = NSPredicate(format: "isSelected == %@", NSNumber(value: selected))
+        let result = XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: 3)
+        XCTAssertEqual(result, .completed, file: file, line: line)
+    }
+
+    func testPrivateAlbumOpensDatedDayAndDismissesStackedSheets() {
+        let app = launchSample(screen: "album")
+        let closeAlbum = app.buttons["photoAlbumCloseButton"]
+        XCTAssertTrue(closeAlbum.waitForExistence(timeout: 6))
+        closeAlbum.tap()
+        let openAlbum = app.buttons["openPhotoAlbumButton"]
+        reveal(openAlbum, in: app)
+        openAlbum.tap()
+        XCTAssertTrue(app.staticTexts["photoAlbumTitle"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.otherElements["photoAlbumEmptyState"].exists)
+        XCTAssertFalse(app.otherElements["photoAlbumMissingBanner"].exists)
+        let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "photoMosaicTile_")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 4))
+        tile.tap()
+        let closeDay = app.buttons["dayDetailCloseButton"]
+        XCTAssertTrue(closeDay.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.navigationBars["Day 12 of 75"].exists)
+        closeDay.tap()
+        XCTAssertTrue(closeAlbum.waitForExistence(timeout: 4))
+        closeAlbum.tap()
+        XCTAssertTrue(app.buttons["floatingTab_journey"].waitForExistence(timeout: 4))
+    }
+
+    func testClosingArchiveTransitionReadOnlyHistoryAndNewPact() {
+        let app = launchSample(screen: "closing")
+        let archive = app.buttons["archivePactButton"]
+        XCTAssertTrue(archive.waitForExistence(timeout: 6))
+        XCTAssertTrue(archive.isEnabled)
+        archive.tap()
+        let newPact = app.buttons["closingStartNewPactButton"]
+        XCTAssertTrue(newPact.waitForExistence(timeout: 4))
+        XCTAssertFalse(archive.exists)
+        let confirmation = app.descendants(matching: .any)["closingArchivedConfirmation"].firstMatch
+        reveal(confirmation, in: app)
+        XCTAssertTrue(confirmation.exists)
+
+        let photos = app.buttons["closingPhotosRow"]
+        reveal(photos, in: app)
+        photos.tap()
+        let tile = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "photoMosaicTile_")).firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 4))
+        tile.tap()
+        let notice = app.descendants(matching: .any)["dayDetailArchivedNotice"].firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 4))
+        XCTAssertTrue(app.navigationBars["Day 75 of 75"].exists)
+        app.buttons["dayDetailCloseButton"].tap()
+        app.buttons["photoAlbumCloseButton"].tap()
+        app.buttons["closingPageCloseButton"].tap()
+        let today = app.buttons["floatingTab_today"]
+        XCTAssertTrue(today.waitForExistence(timeout: 4))
+        today.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["todayArchivedBanner"].firstMatch.waitForExistence(timeout: 4))
+        for identifier in ["goalCheck_0", "pauseDayButton"] {
+            let control = app.buttons[identifier]
+            XCTAssertTrue(!control.exists || !control.isEnabled)
+        }
+        let closing = app.buttons["todayOpenClosingPageButton"]
+        reveal(closing, in: app)
+        closing.tap()
+        XCTAssertTrue(newPact.waitForExistence(timeout: 4))
+        newPact.tap()
+        XCTAssertTrue(app.buttons["onboardingQuickStartButton"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["paywallTitle"].exists)
+        completeQuickOnboardingToDayOne(app: app)
+        XCTAssertTrue(app.staticTexts["todayHeroDayTitle"].label.contains("Day 1 of 75"))
+    }
+
+    func testShareCardSwitchesLayoutsWithoutChangingEarnedCount() {
+        let app = launchSample(screen: "journey")
+        let openShare = app.buttons["journeyShareCardButton"]
+        XCTAssertTrue(openShare.waitForExistence(timeout: 6))
+        reveal(openShare, in: app)
+        openShare.tap()
+        let postcard = app.buttons["shareLayout_postcard"]
+        let blue = app.buttons["shareLayout_seaBlue"]
+        XCTAssertTrue(postcard.waitForExistence(timeout: 4))
+        assertSelected(postcard, true)
+        let headline = app.staticTexts["shareCardHeadline"]
+        XCTAssertTrue(headline.label.contains("13"))
+        let originalHeadline = headline.label
+        blue.tap()
+        assertSelected(blue, true)
+        assertSelected(postcard, false)
+        XCTAssertEqual(headline.label, originalHeadline)
+        XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
+        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+        postcard.tap()
+        assertSelected(postcard, true)
+        assertSelected(blue, false)
+        XCTAssertEqual(headline.label, originalHeadline)
+        app.buttons["shareCardCloseButton"].tap()
+        XCTAssertTrue(app.buttons["floatingTab_journey"].waitForExistence(timeout: 4))
+    }
+
+    func testPartialWalkManualEditReopensWithOneMinuteRemainingAndPendingSeal() {
+        let app = launchSample(screen: "today")
+        let walk = app.buttons["goalDetails_0"]
+        XCTAssertTrue(walk.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.staticTexts["todayHeroDayTitle"].label.contains("Day 14 of 75"))
+        walk.tap()
+        XCTAssertTrue(app.staticTexts["00:00 left"].waitForExistence(timeout: 4))
+        let manual = app.buttons["walkManualButton"]
+        XCTAssertTrue(manual.waitForExistence(timeout: 4))
+        manual.tap()
+        let stepper = app.steppers["walkManualStepper"]
+        XCTAssertTrue(stepper.waitForExistence(timeout: 4))
+        XCTAssertTrue(stepper.label.contains("15 / 15") || app.staticTexts["15 / 15 min"].exists)
+        // Resolve the native child action; iOS versions vary its label and identifier.
+        let decrementAction = stepper.buttons.matching(NSPredicate(
+            format: "label CONTAINS[c] 'decrement' OR label CONTAINS[c] 'decrease' OR identifier CONTAINS[c] 'decrement' OR identifier CONTAINS[c] 'decrease'"
+        )).firstMatch
+        // This fixture launches in English (LTR): the first child is the minus action.
+        let decrement = decrementAction.exists ? decrementAction : stepper.buttons.element(boundBy: 0)
+        XCTAssertTrue(decrement.exists && decrement.isHittable,
+                      "Expected a tappable decrement child.\n\(stepper.debugDescription)")
+        decrement.tap()
+        let minutesChanged = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in
+                stepper.label.contains("14 / 15") || app.staticTexts["14 / 15 min"].exists
+            },
+            object: stepper
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [minutesChanged], timeout: 3), .completed,
+                       "Expected 14 minutes before saving.\n\(stepper.debugDescription)")
+        app.buttons["walkManualSave"].tap()
+        XCTAssertTrue(walk.waitForExistence(timeout: 4))
+        walk.tap()
+        XCTAssertTrue(app.staticTexts["01:00 left"].waitForExistence(timeout: 4))
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["pendingSeal"].firstMatch.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.descendants(matching: .any)["earnedSeal"].firstMatch.exists)
+        XCTAssertFalse(app.buttons["celebrationDismissButton"].exists)
+    }
+
     // MARK: - 1.1 Default Quick Onboarding Flow (Welcome -> Duration -> 3-7 Promises -> Review & Tap Sign -> Day 1, <= 30s)
 
     func testOnboardingQuickDefaultPathUnderThirtySeconds() {
@@ -183,7 +344,7 @@ final class Pact75FlowUITests: XCTestCase {
 
     func testTodayHydrationWaxSealCelebrationBackfillAndPauseFlow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-qaSeedSample", "-qaScreen", "today"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-qaResetState", "-qaSeedSample", "-qaScreen", "today"]
         app.launch()
 
         let heroDay = app.staticTexts["todayHeroDayTitle"]
@@ -242,7 +403,7 @@ final class Pact75FlowUITests: XCTestCase {
 
     func testSampleDay14JourneyStampWallAndShareCardFlow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-qaResetState"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-qaResetState"]
         app.launch()
 
         // Complete quick onboarding to reach TabView
@@ -296,7 +457,7 @@ final class Pact75FlowUITests: XCTestCase {
 
     func testMultiPactPaywallStickyCTAAndUnitSwitchFlow() {
         let app = XCUIApplication()
-        app.launchArguments = ["-qaResetState"]
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-qaResetState"]
         app.launch()
 
         // Complete quick onboarding to create first active pact

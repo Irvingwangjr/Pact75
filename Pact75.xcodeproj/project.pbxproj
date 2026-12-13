@@ -31,6 +31,7 @@
 		576425A14FDC1F1089273B2F /* PactTaskLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = F407BBFB6820604BE599EE61 /* PactTaskLibrary.swift */; };
 		03FC2A6742FD21761176EB8E /* OnboardingSupportViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 294F5016C1D6399850811147 /* OnboardingSupportViews.swift */; };
 		28EA11D19B334F89F1D01D4A /* AmendPactSheetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63D0F460F299B45A124C431F /* AmendPactSheetView.swift */; };
+		A1B2C3D4E5F60718293A4B5C /* KeepsakeFinishingViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6E5D4C3B2A1908776655443 /* KeepsakeFinishingViews.swift */; };
 		680F602CE6697DE6897213B9 /* Caveat-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = DABE450AFF894716A583532A /* Caveat-500.ttf */; };
 		1E202235677EF3738B4306D3 /* Caveat-700.ttf in Resources */ = {isa = PBXBuildFile; fileRef = FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */; };
 		1B2822E5FAB0CEF29A32CAB2 /* Fraunces-500.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */; };
@@ -102,6 +103,7 @@
 		F407BBFB6820604BE599EE61 /* PactTaskLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Services/PactTaskLibrary.swift"; sourceTree = SOURCE_ROOT; };
 		294F5016C1D6399850811147 /* OnboardingSupportViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/OnboardingSupportViews.swift"; sourceTree = SOURCE_ROOT; };
 		63D0F460F299B45A124C431F /* AmendPactSheetView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/AmendPactSheetView.swift"; sourceTree = SOURCE_ROOT; };
+		F6E5D4C3B2A1908776655443 /* KeepsakeFinishingViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Pact75/Views/KeepsakeFinishingViews.swift"; sourceTree = SOURCE_ROOT; };
 		DABE450AFF894716A583532A /* Caveat-500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Caveat-500.ttf"; sourceTree = SOURCE_ROOT; };
 		FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Caveat-700.ttf"; sourceTree = SOURCE_ROOT; };
 		A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Pact75/Resources/Fonts/Fraunces-500.ttf"; sourceTree = SOURCE_ROOT; };
@@ -164,6 +166,7 @@
 				044D380A4723A9C397C112D7 /* PactsLibraryView.swift */,
 				22CB6A00F71A7DD2DCC6D3B1 /* TodayPactView.swift */,
 				63D0F460F299B45A124C431F /* AmendPactSheetView.swift */,
+				F6E5D4C3B2A1908776655443 /* KeepsakeFinishingViews.swift */,
 				DABE450AFF894716A583532A /* Caveat-500.ttf */,
 				FDE4DE95C2A2E24B6C4ADB85 /* Caveat-700.ttf */,
 				A70DD6A409AEA745880EB2C8 /* Fraunces-500.ttf */,
@@ -376,6 +379,7 @@
 				55F81EB0B1140AE0800C4F23 /* TodayPactView.swift in Sources */,
 				FEB75E848A53C2A004F81439 /* PactHapticPlayer.swift in Sources */,
 				28EA11D19B334F89F1D01D4A /* AmendPactSheetView.swift in Sources */,
+				A1B2C3D4E5F60718293A4B5C /* KeepsakeFinishingViews.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

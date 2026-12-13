@@ -1,5 +1,6 @@
 import XCTest
 import CoreHaptics
+import UIKit
 @testable import Pact75
 
 final class Pact75EngineTests: XCTestCase {
@@ -8,6 +9,218 @@ final class Pact75EngineTests: XCTestCase {
         var cal = Calendar(identifier: .gregorian)
         cal.timeZone = TimeZone(identifier: "America/New_York")!
         return cal
+    }
+
+    // MARK: - Keepsake finishing (fixed clock, no production photo I/O)
+
+    func testPhotoAlbumEmptyAndMissingFiles() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        let empty = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) { _ in
+            XCTFail("An empty album must not look up any file")
+            return false
+        }
+        XCTAssertTrue(empty.isEmpty)
+        let log = try XCTUnwrap(pact.dayLog(for: "2026-06-12"))
+        log.photoFilename = "  missing.jpg  "
+        pact.dayLog(for: "2026-06-11")?.photoFilename = " \n "
+        var lookedUp: [String] = []
+        let items = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) {
+            lookedUp.append($0)
+            return false
+        }
+        XCTAssertEqual(lookedUp, ["missing.jpg"])
+        let item = try XCTUnwrap(items.first)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(item.dateKey, "2026-06-12")
+        XCTAssertEqual(item.dayNumber, 12)
+        XCTAssertEqual(item.cell.dateKey, item.dateKey)
+        XCTAssertTrue(item.isMissingFile)
+    }
+
+    func testPhotoAlbumNewestFirstAndLatestDuplicateWins() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        for day in [7, 10, 12] {
+            let key = String(format: "2026-06-%02d", day)
+            let log = try XCTUnwrap(pact.dayLog(for: key))
+            log.photoFilename = "day-\(day).jpg"
+            log.updatedAt = now
+        }
+        pact.dayLogs.append(PactDayLog(dateKey: "2026-06-10", photoFilename: "old.jpg",
+                                      updatedAt: now.addingTimeInterval(-1), pact: pact))
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        let items = PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot) { $0 != "day-10.jpg" }
+        XCTAssertEqual(items.map(\.dateKey), ["2026-06-12", "2026-06-10", "2026-06-07"])
+        XCTAssertEqual(items.map(\.filename), ["day-12.jpg", "day-10.jpg", "day-7.jpg"])
+        XCTAssertEqual(items.map(\.isMissingFile), [false, true, false])
+        XCTAssertEqual(items.map(\.cell.dayNumber), [12, 10, 7])
+    }
+
+    @MainActor
+    func testPhotoStorageIsolatedRoundTripAndInvalidFiles() async throws {
+        let root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Pact75Tests-\(UUID().uuidString)", isDirectory: true)
+        let first = root.appendingPathComponent("first", isDirectory: true)
+        let second = root.appendingPathComponent("second", isDirectory: true)
+        PactPhotoStore.setStorageOverride(first)
+        defer {
+            // Restore routing only; never invoke photo I/O after removing the override.
+            PactPhotoStore.setStorageOverride(nil)
+            try? FileManager.default.removeItem(at: root)
+        }
+        XCTAssertTrue(PactPhotoStore.isUsingIsolatedStorage)
+        let image = UIGraphicsImageRenderer(size: CGSize(width: 8, height: 8)).image { ctx in
+            UIColor.red.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 8, height: 8))
+        }
+        let data = try XCTUnwrap(image.pngData())
+        let filename = try XCTUnwrap(PactPhotoStore.saveImageData(data, for: "2026-06-14"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent(filename).path))
+        XCTAssertTrue(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNotNil(PactPhotoStore.loadImage(named: filename))
+        let maxPixelSize = 4
+        let loadedThumbnail = await PactPhotoStore.loadThumbnail(named: filename, maxPixelSize: maxPixelSize)
+        let thumbnail = try XCTUnwrap(loadedThumbnail)
+        let thumbnailPixels = try XCTUnwrap(thumbnail.cgImage)
+        XCTAssertGreaterThan(thumbnailPixels.width, 0)
+        XCTAssertGreaterThan(thumbnailPixels.height, 0)
+        XCTAssertLessThanOrEqual(thumbnailPixels.width, maxPixelSize)
+        XCTAssertLessThanOrEqual(thumbnailPixels.height, maxPixelSize)
+        XCTAssertNil(PactPhotoStore.saveImageData(Data("invalid".utf8), for: "2026-06-14"))
+        try Data("invalid".utf8).write(to: first.appendingPathComponent("corrupt.jpg"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: first.appendingPathComponent("corrupt.jpg").path))
+        XCTAssertTrue(PactPhotoStore.imageExists(named: "corrupt.jpg"))
+        XCTAssertNil(PactPhotoStore.loadImage(named: "corrupt.jpg"))
+        let corruptThumbnail = await PactPhotoStore.loadThumbnail(named: "corrupt.jpg", maxPixelSize: maxPixelSize)
+        XCTAssertNil(corruptThumbnail)
+        for invalid in ["", "..", "../\(filename)", "folder/image.jpg", "folder\\image.jpg"] {
+            XCTAssertFalse(PactPhotoStore.imageExists(named: invalid))
+            XCTAssertNil(PactPhotoStore.loadImage(named: invalid))
+            PactPhotoStore.deleteImage(named: invalid)
+        }
+        // Same filename in another injected directory must not resolve or delete the first file.
+        PactPhotoStore.setStorageOverride(second)
+        XCTAssertFalse(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNil(PactPhotoStore.loadImage(named: filename))
+        PactPhotoStore.deleteImage(named: filename)
+        PactPhotoStore.setStorageOverride(first)
+        XCTAssertTrue(PactPhotoStore.imageExists(named: filename))
+        PactPhotoStore.deleteImage(named: filename)
+        XCTAssertFalse(PactPhotoStore.imageExists(named: filename))
+        XCTAssertNil(PactPhotoStore.loadImage(named: filename))
+    }
+
+    func testArchiveEligibilityBeforeOnAndAfterFinalDay() throws {
+        let cal = nyCalendar
+        let pact = Pact(title: "Closing", targetDays: 7, startDateKey: "2026-06-01")
+        let goal = PactCommitment(title: "Read", kind: .pages, targetValue: 10, pact: pact)
+        pact.commitments = [goal]
+        func snapshot(_ date: String) throws -> PactSnapshot {
+            PactCalendarEngine.buildSnapshot(pact: pact,
+                now: try XCTUnwrap(PactCalendarEngine.date(from: date, calendar: cal)), calendar: cal)
+        }
+        XCTAssertFalse(try snapshot("2026-05-31").isEligibleToArchive)
+        XCTAssertFalse(try snapshot("2026-06-02").canArchive(isActive: true))
+        let last = try snapshot("2026-06-07")
+        XCTAssertFalse(last.hasElapsed)
+        XCTAssertFalse(last.isFinalDaySealed)
+        XCTAssertFalse(last.canArchive(isActive: true))
+        XCTAssertTrue(try snapshot("2026-06-08").canArchive(isActive: true))
+        pact.dayLogs = [PactDayLog(dateKey: "2026-06-07", status: .completed,
+                                  progressByCommitmentID: [goal.id.uuidString: 10], pact: pact)]
+        let sealed = try snapshot("2026-06-07")
+        XCTAssertTrue(sealed.isFinalDaySealed)
+        XCTAssertTrue(sealed.canArchive(isActive: true))
+        XCTAssertFalse(sealed.canArchive(isActive: false))
+    }
+
+    func testPauseExtendsArchiveBoundaryAndArchivedJournalIsReadOnly() throws {
+        let cal = nyCalendar
+        let pact = Pact(title: "Paused journal", targetDays: 75, startDateKey: "2026-06-01")
+        pact.commitments = [PactCommitment(title: "Walk", kind: .check, pact: pact)]
+        pact.dayLogs = [PactDayLog(dateKey: "2026-06-02", status: .paused, pact: pact)]
+        func snapshot(_ date: String) throws -> PactSnapshot {
+            PactCalendarEngine.buildSnapshot(pact: pact,
+                now: try XCTUnwrap(PactCalendarEngine.date(from: date, calendar: cal)), calendar: cal)
+        }
+        let originalEnd = try snapshot("2026-08-14")
+        XCTAssertEqual(originalEnd.projectedEndDateKey, "2026-08-15")
+        XCTAssertFalse(originalEnd.canArchive(isActive: true))
+        XCTAssertFalse(try snapshot("2026-08-15").canArchive(isActive: true))
+        let elapsed = try snapshot("2026-08-16")
+        XCTAssertTrue(elapsed.canArchive(isActive: true))
+        XCTAssertTrue(elapsed.canEditDate(dateKey: "2026-08-15", isPro: true, isSample: false))
+        pact.isActive = false
+        XCTAssertTrue(pact.isArchived)
+        XCTAssertFalse(pact.canAmend(on: "2026-08-16"))
+        XCTAssertFalse(elapsed.canArchive(isActive: pact.isActive))
+        for pro in [false, true] {
+            for sample in [false, true] {
+                for date in ["2026-08-15", "2026-08-16"] {
+                    XCTAssertFalse(elapsed.canEditDate(dateKey: date, isPro: pro,
+                                                      isSample: sample, isActive: pact.isActive))
+                }
+            }
+        }
+        XCTAssertEqual(try snapshot("2026-08-16"), elapsed, "Archiving preserves readable history")
+        XCTAssertEqual([pact].filter { $0.isActive && !$0.isSample }.count, 0)
+    }
+
+    @MainActor
+    func testShareZeroSealsCannotExportInEitherLayout() {
+        for layout in PactShareCardLayout.allCases {
+            for count in [0, -1] {
+                let model = PactShareCardModel(sealedCount: count, layout: layout, coverIndex: -1)
+                XCTAssertEqual(model.sealedCount, 0)
+                XCTAssertEqual(model.coverIndex, 0)
+                XCTAssertFalse(model.canExport)
+                XCTAssertNil(PactShareCardRenderer.renderImage(for: model))
+            }
+        }
+    }
+
+    func testShareUsesThirteenEarnedSealsAndExcludesPrivateContent() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(snapshot.currentDayNumber, 14)
+        XCTAssertEqual(snapshot.completedDaysCount, 13)
+        let model = PactShareCardModel(snapshot: snapshot)
+        XCTAssertEqual(model.sealedCount, 13)
+        XCTAssertTrue(model.canExport)
+        pact.title = "PRIVATE TITLE"
+        pact.displayName = "PRIVATE NAME"
+        pact.letterToDay75 = "PRIVATE LETTER"
+        pact.whyNote = "PRIVATE WHY"
+        pact.dayLogs.first?.note = "PRIVATE NOTE"
+        pact.dayLogs.first?.photoFilename = "PRIVATE PHOTO.jpg"
+        let changed = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(PactShareCardModel(snapshot: changed), model)
+        XCTAssertEqual(Set(Mirror(reflecting: model).children.compactMap(\.label)),
+                       Set(["sealedCount", "layout", "coverIndex"]))
+    }
+
+    @MainActor
+    func testShareLayoutsRenderExact1080By1350Pixels() throws {
+        XCTAssertEqual(PactShareCardLayout.allCases, [.postcard, .seaBlue])
+        var rendered: [Data] = []
+        for layout in PactShareCardLayout.allCases {
+            let model = PactShareCardModel(sealedCount: 13, layout: layout, coverIndex: 0)
+            XCTAssertEqual(model.layout, layout)
+            XCTAssertEqual(model.artworkName, layout == .seaBlue ? "JournalSky" : keepsakeCovers[0])
+            let image = try XCTUnwrap(PactShareCardRenderer.renderImage(for: model))
+            let pixels = try XCTUnwrap(image.cgImage)
+            XCTAssertEqual(pixels.width, 1080)
+            XCTAssertEqual(pixels.height, 1350)
+            XCTAssertEqual(image.scale, 3)
+            rendered.append(try XCTUnwrap(image.pngData()))
+        }
+        XCTAssertNotEqual(rendered[0], rendered[1], "Switching layouts must change the public image")
     }
 
     // MARK: - 1.3 & 6.3 Trademark Firewall & Zero Diet/Weight Tasks

@@ -9,6 +9,8 @@ struct JourneyGridView: View {
     let theme: PactVisualTheme
     let onOpenShareCard: () -> Void
     let onOpenPaywall: () -> Void
+    let onOpenPhotoAlbum: () -> Void
+    let onOpenClosingPage: () -> Void
 
     @State private var showingJournal = false
     @State private var inspectedCell: PactDayCell?
@@ -21,6 +23,10 @@ struct JourneyGridView: View {
         theme == .softGirl ? PactPalette.softBerry : PactPalette.color(forHex: pact.sealColorHex)
     }
 
+    private var photoItems: [PactPhotoAlbumItem] {
+        PactPhotoAlbumBuilder.items(for: pact, snapshot: snapshot)
+    }
+
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 8), count: 5)
 
     var body: some View {
@@ -30,17 +36,93 @@ struct JourneyGridView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     editorialHeader
-                    Button {
-                        showingJournal = true
-                    } label: {
-                        HStack {
-                            Label(String(localized: "journal.browse"), systemImage: "book")
-                            Spacer()
-                            Image(systemName: "magnifyingglass")
-                        }.frame(minHeight: 44)
-                    }.foregroundStyle(PactPalette.waxTerracotta)
+                    VStack(spacing: 0) {
+                        Button {
+                            PactHaptics.tick()
+                            showingJournal = true
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "book")
+                                    .foregroundStyle(PactPalette.waxTerracotta)
+                                Text(String(localized: "journal.browse"))
+                                    .font(PactFonts.interSemiBold(15))
+                                    .foregroundStyle(PactPalette.inkPrimary)
+                                Spacer()
+                                Image(systemName: "magnifyingglass")
+                                    .foregroundStyle(PactPalette.waxTerracotta)
+                            }
+                            .frame(minHeight: 48)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityIdentifier("browseJournal")
-                    WeeklyCueView(pactID: pact.id, day: snapshot.currentDayNumber, editing: true)
+
+                        Divider().overlay(PactPalette.paperRule)
+
+                        Button {
+                            PactHaptics.tick()
+                            onOpenPhotoAlbum()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(systemName: "photo.on.rectangle.angled")
+                                    .foregroundStyle(PactPalette.waxTerracotta)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(String(localized: "album.memoryAlbumRow"))
+                                        .font(PactFonts.interSemiBold(15))
+                                        .foregroundStyle(PactPalette.inkPrimary)
+                                    Text(photoItems.isEmpty
+                                         ? String(localized: "album.rowEmptySubtitle")
+                                         : (photoItems.count == 1
+                                            ? String(localized: "album.savedPageSingle")
+                                            : String(format: String(localized: "album.savedPagesCountFormat"), photoItems.count)))
+                                        .font(PactFonts.interRegular(12))
+                                        .foregroundStyle(PactPalette.inkSecondary)
+                                        .monospacedDigit()
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(PactPalette.inkMuted)
+                            }
+                            .frame(minHeight: 52)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("openPhotoAlbumButton")
+
+                        if pact.isArchived || snapshot.isEligibleToArchive {
+                            Divider().overlay(PactPalette.paperRule)
+
+                            Button {
+                                PactHaptics.tick()
+                                onOpenClosingPage()
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Image(systemName: "book.closed.fill")
+                                        .foregroundStyle(PactPalette.waxTerracotta)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(String(localized: "journal.closing"))
+                                            .font(PactFonts.interSemiBold(15))
+                                            .foregroundStyle(PactPalette.inkPrimary)
+                                        Text(pact.isArchived
+                                             ? String(localized: "closing.archivedBanner")
+                                             : String(localized: "closing.readyBannerSubtitle"))
+                                            .font(PactFonts.interRegular(12))
+                                            .foregroundStyle(PactPalette.inkSecondary)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(PactPalette.inkMuted)
+                                }
+                                .frame(minHeight: 52)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("journeyClosingPageButton")
+                        }
+                    }
+                    WeeklyCueView(pactID: pact.id, day: snapshot.currentDayNumber, editing: pact.isActive)
                     sealCollectionWall
                     if snapshot.pausedDaysCount > 0 {
                         pauseSummaryNote
@@ -53,10 +135,20 @@ struct JourneyGridView: View {
             }
         }
         .sheet(isPresented: $showingJournal) {
-            JournalBrowser(pact: pact, snapshot: snapshot, onOpenPaywall: {
-                showingJournal = false
-                onOpenPaywall()
-            })
+            JournalBrowser(
+                pact: pact,
+                snapshot: snapshot,
+                onOpenPaywall: {
+                    showingJournal = false
+                    onOpenPaywall()
+                },
+                onOpenClosingPage: {
+                    showingJournal = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+                        onOpenClosingPage()
+                    }
+                }
+            )
         }
         .sheet(item: $inspectedCell) { cell in
             DayDetailSheetView(
@@ -242,36 +334,61 @@ struct JourneyGridView: View {
 
     @ViewBuilder
     private var privatePhotosStrip: some View {
-        let photoLogs = pact.dayLogs
-            .filter { $0.photoFilename != nil }
-            .sorted { $0.dateKey > $1.dateKey }
-
-        if !photoLogs.isEmpty {
+        if !photoItems.isEmpty {
             VStack(alignment: .leading, spacing: 10) {
-                Text(String(localized: "journey.privatePhotosHeading"))
-                    .font(PactTypography.sectionHeading)
-                    .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
+                HStack {
+                    Text(String(localized: "journey.privatePhotosHeading"))
+                        .font(PactTypography.sectionHeading)
+                        .foregroundStyle(theme == .softGirl ? PactPalette.softInkPrimary : PactPalette.inkPrimary)
+                    Spacer()
+                    Button {
+                        PactHaptics.tick()
+                        onOpenPhotoAlbum()
+                    } label: {
+                        Text(String(localized: "album.seeAll"))
+                            .font(PactFonts.interSemiBold(13))
+                            .foregroundStyle(PactPalette.waxTerracotta)
+                    }
+                    .buttonStyle(.plain)
+                }
 
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
-                        ForEach(photoLogs, id: \.id) { log in
-                            if let filename = log.photoFilename,
-                               let img = PactPhotoStore.loadImage(named: filename) {
+                        ForEach(photoItems) { item in
+                            Button {
+                                PactHaptics.tick()
+                                inspectedCell = item.cell
+                            } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Image(uiImage: img)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 84, height: 84)
-                                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                    if !item.isMissingFile, let img = PactPhotoStore.loadImage(named: item.filename) {
+                                        Image(uiImage: img)
+                                            .resizable()
+                                            .scaledToFill()
+                                            .frame(width: 84, height: 84)
+                                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                    .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                                            )
+                                    } else {
+                                        ZStack {
+                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                                .fill(PactPalette.paperElevated)
+                                                .frame(width: 84, height: 84)
+                                            Image(systemName: "photo.badge.exclamationmark")
+                                                .foregroundStyle(PactPalette.inkMuted)
+                                        }
                                         .overlay(
                                             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                                                .strokeBorder(PactPalette.paperRule, style: StrokeStyle(lineWidth: 1, dash: [4, 4]))
                                         )
-                                    Text(PactCalendarEngine.shortLabel(for: log.dateKey))
+                                    }
+                                    Text(PactCalendarEngine.shortLabel(for: item.dateKey))
                                         .font(PactFonts.interRegular(11))
                                         .foregroundStyle(PactPalette.inkSecondary)
                                 }
                             }
+                            .buttonStyle(.plain)
                         }
                     }
                 }
@@ -315,7 +432,7 @@ struct DayDetailSheetView: View {
     }
 
     private var canEdit: Bool {
-        snapshot.canEditDate(dateKey: cell.dateKey, isPro: store.isPro, isSample: pact.isSample)
+        snapshot.canEditDate(dateKey: cell.dateKey, isPro: store.isPro, isSample: pact.isSample, isActive: pact.isActive)
     }
 
     var body: some View {
@@ -324,7 +441,9 @@ struct DayDetailSheetView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     headerCard
 
-                    if isWithinEditableWindow && isBlockedByDayEightPaywall {
+                    if pact.isArchived {
+                        archivedReadOnlyNotice
+                    } else if isWithinEditableWindow && isBlockedByDayEightPaywall {
                         proGateBanner
                     } else if !isWithinEditableWindow {
                         readOnlyNotice
@@ -346,13 +465,32 @@ struct DayDetailSheetView: View {
                     }
 
                     JournalMood(pactID: pact.id, date: cell.dateKey, readOnly: true)
-                    if let fname = log?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
-                        Image(uiImage: img)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 200)
-                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    if let fname = log?.photoFilename?.trimmingCharacters(in: .whitespacesAndNewlines), !fname.isEmpty {
+                        if let img = PactPhotoStore.loadImage(named: fname) {
+                            Image(uiImage: img)
+                                .resizable()
+                                .scaledToFill()
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 200)
+                                .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                .accessibilityIdentifier("dayDetailPhotoImage")
+                        } else {
+                            HStack(spacing: 10) {
+                                Image(systemName: "photo.badge.exclamationmark")
+                                    .foregroundStyle(PactPalette.pauseAmber)
+                                Text(String(localized: "album.missingFileDetail"))
+                                    .font(PactFonts.interRegular(13))
+                                    .foregroundStyle(PactPalette.pauseInk)
+                                Spacer()
+                            }
+                            .paperSheet(
+                                fill: PactPalette.pauseSoft,
+                                border: PactPalette.pauseAmber.opacity(0.35),
+                                cornerRadius: 14,
+                                padding: 12
+                            )
+                            .accessibilityIdentifier("dayDetailMissingPhoto")
+                        }
                     }
                 }
                 .padding(20)
@@ -453,6 +591,20 @@ struct DayDetailSheetView: View {
         .paperSheet(fill: PactPalette.waxTerracottaSoft, border: sealColor.opacity(0.35), cornerRadius: 16, padding: 14)
     }
 
+    private var archivedReadOnlyNotice: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.caption)
+                .foregroundStyle(PactPalette.inkMuted)
+            Text(String(localized: "archived.readOnlyNotice"))
+                .font(PactFonts.interRegular(12))
+                .foregroundStyle(PactPalette.inkSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .accessibilityIdentifier("dayDetailArchivedNotice")
+    }
+
     private var readOnlyNotice: some View {
         HStack(spacing: 8) {
             Image(systemName: "lock.fill")
@@ -526,6 +678,7 @@ struct DayDetailSheetView: View {
     }
 
     private func toggleCommitmentInSheet(_ c: PactCommitment) {
+        guard pact.isActive, canEdit else { return }
         let targetLog: PactDayLog
         if let existing = pact.dayLog(for: cell.dateKey) {
             targetLog = existing
@@ -581,6 +734,7 @@ private struct JournalBrowser: View {
     let pact: Pact
     let snapshot: PactSnapshot
     let onOpenPaywall: () -> Void
+    let onOpenClosingPage: () -> Void
     @State private var query = ""
     @State private var photosOnly = false
     @State private var detail: PactDayCell?
@@ -601,11 +755,32 @@ private struct JournalBrowser: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 14) {
                     if query.isEmpty && !photosOnly {
-                        if snapshot.todayDateKey >= snapshot.projectedEndDateKey {
-                            Image("JournalLetter").resizable().scaledToFit().accessibilityHidden(true)
-                            Text(String(localized: "journal.closing")).font(PactTypography.sectionHeading)
-                            Text(String(format: String(localized: "journey.sealsCountPartFormat"), snapshot.completedDaysCount)
-                                 + " " + String(localized: "journey.collectedWord"))
+                        if pact.isArchived || snapshot.isEligibleToArchive {
+                            Button {
+                                PactHaptics.tick()
+                                onOpenClosingPage()
+                            } label: {
+                                VStack(alignment: .leading, spacing: 10) {
+                                    Image("JournalLetter").resizable().scaledToFit()
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .accessibilityHidden(true)
+                                    HStack {
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(String(localized: "journal.closing")).font(PactTypography.sectionHeading)
+                                                .foregroundStyle(PactPalette.inkPrimary)
+                                            Text(String(format: String(localized: "journey.sealsCountPartFormat"), snapshot.completedDaysCount)
+                                                 + " " + String(localized: "journey.collectedWord"))
+                                                .font(PactFonts.interRegular(13))
+                                                .foregroundStyle(PactPalette.inkSecondary)
+                                        }
+                                        Spacer()
+                                        Image(systemName: "chevron.right")
+                                            .foregroundStyle(PactPalette.waxTerracotta)
+                                    }
+                                }
+                                .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
+                            }
+                            .buttonStyle(.plain)
                         }
                         let weeks = snapshot.cells.filter {
                             $0.dayNumber.isMultiple(of: 7) && ($0.dateKey < snapshot.todayDateKey ||
@@ -631,10 +806,17 @@ private struct JournalBrowser: View {
                     ForEach(visibleDays) { day in
                         Button { detail = day } label: {
                             HStack(spacing: 12) {
-                                if let filename = pact.dayLog(for: day.dateKey)?.photoFilename,
-                                   let photo = PactPhotoStore.loadImage(named: filename) {
-                                    Image(uiImage: photo).resizable().scaledToFill()
-                                        .frame(width: 62, height: 62).clipped()
+                                if let filename = pact.dayLog(for: day.dateKey)?.photoFilename?.trimmingCharacters(in: .whitespacesAndNewlines),
+                                   !filename.isEmpty {
+                                    if let photo = PactPhotoStore.loadImage(named: filename) {
+                                        Image(uiImage: photo).resizable().scaledToFill()
+                                            .frame(width: 62, height: 62).clipped()
+                                    } else {
+                                        Image(systemName: "photo.badge.exclamationmark")
+                                            .foregroundStyle(PactPalette.pauseAmber)
+                                            .frame(width: 62, height: 62)
+                                            .background(PactPalette.paperElevated, in: RoundedRectangle(cornerRadius: 8))
+                                    }
                                 } else {
                                     Image(systemName: day.state == .completed ? "seal.fill" : "circle.dashed")
                                         .foregroundStyle(PactPalette.waxTerracotta)
@@ -716,10 +898,20 @@ private struct WeekInJournal: View {
                     }
                 }
             }
-            TextField(String(localized: "journal.reflect"), text: $reflection, axis: .vertical)
-                .lineLimit(2...6).textFieldStyle(.roundedBorder)
+            if pact.isActive {
+                TextField(String(localized: "journal.reflect"), text: $reflection, axis: .vertical)
+                    .lineLimit(2...6).textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("weekReflectionField")
+            } else if !reflection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                Text(reflection)
+                    .font(PactFonts.interRegular(14))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 12, padding: 12)
+                    .accessibilityIdentifier("weekReflectionReadOnly")
+            }
             if let last = days.last, last.dayNumber < pact.targetDays {
-                WeeklyCueView(pactID: pact.id, day: last.dayNumber, editing: true)
+                WeeklyCueView(pactID: pact.id, day: last.dayNumber, editing: pact.isActive)
             }
         }
     }

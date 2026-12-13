@@ -32,7 +32,7 @@ struct AmendPactSheetView: View {
     }
 
     private var canAmendNow: Bool {
-        pact.canAmend(on: snapshot.todayDateKey)
+        pact.isActive && pact.canAmend(on: snapshot.todayDateKey)
     }
 
     private var hasChanges: Bool {
@@ -53,7 +53,9 @@ struct AmendPactSheetView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         headerBlock
-                        if canAmendNow {
+                        if pact.isArchived {
+                            archivedReadOnlyNotice
+                        } else if canAmendNow {
                             diffAndEditorCard
                             reasonSection
                         } else {
@@ -287,6 +289,20 @@ struct AmendPactSheetView: View {
         .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
     }
 
+    private var archivedReadOnlyNotice: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "lock.fill")
+                .font(.caption)
+                .foregroundStyle(PactPalette.inkMuted)
+            Text(String(localized: "archived.readOnlyNotice"))
+                .font(PactFonts.interRegular(13))
+                .foregroundStyle(PactPalette.inkSecondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .paperSheet(fill: PactPalette.paperElevated, border: PactPalette.paperRule, cornerRadius: 14, padding: 14)
+        .accessibilityIdentifier("amendArchivedNotice")
+    }
+
     private var cooldownNotice: some View {
         Text(String(format: String(localized: "journal.nextEdit"), PactCalendarEngine.shortLabel(for: pact.nextAmendmentKey)))
             .font(PactFonts.interRegular(13))
@@ -328,7 +344,7 @@ struct AmendPactSheetView: View {
     }
 
     private func commitAmendment() {
-        guard canAmendNow, !didReseal, hasChanges, (3...7).contains(drafts.count) else { return }
+        guard pact.isActive, canAmendNow, !didReseal, hasChanges, (3...7).contains(drafts.count) else { return }
         didReseal = true
 
         // Update commitments in place where IDs match so historical progress keys stay intact

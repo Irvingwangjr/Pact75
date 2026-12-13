@@ -14,6 +14,9 @@ struct ContentView: View {
     @State private var selectedPactID: UUID?
     @State private var showingPaywall: Bool = false
     @State private var showingShareCard: Bool = false
+    @State private var shareCardInitialLayout: PactShareCardLayout = .postcard
+    @State private var showingPhotoAlbum: Bool = false
+    @State private var showingClosingPage: Bool = false
     @State private var showingNewPactSheet: Bool = false
     @State private var showingCelebration: Bool = false
     @State private var qaInitialOnboardingStep: Int? = nil
@@ -27,7 +30,7 @@ struct ContentView: View {
         if let id = selectedPactID, let found = pacts.first(where: { $0.id == id }) {
             return found
         }
-        return pacts.first
+        return pacts.first(where: { $0.isActive }) ?? pacts.first
     }
 
     var body: some View {
@@ -52,6 +55,8 @@ struct ContentView: View {
                                 showingCelebration: $showingCelebration,
                                 onOpenPaywall: { openPaywall(trigger: "day_eight_gate") },
                                 onOpenShareCard: { openShareCard(for: pact) },
+                                onOpenClosingPage: { showingClosingPage = true },
+                                onRequestNewPact: handleNewPactTap,
                                 onNavigateToJourney: {
                                     showingCelebration = false
                                     withAnimation(.snappy(duration: 0.24)) {
@@ -67,7 +72,9 @@ struct ContentView: View {
                                 pact: pact,
                                 theme: visualTheme,
                                 onOpenShareCard: { openShareCard(for: pact) },
-                                onOpenPaywall: { openPaywall(trigger: "journey_day_eight_gate") }
+                                onOpenPaywall: { openPaywall(trigger: "journey_day_eight_gate") },
+                                onOpenPhotoAlbum: { showingPhotoAlbum = true },
+                                onOpenClosingPage: { showingClosingPage = true }
                             )
                         case .pacts:
                             PactsLibraryView(
@@ -75,7 +82,8 @@ struct ContentView: View {
                                 theme: visualTheme,
                                 selectedPactID: $selectedPactID,
                                 onRequestNewPact: handleNewPactTap,
-                                onOpenPaywall: { openPaywall(trigger: "pacts_upgrade") }
+                                onOpenPaywall: { openPaywall(trigger: "pacts_upgrade") },
+                                onOpenClosingPage: { showingClosingPage = true }
                             )
                         }
                     }
@@ -95,7 +103,24 @@ struct ContentView: View {
                     PaywallView()
                 }
                 .sheet(isPresented: $showingShareCard) {
-                    PactShareCardSheet(pact: pact)
+                    PactShareCardSheet(pact: pact, initialLayout: shareCardInitialLayout)
+                }
+                .sheet(isPresented: $showingPhotoAlbum) {
+                    PrivatePhotoAlbumView(pact: pact, onOpenPaywall: {
+                        showingPhotoAlbum = false
+                        openPaywall(trigger: "album_day_eight_gate")
+                    })
+                }
+                .sheet(isPresented: $showingClosingPage) {
+                    ClosingPageView(
+                        pact: pact,
+                        onOpenShareCard: { openShareCard(for: pact) },
+                        onOpenPaywall: {
+                            showingClosingPage = false
+                            openPaywall(trigger: "closing_day_eight_gate")
+                        },
+                        onRequestNewPact: handleNewPactTap
+                    )
                 }
                 .sheet(isPresented: $showingNewPactSheet) {
                     PactOnboardingView(
@@ -115,7 +140,7 @@ struct ContentView: View {
         .preferredColorScheme(.light)
         .onAppear {
             if selectedPactID == nil {
-                selectedPactID = pacts.first?.id
+                selectedPactID = (pacts.first(where: { $0.isActive }) ?? pacts.first)?.id
             }
             applyQALaunchArgumentsIfNeeded()
         }
@@ -135,7 +160,8 @@ struct ContentView: View {
         showingPaywall = true
     }
 
-    private func openShareCard(for pact: Pact) {
+    private func openShareCard(for pact: Pact, layout: PactShareCardLayout = .postcard) {
+        shareCardInitialLayout = layout
         if !pact.isSample {
             let snap = PactCalendarEngine.buildSnapshot(pact: pact)
             PactTelemetry.track("share_card_opened", properties: [
@@ -152,20 +178,55 @@ struct ContentView: View {
         didApplyQAArgs = true
 
         let args = ProcessInfo.processInfo.arguments
+        let requestedScreen: String? = {
+            guard let screenIdx = args.firstIndex(of: "-qaScreen"), args.indices.contains(screenIdx + 1) else {
+                return nil
+            }
+            return args[screenIdx + 1].lowercased()
+        }()
+
         if args.contains("-qaSeedSample") {
-            if !pacts.contains(where: { $0.isSample }) {
-                let sample = SamplePactData.createDay14SamplePact()
+            let sample: Pact
+            if requestedScreen == "closing" {
+                sample = SamplePactData.createFinishedDay75SamplePact(isActive: true)
+                SamplePactData.seedQASamplePhotos(for: sample)
                 modelContext.insert(sample)
                 try? modelContext.save()
-                selectedPactID = sample.id
+            } else if requestedScreen == "archived" {
+                sample = SamplePactData.createFinishedDay75SamplePact(isActive: false)
+                SamplePactData.seedQASamplePhotos(for: sample)
+                modelContext.insert(sample)
+                try? modelContext.save()
+            } else if let existing = pacts.first(where: { $0.isSample }) {
+                sample = existing
+                if requestedScreen == "album" {
+                    SamplePactData.seedQASamplePhotos(for: sample)
+                    try? modelContext.save()
+                }
             } else {
-                selectedPactID = pacts.first(where: { $0.isSample })?.id
+                sample = SamplePactData.createDay14SamplePact()
+                if requestedScreen == "album" {
+                    SamplePactData.seedQASamplePhotos(for: sample)
+                }
+                modelContext.insert(sample)
+                try? modelContext.save()
             }
+            if requestedScreen == "sealcelebration" {
+                let todayKey = PactCalendarEngine.dateKey(from: Date())
+                if let log = sample.dayLog(for: todayKey) {
+                    let goals = sample.goalsByDate()(todayKey)
+                    for goal in goals {
+                        log.setValue(goal.kind == .avoid ? 0 : goal.targetValue, for: goal.id)
+                    }
+                    PactCalendarEngine.syncStatus(for: log, commitments: goals)
+                    try? modelContext.save()
+                }
+            }
+            selectedPactID = sample.id
             hasCompletedOnboarding = true
         }
 
-        if let screenIdx = args.firstIndex(of: "-qaScreen"), args.indices.contains(screenIdx + 1) {
-            let screen = args[screenIdx + 1].lowercased()
+        if let screen = requestedScreen {
             switch screen {
             case "onboarding":
                 qaInitialOnboardingStep = 0
@@ -200,8 +261,27 @@ struct ContentView: View {
                 }
             case "journey":
                 selectedTab = .journey
+            case "album":
+                selectedTab = .journey
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingPhotoAlbum = true
+                }
+            case "closing":
+                selectedTab = .journey
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingClosingPage = true
+                }
+            case "archived":
+                selectedTab = .pacts
             case "sharecard":
                 selectedTab = .journey
+                shareCardInitialLayout = .postcard
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    showingShareCard = true
+                }
+            case "sharecard_blue":
+                selectedTab = .journey
+                shareCardInitialLayout = .seaBlue
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                     showingShareCard = true
                 }

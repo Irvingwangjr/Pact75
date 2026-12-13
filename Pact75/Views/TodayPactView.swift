@@ -15,6 +15,8 @@ struct TodayPactView: View {
     @Binding var showingCelebration: Bool
     let onOpenPaywall: () -> Void
     let onOpenShareCard: () -> Void
+    let onOpenClosingPage: () -> Void
+    let onRequestNewPact: () -> Void
     let onNavigateToJourney: () -> Void
 
     @AppStorage("waterUnit") private var waterUnitRaw: String = WaterUnit.oz.rawValue
@@ -41,11 +43,15 @@ struct TodayPactView: View {
     }
 
     private var selectedDateKey: String {
-        selectedDateOffset == 0 ? snapshot.todayDateKey : snapshot.yesterdayDateKey
+        if pact.isArchived || (snapshot.hasElapsed && selectedDateOffset == 0) {
+            return snapshot.projectedEndDateKey
+        }
+        return selectedDateOffset == 0 ? snapshot.todayDateKey : snapshot.yesterdayDateKey
     }
 
     private var canShowYesterday: Bool {
-        snapshot.yesterdayDateKey >= pact.startDateKey
+        guard pact.isActive else { return false }
+        return snapshot.yesterdayDateKey >= pact.startDateKey && snapshot.yesterdayDateKey <= snapshot.projectedEndDateKey
     }
 
     private var activeLog: PactDayLog? {
@@ -72,8 +78,13 @@ struct TodayPactView: View {
     }
 
     private var isLockedByFreeDayCap: Bool {
-        guard !pact.isSample else { return false }
+        guard pact.isActive && !pact.isSample else { return false }
         return snapshot.requiresProToLog(dateKey: selectedDateKey, isPro: store.isPro)
+    }
+
+    private var canMutateSelectedDate: Bool {
+        guard pact.isActive && !isLockedByFreeDayCap && !isPausedDay else { return false }
+        return snapshot.isWithinEditableWindow(dateKey: selectedDateKey)
     }
 
     private var displayDayNumber: Int {
@@ -111,11 +122,21 @@ struct TodayPactView: View {
                         .rotationEffect(.degrees(-1.5)).padding(.vertical, 6)
                         .accessibilityHidden(true)
                     WeeklyCueView(pactID: pact.id, day: displayDayNumber, editing: false)
-                    if snapshot.isBeforeStartDate {
+                    if pact.isArchived {
+                        archivedReadOnlyBanner
+                        editorialCommitmentsList
+                        yourWhyQuoteCard
+                    } else if snapshot.isBeforeStartDate {
                         preStartCard
                     } else {
+                        if snapshot.isEligibleToArchive {
+                            closingReadyCard
+                        }
                         dateSwitcher
-                        if isLockedByFreeDayCap {
+                        if snapshot.hasElapsed && selectedDateOffset == 0 {
+                            editorialCommitmentsList
+                            yourWhyQuoteCard
+                        } else if isLockedByFreeDayCap {
                             dayEightUpgradeCard
                         } else {
                             if isPausedDay {
@@ -189,12 +210,20 @@ struct TodayPactView: View {
             syncNoteFromLog()
         }
         .onChange(of: selectedPhotoItem) { _, newItem in
-            guard let newItem else { return }
+            guard let newItem, canMutateSelectedDate else {
+                photoTargetCommitmentID = nil
+                selectedPhotoItem = nil
+                return
+            }
             let targetID = photoTargetCommitmentID
             let targetDateKey = selectedDateKey
             Task {
                 if let data = try? await newItem.loadTransferable(type: Data.self),
                    let filename = PactPhotoStore.saveImageData(data, for: targetDateKey) {
+                    guard pact.isActive, !isLockedByFreeDayCap else {
+                        PactPhotoStore.deleteImage(named: filename)
+                        return
+                    }
                     let wasComplete = isStampedComplete
                     let log = ensureLog(for: targetDateKey)
                     if let old = log.photoFilename {
@@ -416,6 +445,90 @@ struct TodayPactView: View {
         .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.4), cornerRadius: 16, padding: 14)
     }
 
+    private var archivedReadOnlyBanner: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                Image(systemName: "books.vertical.fill")
+                    .font(.title3)
+                    .foregroundStyle(PactPalette.sageForest)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(String(localized: "archived.bannerTitle"))
+                        .font(PactFonts.interSemiBold(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .accessibilityIdentifier("todayArchivedBanner")
+                    Text(String(localized: "archived.readOnlyNotice"))
+                        .font(PactFonts.interRegular(13))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                }
+                Spacer()
+            }
+
+            HStack(spacing: 10) {
+                Button {
+                    PactHaptics.tick()
+                    onOpenClosingPage()
+                } label: {
+                    Text(String(localized: "closing.openLastPage"))
+                        .font(PactFonts.interSemiBold(13))
+                        .foregroundStyle(PactPalette.waxTerracotta)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .background(PactPalette.paperCard, in: Capsule())
+                        .overlay(Capsule().strokeBorder(PactPalette.paperRule, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("todayOpenClosingPageButton")
+
+                Button {
+                    PactHaptics.tap()
+                    onRequestNewPact()
+                } label: {
+                    Text(String(localized: "closing.startNewPact"))
+                        .font(PactFonts.interSemiBold(13))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(minHeight: 44)
+                        .background(PactPalette.waxTerracotta, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("todayStartNewPactButton")
+            }
+        }
+        .paperSheet(fill: PactPalette.sageSoft, border: PactPalette.sageForest.opacity(0.35), cornerRadius: 18, padding: 14)
+    }
+
+    private var closingReadyCard: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "book.closed.fill")
+                .font(.title3)
+                .foregroundStyle(PactPalette.waxTerracotta)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(String(localized: "journal.closing"))
+                    .font(PactFonts.interSemiBold(15))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .accessibilityIdentifier("todayClosingReadyBanner")
+                Text(String(localized: "closing.readyBannerSubtitle"))
+                    .font(PactFonts.interRegular(13))
+                    .foregroundStyle(PactPalette.inkSecondary)
+            }
+            Spacer(minLength: 6)
+            Button {
+                PactHaptics.tap()
+                onOpenClosingPage()
+            } label: {
+                Text(String(localized: "closing.openLastPage"))
+                    .font(PactFonts.interSemiBold(13))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 14)
+                    .frame(minHeight: 44)
+                    .background(PactPalette.waxTerracotta, in: Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("todayOpenClosingPageButton")
+        }
+        .paperSheet(fill: PactPalette.waxTerracottaSoft, border: PactPalette.waxTerracotta.opacity(0.32), cornerRadius: 18, padding: 14)
+    }
+
     private var preStartCard: some View {
         let startLabel = PactCalendarEngine.shortLabel(for: pact.startDateKey)
         let daysUntil = max(1, PactCalendarEngine.calendarDaysBetween(snapshot.todayDateKey, pact.startDateKey))
@@ -445,6 +558,7 @@ struct TodayPactView: View {
                 .foregroundStyle(PactPalette.inkSecondary)
 
             Button {
+                guard pact.isActive else { return }
                 PactHaptics.tap()
                 pact.startDateKey = snapshot.todayDateKey
                 if !pact.letterToDay75.isEmpty {
@@ -508,7 +622,7 @@ struct TodayPactView: View {
             RoundedRectangle(cornerRadius: 20, style: .continuous)
                 .strokeBorder(PactPalette.paperRule, lineWidth: 1)
         )
-        .disabled(isPausedDay)
+        .disabled(isPausedDay || !canMutateSelectedDate)
         .opacity(isPausedDay ? 0.55 : 1.0)
     }
 
@@ -543,6 +657,7 @@ struct TodayPactView: View {
             let amount = water ? waterUnit.formatAmount(fromOz: progress) : String(Int(progress))
             HStack(spacing: 8) {
                 Button {
+                    guard canMutateSelectedDate else { return }
                     logGoal = commitment
                 } label: {
                     HStack(spacing: 12) {
@@ -827,21 +942,37 @@ struct TodayPactView: View {
                     .font(PactFonts.frauncesBold(24))
                     .foregroundStyle(PactPalette.inkPrimary)
 
-                JournalMood(pactID: pact.id, date: selectedDateKey)
-                TextEditor(text: $noteDraft)
-                    .font(PactFonts.frauncesMedium(16))
-                    .foregroundStyle(PactPalette.inkPrimary)
-                    .scrollContentBackground(.hidden)
-                    .frame(minHeight: 150)
-                    .padding(14)
-                    .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-                    )
-                    .onChange(of: noteDraft) { _, newValue in
-                        saveNote(newValue)
-                    }
+                JournalMood(pactID: pact.id, date: selectedDateKey, readOnly: pact.isArchived)
+                if pact.isArchived {
+                    Text(noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                         ? String(localized: "archived.readOnlyNotice")
+                         : noteDraft)
+                        .font(PactFonts.frauncesMedium(16))
+                        .foregroundStyle(noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? PactPalette.inkSecondary : PactPalette.inkPrimary)
+                        .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
+                        .padding(14)
+                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .accessibilityIdentifier("todayReflectionReadOnly")
+                } else {
+                    TextEditor(text: $noteDraft)
+                        .font(PactFonts.frauncesMedium(16))
+                        .foregroundStyle(PactPalette.inkPrimary)
+                        .scrollContentBackground(.hidden)
+                        .frame(minHeight: 150)
+                        .padding(14)
+                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+                        )
+                        .onChange(of: noteDraft) { _, newValue in
+                            saveNote(newValue)
+                        }
+                }
 
                 if let fname = activeLog?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
                     HStack(spacing: 12) {
@@ -885,6 +1016,7 @@ struct TodayPactView: View {
     }
 
     private func toggleCheck(_ commitment: PactCommitment) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -897,6 +1029,7 @@ struct TodayPactView: View {
     }
 
     private func toggleAvoid(_ commitment: PactCommitment) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -912,13 +1045,14 @@ struct TodayPactView: View {
     // Present the celebration only once the entry sheet has left the presentation stack.
     private func applyEntry() {
         defer { pendingEntry = nil }
-        guard let entry = pendingEntry, entry.key == selectedDateKey, !isLockedByFreeDayCap,
-              !isPausedDay, let goal = commitments.first(where: { $0.id == entry.id }) else { return }
+        guard canMutateSelectedDate, let entry = pendingEntry, entry.key == selectedDateKey,
+              let goal = commitments.first(where: { $0.id == entry.id }) else { return }
         if goal.kind == .water { adjustWater(goal, deltaOz: entry.delta) }
         else { adjustNumeric(goal, delta: entry.delta) }
     }
 
     private func adjustWater(_ commitment: PactCommitment, deltaOz: Double) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -931,6 +1065,7 @@ struct TodayPactView: View {
     }
 
     private func adjustNumeric(_ commitment: PactCommitment, delta: Double) {
+        guard canMutateSelectedDate else { return }
         let wasComplete = isStampedComplete
         let log = ensureLog(for: selectedDateKey)
         let current = log.value(for: commitment.id)
@@ -943,6 +1078,7 @@ struct TodayPactView: View {
     }
 
     private func togglePauseDay() {
+        guard pact.isActive, !isLockedByFreeDayCap, snapshot.isWithinEditableWindow(dateKey: selectedDateKey) else { return }
         let log = ensureLog(for: selectedDateKey)
         if log.status == .paused {
             log.status = .open
@@ -994,6 +1130,7 @@ struct TodayPactView: View {
     }
 
     private func saveNote(_ text: String) {
+        guard pact.isActive, !isLockedByFreeDayCap, snapshot.isWithinEditableWindow(dateKey: selectedDateKey) else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard activeLog != nil || !trimmed.isEmpty else { return }
         let log = ensureLog(for: selectedDateKey)
@@ -1030,6 +1167,24 @@ private struct GoalEntrySheet: View {
     @State private var total = 0
     @State private var deadline: Date?
     @State private var remaining = 0
+    @State private var showingManualMinutes = false
+
+    private var timerDuration: Int {
+        max(0, Int(ceil((goal.targetValue - progress) * 60)))
+    }
+
+    private func secondsRemaining(at date: Date) -> Int {
+        deadline.map { max(0, Int(ceil($0.timeIntervalSince(date)))) } ?? remaining
+    }
+
+    private func openManualMinutes() {
+        let seconds = secondsRemaining(at: .now)
+        remaining = seconds
+        deadline = nil
+        // Pause the timer and draft today's total, including only full elapsed minutes.
+        total = Int(progress) + max(0, timerDuration - seconds) / 60
+        showingManualMinutes = true
+    }
 
     var body: some View {
         NavigationStack {
@@ -1059,22 +1214,40 @@ private struct GoalEntrySheet: View {
                         }
                         Button(String(localized: "common.done")) { save(Double(total) - progress) }
                             .buttonStyle(.borderedProminent).controlSize(.large)
+                    } else if showingManualMinutes {
+                        Stepper(value: $total, in: 0...max(1, Int(goal.targetValue * 3), Int(progress))) {
+                            Text("\(total) / \(Int(goal.targetValue)) " + String(localized: "unit.minutesShort"))
+                                .font(.title3.monospacedDigit())
+                        }
+                        .accessibilityIdentifier("walkManualStepper")
+                        Button(String(localized: "common.save", defaultValue: "Save")) {
+                            save(Double(total) - progress)
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .accessibilityIdentifier("walkManualSave")
+                        Button(String(localized: "journal.returnTimer")) {
+                            // Discard the manual draft; the timer stays paused at its prior time.
+                            showingManualMinutes = false
+                        }
+                        .frame(minHeight: 44)
+                        .foregroundStyle(PactPalette.inkSecondary)
                     } else {
                         TimelineView(.periodic(from: .now, by: 1)) { context in
-                            let seconds = deadline.map { max(0, Int(ceil($0.timeIntervalSince(context.date)))) } ?? remaining
+                            let seconds = secondsRemaining(at: context.date)
                             Text(String(format: String(localized: "journal.clock"), seconds / 60, seconds % 60))
                                 .font(.largeTitle.monospacedDigit())
                             Button(seconds == 0 ? String(localized: "common.done") :
                                     deadline == nil ? String(localized: "journal.start") : String(localized: "journal.pause")) {
-                                if seconds == 0 { save(goal.targetValue - progress) }
+                                let currentSeconds = secondsRemaining(at: .now)
+                                if currentSeconds == 0 { save(max(0, goal.targetValue - progress)) }
                                 else if deadline == nil { deadline = Date.now.addingTimeInterval(Double(remaining)) }
-                                else { remaining = seconds; deadline = nil }
+                                else { remaining = currentSeconds; deadline = nil }
                             }.buttonStyle(.borderedProminent).controlSize(.large)
-                            if seconds > 0 {
-                                Button(String(localized: "journal.manual")) { save(goal.targetValue - progress) }
-                                    .frame(minHeight: 44)
-                            }
                         }
+                        Button(String(localized: "journal.manualMinutes")) { openManualMinutes() }
+                            .frame(minHeight: 44)
+                            .foregroundStyle(PactPalette.inkSecondary)
+                            .accessibilityIdentifier("walkManualButton")
                     }
                 }.padding(20)
             }
@@ -1089,7 +1262,7 @@ private struct GoalEntrySheet: View {
         .tint(PactPalette.waxTerracotta)
         .onAppear {
             total = Int(progress)
-            remaining = max(0, Int((goal.targetValue - progress) * 60))
+            remaining = timerDuration
         }
     }
 }

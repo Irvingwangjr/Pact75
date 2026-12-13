@@ -508,8 +508,13 @@ final class Pact {
         return { key in versions.first(where: { key < $0.0 })?.1 ?? latest }
     }
 
-    /// T4Amend rule: max one amendment per 7 days; never erases past seals.
+    var isArchived: Bool {
+        !isActive
+    }
+
+    /// T4Amend rule: max one amendment per 7 days; never erases past seals; archived pacts are strictly read-only.
     func canAmend(on todayDateKey: String) -> Bool {
+        guard isActive else { return false }
         guard !lastAmendedDateKey.isEmpty else { return true }
         let daysSince = PactCalendarEngine.calendarDaysBetween(lastAmendedDateKey, todayDateKey)
         return daysSince >= 7
