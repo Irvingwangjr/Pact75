@@ -8,9 +8,9 @@
 
 ```text
 Pact75 Test Coverage Tree (100% Automated)
-├── 1. 16 屏个性化引导问卷、任务库与重点特效 (Issue #3 UX Spec v2)
-│   ├── 1.1 完整正常路径（名字 -> 二选一×6飞出 -> 放弃原因 -> 开始+强度 -> 人格卡 -> 编辑器+25任务库 -> 挑火漆 -> 签名长按盖章 -> 提醒 -> 第75天信 -> 渠道）≤ 90s .. ✅ XCUITest + 📸
-│   ├── 1.2 全跳过路径（每步默认合理值，无付费墙、无身体数据）≤ 30s ......................... ✅ XCUITest
+├── 1. 快速签约为主，问卷为可选入口
+│   ├── 1.1 选择周期 → 编辑 3–7 个承诺 → 签约 → Day 1  … XCUITest
+│   ├── 1.2 可选问卷与每步跳过 … XCUITest
 │   ├── 1.3 25 项 5 分类任务库（零卡路里/体重/节食、零 75 Hard/Soft 商标词） ............... ✅ XCTest (Unit)
 │   ├── 1.4 确定性 4 人格映射 + 5 模板生成 + 3 种开始日期 + SwiftData 默认值迁移 .......... ✅ XCTest (Unit)
 │   └── 1.5 动效与震动（PactMotion / PactHaptics，减弱动态效果降级保留震动） ............... ✅ XCTest + 📸
@@ -38,7 +38,7 @@ Pact75 Test Coverage Tree (100% Automated)
 │   ├── 5.1 「Developer / App Review」折叠区 1 键加载 Day 14 示例契约 ..................... ✅ XCUITest + 📸
 │   ├── 5.2 非 Pro 尝试并行开启第 2 个契约 -> 弹出 Paywall ................................ ✅ XCUITest
 │   ├── 5.3 Paywall 顶部 56pt WaxSealView + 吸底首屏免滚动 CTA + 恢复购买 ................. ✅ XCUITest + 📸
-│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 完整导出 ........................................ ✅ XCTest + XCUITest
+│   └── 5.4 饮水单位 oz <-> mL 切换 + CSV 仅导出日期和完成计数 ........................................ ✅ XCTest + XCUITest
 │
 ├── 6. 合规、埋点与发版红线 (Compliance & Preflight Gate + Issue #1)
 │   ├── 6.1 Localizable.strings 语法 / 占位符 / 商店元数据字数 / 3.1.2(c) EULA 链接 ........ ✅ preflight_audit CI
@@ -54,8 +54,8 @@ Pact75 Test Coverage Tree (100% Automated)
 
 ## Traceability Checklist (29 / 29 Automated)
 
-- [x] `1.1` Full 16-screen onboarding personalized flow completes under 90s (`Pact75FlowUITests.testOnboardingFullPersonalizedPathUnderNinetySeconds`)
-- [x] `1.2` Full-skip onboarding path completes under 30s with safe defaults (`Pact75FlowUITests.testOnboardingFullSkipPathUnderThirtySeconds`)
+- [x] `1.1` Quick setup (`testOnboardingQuickDefaultPathUnderThirtySeconds`)
+- [x] `1.2` Guided and skip paths (`testOnboardingOptionalQuizSeeMyMatchPath`, `testOnboardingOptionalQuizSkipPathUnderThirtySeconds`)
 - [x] `1.3` 25-task 5-category library contains zero calorie/weight/diet or trademark terms (`Pact75EngineTests.testTaskLibraryZeroDietAndTwentyFiveTasksAcrossFiveCategories`, `Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`)
 - [x] `1.4` Deterministic 4-persona mapping, 5-template generation, start date options & SwiftData defaults (`Pact75EngineTests.testDeterministicPersonaMappingAndTemplateGeneration`, `Pact75EngineTests.testStartDateOptionsResolution`, `Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
 - [x] `1.5` Centralized `PactMotion` & `PactHaptics` with Reduce Motion fade fallback (`Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)
@@ -83,3 +83,10 @@ Pact75 Test Coverage Tree (100% Automated)
 - [x] `7.2` Weekly amendment cooldown prevents >1 amendment per 7 days while preserving past seals (`Pact75EngineTests.testPactWeeklyAmendmentGuard`)
 - [x] `7.3` All 5 locales (including 25 library tasks & sample pact) and OFL Latin + CJK fonts (`ZCOOLXiaoWei`, `LXGWWenKaiLite`) bundled and registered (`Pact75EngineTests.testFiveLocalesAndBundledFontsPresent`)
 - [x] `7.4` All 10 Core Haptics `.ahap` cues bundled in `Pact75.app` and parsed cleanly via `CHHapticPattern(contentsOf:)` (`Pact75EngineTests.testAllTenAHAPFilesBundledAndParseWithCoreHaptics`)
+
+## Keepsake v1 verification matrix
+- Setup → default path in three steps, guided skip, editable quantitative goals, immediate Day 1.
+- Diary → empty seal through partial progress, last goal celebration, undo, paused state, selected serving and single reading input.
+- Calendar → June 8 amendment, June 14 locked, June 15 available, first-week totals, planned finish and weekly cue.
+- Access → trial eligibility and price, readable history, private export exclusions and local deletion notice.
+- Visual review → 54 prototype states, small-screen layouts and five-language strings audit.

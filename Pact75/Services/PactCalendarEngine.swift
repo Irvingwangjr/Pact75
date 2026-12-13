@@ -192,8 +192,7 @@ enum PactCalendarEngine {
     ) -> PactSnapshot {
         let todayKey = dateKey(from: now, calendar: calendar)
         let yesterdayKey = addingDays(-1, to: todayKey, calendar: calendar)
-        let commitments = pact.sortedCommitments
-        let totalCommitments = commitments.count
+        let goals = pact.goalsByDate()
         let logByDate = Dictionary(
             pact.dayLogs.map { ($0.dateKey, $0) },
             uniquingKeysWith: { a, b in b.updatedAt >= a.updatedAt ? b : a }
@@ -220,6 +219,8 @@ enum PactCalendarEngine {
 
         while activeDayNum <= pact.targetDays && guardLimit > 0 {
             guardLimit -= 1
+            let commitments = goals(cursorKey)
+            let totalCommitments = commitments.count
             let log = logByDate[cursorKey]
             let doneCount = log == nil ? 0 : completedCount(for: commitments, log: log)
             let isPaused = log?.status == .paused
@@ -283,6 +284,8 @@ enum PactCalendarEngine {
         let totalSpan = max(0, calendarDaysBetween(pact.startDateKey, todayKey, calendar: calendar))
         for offset in 0...totalSpan {
             scanKey = addingDays(offset, to: pact.startDateKey, calendar: calendar)
+            let commitments = goals(scanKey)
+            let totalCommitments = commitments.count
             let log = logByDate[scanKey]
             let done = log == nil ? 0 : completedCount(for: commitments, log: log)
             let isComplete: Bool
@@ -331,7 +334,7 @@ enum PactCalendarEngine {
 
     static func makeWidgetSnapshot(pact: Pact, now: Date = Date(), calendar: Calendar = .current) -> PactWidgetSnapshot {
         let snap = buildSnapshot(pact: pact, now: now, calendar: calendar)
-        let commitments = pact.sortedCommitments
+        let commitments = pact.goalsByDate()(snap.todayDateKey)
         let todayLog = pact.dayLog(for: snap.todayDateKey)
         let done = todayLog == nil ? 0 : completedCount(for: commitments, log: todayLog)
         let hasNonAvoid = commitments.contains { $0.kind != .avoid }
@@ -352,9 +355,9 @@ enum PactCalendarEngine {
 enum PactCSVExporter {
     static func exportURL(pact: Pact, now: Date = Date(), calendar: Calendar = .current) -> URL? {
         let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: calendar)
-        let commitments = pact.sortedCommitments
+        let goals = pact.goalsByDate()
         var lines: [String] = [
-            "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note"
+            "Date,DayNumber,Status,CompletedTasks,TotalTasks"
         ]
         let logByDate = Dictionary(
             pact.dayLogs.map { ($0.dateKey, $0) },
@@ -364,19 +367,13 @@ enum PactCSVExporter {
         let cellDayByDate = Dictionary(snap.cells.map { ($0.dateKey, $0.dayNumber) }, uniquingKeysWith: { a, _ in a })
 
         for log in sortedLogs {
+            let commitments = goals(log.dateKey)
             let dayStr = cellDayByDate[log.dateKey].map(String.init) ?? ""
             let done = PactCalendarEngine.completedCount(for: commitments, log: log)
-            let cleanNote = log.note.replacingOccurrences(of: "\"", with: "\"\"").replacingOccurrences(of: "\n", with: " ")
-            lines.append("\"\(log.dateKey)\",\(dayStr),\"\(log.status.rawValue)\",\(done),\(commitments.count),\"\(cleanNote)\"")
+            lines.append("\"\(log.dateKey)\",\(dayStr),\"\(log.status.rawValue)\",\(done),\(commitments.count)")
         }
-        if sortedLogs.isEmpty, let todayLog = logByDate[snap.todayDateKey] {
-            let done = PactCalendarEngine.completedCount(for: commitments, log: todayLog)
-            lines.append("\"\(snap.todayDateKey)\",1,\"\(todayLog.status.rawValue)\",\(done),\(commitments.count),\"\"")
-        }
-
         let csv = lines.joined(separator: "\n") + "\n"
-        let safeTitle = pact.title.replacingOccurrences(of: " ", with: "-").filter { $0.isLetter || $0.isNumber || $0 == "-" }
-        let filename = "Pact75-\(safeTitle.isEmpty ? "Journal" : safeTitle).csv"
+        let filename = "Pact75-Journal.csv"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
         do {
             try csv.write(to: url, atomically: true, encoding: .utf8)

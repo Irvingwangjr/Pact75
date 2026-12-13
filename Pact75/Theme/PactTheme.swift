@@ -1092,3 +1092,5 @@ enum PactHaptics {
         }
     }
 }
+
+let keepsakeCovers = ["JournalCoast", "JournalCafe", "JournalTrail", "JournalBook", "JournalSky", "JournalLetter"]

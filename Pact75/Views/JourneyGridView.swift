@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 
 /// Tab 2 — 75-Day Soft Journal Wax Seal Collection Wall (1:1 Journey.dc.html),
-/// supporting both Editorial & Soft Girl visual themes and tap-to-inspect sheet.
+/// Keepsake history, weekly reflection and private search.
 struct JourneyGridView: View {
     @Environment(\.modelContext) private var modelContext
     @Bindable var pact: Pact
@@ -10,6 +10,7 @@ struct JourneyGridView: View {
     let onOpenShareCard: () -> Void
     let onOpenPaywall: () -> Void
 
+    @State private var showingJournal = false
     @State private var inspectedCell: PactDayCell?
 
     private var snapshot: PactSnapshot {
@@ -29,6 +30,17 @@ struct JourneyGridView: View {
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 18) {
                     editorialHeader
+                    Button {
+                        showingJournal = true
+                    } label: {
+                        HStack {
+                            Label(String(localized: "journal.browse"), systemImage: "book")
+                            Spacer()
+                            Image(systemName: "magnifyingglass")
+                        }.frame(minHeight: 44)
+                    }.foregroundStyle(PactPalette.waxTerracotta)
+                        .accessibilityIdentifier("browseJournal")
+                    WeeklyCueView(pactID: pact.id, day: snapshot.currentDayNumber, editing: true)
                     sealCollectionWall
                     if snapshot.pausedDaysCount > 0 {
                         pauseSummaryNote
@@ -39,6 +51,12 @@ struct JourneyGridView: View {
                 .padding(.top, 16)
                 .padding(.bottom, 140)
             }
+        }
+        .sheet(isPresented: $showingJournal) {
+            JournalBrowser(pact: pact, snapshot: snapshot, onOpenPaywall: {
+                showingJournal = false
+                onOpenPaywall()
+            })
         }
         .sheet(item: $inspectedCell) { cell in
             DayDetailSheetView(
@@ -327,6 +345,7 @@ struct DayDetailSheetView: View {
                         .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
                     }
 
+                    JournalMood(pactID: pact.id, date: cell.dateKey, readOnly: true)
                     if let fname = log?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
                         Image(uiImage: img)
                             .resizable()
@@ -449,7 +468,7 @@ struct DayDetailSheetView: View {
 
     private var commitmentsBreakdown: some View {
         VStack(spacing: 0) {
-            ForEach(Array(pact.sortedCommitments.enumerated()), id: \.element.id) { idx, c in
+            ForEach(Array(pact.goalsByDate()(cell.dateKey).enumerated()), id: \.element.id) { idx, c in
                 let val = log?.value(for: c.id) ?? 0
                 let done = PactCalendarEngine.isCommitmentComplete(c, progress: val)
 
@@ -479,7 +498,7 @@ struct DayDetailSheetView: View {
                 .buttonStyle(.plain)
                 .disabled(!canEdit)
 
-                if idx < pact.sortedCommitments.count - 1 {
+                if idx < pact.goalsByDate()(cell.dateKey).count - 1 {
                     Divider().overlay(PactPalette.paperElevated)
                 }
             }
@@ -524,8 +543,184 @@ struct DayDetailSheetView: View {
             let isDone = current + 0.001 >= c.targetValue
             targetLog.setValue(isDone ? 0 : c.targetValue, for: c.id)
         }
-        PactCalendarEngine.syncStatus(for: targetLog, commitments: pact.sortedCommitments)
+        PactCalendarEngine.syncStatus(for: targetLog, commitments: pact.goalsByDate()(cell.dateKey))
         try? modelContext.save()
         PactHaptics.tick()
+    }
+}
+
+struct WeeklyCueView: View {
+    let editing: Bool
+    @AppStorage private var choice: Int
+
+    init(pactID: UUID, day: Int, editing: Bool) {
+        self.editing = editing
+        // On a week's last day the review edits the next week.
+        let week = max(0, day - (editing ? 0 : 1)) / 7
+        _choice = AppStorage(wrappedValue: 0, "cue.\(pactID.uuidString).\(week)")
+    }
+
+    var body: some View {
+        let labels = [String(localized: "journal.cueNone"), String(localized: "journal.book"),
+                      String(localized: "journal.shoes"), String(localized: "journal.glass")]
+        if editing {
+            Picker(String(localized: "journal.cue"), selection: $choice) {
+                ForEach(labels.indices, id: \.self) { i in Text(labels[i]).tag(i) }
+            }
+            .pickerStyle(.menu)
+            .tint(PactPalette.sageForest)
+        } else if labels.indices.contains(choice), choice > 0 {
+            Label(labels[choice], systemImage: "bookmark")
+                .font(.subheadline.weight(.medium)).foregroundStyle(PactPalette.sageForest)
+        }
+    }
+}
+
+private struct JournalBrowser: View {
+    @Environment(\.dismiss) private var dismiss
+    let pact: Pact
+    let snapshot: PactSnapshot
+    let onOpenPaywall: () -> Void
+    @State private var query = ""
+    @State private var photosOnly = false
+    @State private var detail: PactDayCell?
+    @State private var endOfWeek: Int?
+
+    private var visibleDays: [PactDayCell] {
+        snapshot.cells.filter { day in
+            guard day.dateKey <= snapshot.todayDateKey, !photosOnly || day.hasPhoto else { return false }
+            let term = query.trimmingCharacters(in: .whitespacesAndNewlines)
+            return term.isEmpty || day.dateKey.contains(term)
+                || PactCalendarEngine.weekdayFullDateLabel(for: day.dateKey).localizedStandardContains(term)
+                || pact.dayLog(for: day.dateKey)?.note.localizedStandardContains(term) == true
+        }.reversed()
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 14) {
+                    if query.isEmpty && !photosOnly {
+                        if snapshot.todayDateKey >= snapshot.projectedEndDateKey {
+                            Image("JournalLetter").resizable().scaledToFit().accessibilityHidden(true)
+                            Text(String(localized: "journal.closing")).font(PactTypography.sectionHeading)
+                            Text(String(format: String(localized: "journey.sealsCountPartFormat"), snapshot.completedDaysCount)
+                                 + " " + String(localized: "journey.collectedWord"))
+                        }
+                        let weeks = snapshot.cells.filter {
+                            $0.dayNumber.isMultiple(of: 7) && ($0.dateKey < snapshot.todayDateKey ||
+                                ($0.dateKey == snapshot.todayDateKey && $0.state == .completed))
+                        }
+                        if let last = weeks.last {
+                            let end = endOfWeek ?? last.dayNumber
+                            Picker(String(localized: "journal.week"), selection: Binding(
+                                get: { end }, set: { endOfWeek = $0 })) {
+                                ForEach(weeks) { day in
+                                    Text(PactCalendarEngine.shortLabel(for: day.dateKey)).tag(day.dayNumber)
+                                }
+                            }.pickerStyle(.menu)
+                            WeekInJournal(pact: pact, days: Array(snapshot.cells.prefix(end).suffix(7)))
+                                .id(end)
+                        }
+                    }
+                    Toggle(String(localized: "journey.privatePhotosHeading"), isOn: $photosOnly)
+                        .tint(PactPalette.sageForest)
+                    if visibleDays.isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    }
+                    ForEach(visibleDays) { day in
+                        Button { detail = day } label: {
+                            HStack(spacing: 12) {
+                                if let filename = pact.dayLog(for: day.dateKey)?.photoFilename,
+                                   let photo = PactPhotoStore.loadImage(named: filename) {
+                                    Image(uiImage: photo).resizable().scaledToFill()
+                                        .frame(width: 62, height: 62).clipped()
+                                } else {
+                                    Image(systemName: day.state == .completed ? "seal.fill" : "circle.dashed")
+                                        .foregroundStyle(PactPalette.waxTerracotta)
+                                }
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(PactCalendarEngine.weekdayFullDateLabel(for: day.dateKey)).font(.headline)
+                                    if let note = pact.dayLog(for: day.dateKey)?.note, !note.isEmpty {
+                                        Text(note).font(.subheadline).lineLimit(2)
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: "chevron.right")
+                            }.frame(minHeight: 48)
+                        }.buttonStyle(.plain)
+                        Divider()
+                    }
+                }.padding(20)
+            }
+            .background(PactPalette.paperCanvas)
+            .navigationTitle(String(localized: "journal.browse"))
+            .navigationBarTitleDisplayMode(.inline)
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(String(localized: "common.done")) { dismiss() }
+                        .accessibilityIdentifier("journalDone")
+                }
+            }
+            .sheet(item: $detail) { cell in
+                DayDetailSheetView(pact: pact, cell: cell, snapshot: snapshot, onOpenPaywall: {
+                    detail = nil
+                    onOpenPaywall()
+                })
+            }
+        }.tint(PactPalette.waxTerracotta)
+    }
+}
+
+private struct WeekInJournal: View {
+    let pact: Pact
+    let days: [PactDayCell]
+    @AppStorage private var reflection: String
+
+    init(pact: Pact, days: [PactDayCell]) {
+        self.pact = pact
+        self.days = days
+        _reflection = AppStorage(wrappedValue: "", "reflection.\(pact.id.uuidString).\(days.last?.dayNumber ?? 0)")
+    }
+
+    var body: some View {
+        let goals = pact.goalsByDate()
+        let pages = days.map { day in
+            goals(day.dateKey).filter { $0.kind == .pages }.reduce(0) { sum, goal in
+                sum + Int(pact.dayLog(for: day.dateKey)?.value(for: goal.id) ?? 0)
+            }
+        }
+        let sealed = days.filter { $0.state == .completed }.count
+        VStack(alignment: .leading, spacing: 14) {
+            Text(String(format: String(localized: "journal.weekSeals"), sealed))
+                .font(PactTypography.sectionHeading).monospacedDigit()
+            HStack(spacing: 4) {
+                ForEach(days) { day in
+                    Group {
+                        if day.state == .completed {
+                            WaxSealView(size: 34, color: PactPalette.waxTerracotta,
+                                        label: String(day.dayNumber), seed: day.dayNumber)
+                        } else {
+                            Circle().stroke(PactPalette.inkMuted, style: StrokeStyle(dash: [3, 3]))
+                                .frame(width: 32, height: 32)
+                        }
+                    }.frame(maxWidth: .infinity)
+                }
+            }.accessibilityHidden(true)
+            if pages.reduce(0, +) > 0 {
+                DisclosureGroup(String(pages.reduce(0, +)) + " " + String(localized: "unit.pagesShort")) {
+                    ForEach(days.indices, id: \.self) { i in
+                        LabeledContent(PactCalendarEngine.shortLabel(for: days[i].dateKey),
+                                       value: String(pages[i]))
+                    }
+                }
+            }
+            TextField(String(localized: "journal.reflect"), text: $reflection, axis: .vertical)
+                .lineLimit(2...6).textFieldStyle(.roundedBorder)
+            if let last = days.last, last.dayNumber < pact.targetDays {
+                WeeklyCueView(pactID: pact.id, day: last.dayNumber, editing: true)
+            }
+        }
     }
 }

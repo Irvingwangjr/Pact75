@@ -53,14 +53,14 @@ struct AmendPactSheetView: View {
                 ScrollView(showsIndicators: false) {
                     VStack(alignment: .leading, spacing: 18) {
                         headerBlock
-                        diffAndEditorCard
-                        reasonSection
-                        historyCard
-                        if !canAmendNow {
-                            cooldownNotice
+                        if canAmendNow {
+                            diffAndEditorCard
+                            reasonSection
                         } else {
-                            resealSection
+                            cooldownNotice
                         }
+                        historyCard
+                        if canAmendNow { resealSection }
                     }
                     .padding(20)
                 }
@@ -181,7 +181,7 @@ struct AmendPactSheetView: View {
                         .foregroundStyle(PactPalette.inkPrimary)
                     }
 
-                    if drafts.count > 1 {
+                    if drafts.count > 3 {
                         Button {
                             PactHaptics.tick()
                             drafts.removeAll { $0.id == draft.id }
@@ -272,13 +272,23 @@ struct AmendPactSheetView: View {
                         .font(PactFonts.interRegular(14))
                         .foregroundStyle(PactPalette.inkSecondary)
                 }
+                if let original = record.previousGoals {
+                    let updated = pact.goalsByDate()(record.effectiveDateKey)
+                    ForEach(original) { goal in
+                        if let target = updated.first(where: { $0.id == goal.id }), target.targetValue != goal.targetValue {
+                            let newGoal = PactCommitmentDraft(title: target.title, kind: target.kind, targetValue: target.targetValue)
+                            Text(goal.title + " · " + targetLabel(for: goal) + " → " + targetLabel(for: newGoal))
+                                .font(.footnote).foregroundStyle(PactPalette.inkSecondary)
+                        }
+                    }
+                }
             }
         }
         .paperSheet(fill: PactPalette.paperCard, border: PactPalette.paperRule, cornerRadius: 16, padding: 14)
     }
 
     private var cooldownNotice: some View {
-        Text(String(localized: "amend.cooldownNotice"))
+        Text(String(format: String(localized: "journal.nextEdit"), PactCalendarEngine.shortLabel(for: pact.nextAmendmentKey)))
             .font(PactFonts.interRegular(13))
             .foregroundStyle(PactPalette.pauseInk)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -294,7 +304,7 @@ struct AmendPactSheetView: View {
             ) {
                 commitAmendment()
             }
-            .disabled(!hasChanges || didReseal)
+            .disabled(!hasChanges || didReseal || !(3...7).contains(drafts.count))
             .opacity(hasChanges ? 1.0 : 0.45)
 
             Text(String(localized: "amend.ruleFooter"))
@@ -318,7 +328,7 @@ struct AmendPactSheetView: View {
     }
 
     private func commitAmendment() {
-        guard canAmendNow, !didReseal, hasChanges, !drafts.isEmpty else { return }
+        guard canAmendNow, !didReseal, hasChanges, (3...7).contains(drafts.count) else { return }
         didReseal = true
 
         // Update commitments in place where IDs match so historical progress keys stay intact
@@ -352,13 +362,14 @@ struct AmendPactSheetView: View {
         }
 
         let nextNumber = pact.amendments.count + 1
-        let record = PactAmendmentRecord(
+        var record = PactAmendmentRecord(
             amendmentNumber: nextNumber,
             effectiveDateKey: tomorrowKey,
             effectiveDayNumber: min(pact.targetDays, snapshot.currentDayNumber + 1),
             reason: reasonText.trimmingCharacters(in: .whitespacesAndNewlines),
             summary: drafts.map(\.title).joined(separator: ", ")
         )
+        record.previousGoals = originalSnapshot
         var history = pact.amendments
         history.append(record)
         pact.amendments = history

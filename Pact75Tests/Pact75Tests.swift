@@ -196,7 +196,7 @@ final class Pact75EngineTests: XCTestCase {
     func testNorthStarMetricAndWidgetSnapshotSerialization() throws {
         let cal = nyCalendar
         let now = PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!
-        let sample = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let sample = SamplePactData.createPausedSamplePact(now: now, calendar: cal)
         let snap = PactCalendarEngine.buildSnapshot(pact: sample, now: now, calendar: cal)
         XCTAssertEqual(snap.currentDayNumber, 14)
         XCTAssertEqual(snap.completedDaysCount, 13)
@@ -317,12 +317,12 @@ final class Pact75EngineTests: XCTestCase {
     func testCSVExporterHeaderAndRows() throws {
         let cal = nyCalendar
         let now = PactCalendarEngine.date(from: "2026-01-20", calendar: cal)!
-        let sample = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let sample = SamplePactData.createPausedSamplePact(now: now, calendar: cal)
         let url = try XCTUnwrap(PactCSVExporter.exportURL(pact: sample, now: now, calendar: cal))
         let csv = try String(contentsOf: url, encoding: .utf8)
         let lines = csv.split(separator: "\n")
 
-        XCTAssertEqual(lines.first, "Date,DayNumber,Status,CompletedTasks,TotalTasks,Note")
+        XCTAssertEqual(lines.first, "Date,DayNumber,Status,CompletedTasks,TotalTasks")
         XCTAssertEqual(lines.count, 16)
         XCTAssertTrue(csv.contains("\"paused\""))
         XCTAssertTrue(csv.contains("\"completed\""))
@@ -366,6 +366,44 @@ final class Pact75EngineTests: XCTestCase {
     }
 
     // MARK: - 7.2 Weekly Amendment Cooldown (T4Amend)
+
+    func testJuneJournalMatchesWeeklyAndDailyViews() throws {
+        let cal = nyCalendar
+        let now = try XCTUnwrap(PactCalendarEngine.date(from: "2026-06-14", calendar: cal))
+        let pact = SamplePactData.createDay14SamplePact(now: now, calendar: cal)
+        let snap = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        XCTAssertEqual(snap.cells.prefix(7).filter { $0.state == .completed }.count, 7)
+        XCTAssertEqual(snap.cells[13].state, .todayOpen)
+        XCTAssertEqual(snap.cells[13].completedCommitments, 1)
+        XCTAssertEqual(snap.cells[13].totalCommitments, 3)
+        let book = try XCTUnwrap(pact.commitments.first { $0.kind == .pages })
+        let sum = snap.cells.prefix(7).reduce(0.0) { $0 + (pact.dayLog(for: $1.dateKey)?.value(for: book.id) ?? 0) }
+        XCTAssertEqual(sum, 76)
+        XCTAssertEqual(pact.nextAmendmentKey, "2026-06-15")
+        XCTAssertEqual(snap.projectedEndDateKey, "2026-08-14")
+        pact.dayLog(for: snap.todayDateKey)?.status = .paused
+        XCTAssertEqual(PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal).projectedEndDateKey, "2026-08-15")
+    }
+
+    func testOnlyNewDatesUseAnAmendedTarget() throws {
+        let pact = SamplePactData.createDay14SamplePact()
+        let walk = try XCTUnwrap(pact.sortedCommitments.first)
+        walk.kind = .minutes
+        walk.targetValue = 15
+        var amendment = PactAmendmentRecord(amendmentNumber: 1, effectiveDateKey: "2026-06-09",
+            effectiveDayNumber: 9, reason: "", summary: "")
+        amendment.previousGoals = [PactCommitmentDraft(id: walk.id, title: "Walk", kind: .minutes, targetValue: 20)]
+        pact.amendments = [amendment]
+        pact.lastAmendedDateKey = "2026-06-08"
+        XCTAssertEqual(pact.goalsByDate()("2026-06-08").first?.targetValue, 20)
+        XCTAssertEqual(pact.goalsByDate()("2026-06-09").first?.targetValue, 15)
+        XCTAssertEqual(pact.nextAmendmentKey, "2026-06-15")
+        XCTAssertFalse(pact.canAmend(on: "2026-06-14"))
+        XCTAssertTrue(pact.canAmend(on: "2026-06-15"))
+        pact.dayLogs.first?.note = "Never in CSV"
+        let url = try XCTUnwrap(PactCSVExporter.exportURL(pact: pact))
+        XCTAssertFalse(try String(contentsOf: url, encoding: .utf8).contains("Never in CSV"))
+    }
 
     func testPactWeeklyAmendmentGuard() {
         let pact = Pact(title: "Soft Reset", targetDays: 75, startDateKey: "2026-01-01")
@@ -455,5 +493,95 @@ final class Pact75EngineTests: XCTestCase {
                 }
             }
         }
+    }
+}
+
+private extension SamplePactData {
+    static func createPausedSamplePact(now: Date = Date(), calendar: Calendar = .current) -> Pact {
+        let todayKey = PactCalendarEngine.dateKey(from: now, calendar: calendar)
+        // 13 completed days + 1 paused day = 14 calendar days elapsed before today -> today is Day 14!
+        let startKey = PactCalendarEngine.addingDays(-14, to: todayKey, calendar: calendar)
+
+        let pact = Pact(
+            title: String(localized: "sample.pact.title"),
+            targetDays: 75,
+            startDateKey: startKey,
+            isActive: true,
+            isSample: true,
+            displayName: String(localized: "onboarding.name.defaultPreview"),
+            persona: PactPersona.softRomantic.rawValue,
+            sealColorHex: PactSealColor.rose.rawValue,
+            sealEmblem: PactSealEmblem.initial.rawValue,
+            whyNote: String(localized: "today.defaultWhyQuote"),
+            letterToDay75: String(localized: "sample.pact.letter"),
+            letterOpenDateKey: PactCalendarEngine.addingDays(75, to: startKey, calendar: calendar)
+        )
+
+        let c1 = PactCommitment(title: String(localized: "sample.task.movement"), kind: .check, targetValue: 1, stepValue: 1, symbolName: "figure.walk", sortOrder: 0, pact: pact)
+        let c2 = PactCommitment(title: String(localized: "sample.task.water"), kind: .water, targetValue: 64, stepValue: 8, symbolName: "drop.fill", sortOrder: 1, pact: pact)
+        let c3 = PactCommitment(title: String(localized: "sample.task.read"), kind: .pages, targetValue: 10, stepValue: 5, symbolName: "book.closed.fill", sortOrder: 2, pact: pact)
+        let c4 = PactCommitment(title: String(localized: "sample.task.freshAir"), kind: .minutes, targetValue: 30, stepValue: 15, symbolName: "sun.max.fill", sortOrder: 3, pact: pact)
+        let c5 = PactCommitment(title: String(localized: "sample.task.reflection"), kind: .check, targetValue: 1, stepValue: 1, symbolName: "pencil.and.outline", sortOrder: 4, pact: pact)
+        pact.commitments = [c1, c2, c3, c4, c5]
+
+        let sampleNotes: [Int: String] = [
+            0: String(localized: "sample.note.day1"),
+            3: String(localized: "sample.note.day4"),
+            7: String(localized: "sample.note.day8"),
+            12: String(localized: "sample.note.day13")
+        ]
+
+        var logs: [PactDayLog] = []
+        for offset in 0..<14 {
+            let dk = PactCalendarEngine.addingDays(offset, to: startKey, calendar: calendar)
+            if offset == 7 {
+                let paused = PactDayLog(
+                    dateKey: dk,
+                    status: .paused,
+                    progressByCommitmentID: [:],
+                    note: sampleNotes[offset] ?? "",
+                    pact: pact
+                )
+                logs.append(paused)
+            } else {
+                let fullProgress: [String: Double] = [
+                    c1.id.uuidString: 1,
+                    c2.id.uuidString: 64,
+                    c3.id.uuidString: 10,
+                    c4.id.uuidString: 30,
+                    c5.id.uuidString: 1
+                ]
+                logs.append(
+                    PactDayLog(
+                        dateKey: dk,
+                        status: .completed,
+                        progressByCommitmentID: fullProgress,
+                        note: sampleNotes[offset] ?? "",
+                        pact: pact
+                    )
+                )
+            }
+        }
+
+        // Today (Day 14): 3 of 5 completed so tapping the final 2 triggers the live Wax Seal celebration!
+        let todayPartial: [String: Double] = [
+            c1.id.uuidString: 1,
+            c2.id.uuidString: 48,
+            c3.id.uuidString: 10,
+            c4.id.uuidString: 30,
+            c5.id.uuidString: 0
+        ]
+        logs.append(
+            PactDayLog(
+                dateKey: todayKey,
+                status: .open,
+                progressByCommitmentID: todayPartial,
+                note: "",
+                pact: pact
+            )
+        )
+
+        pact.dayLogs = logs
+        return pact
     }
 }

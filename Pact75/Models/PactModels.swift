@@ -58,6 +58,7 @@ enum PactVisualTheme: String, CaseIterable, Identifiable, Codable {
 
 struct PactAmendmentRecord: Codable, Identifiable, Hashable {
     let id: UUID
+    var previousGoals: [PactCommitmentDraft]? = nil
     let amendmentNumber: Int
     let effectiveDateKey: String
     let effectiveDayNumber: Int
@@ -276,7 +277,7 @@ enum PactPersona: String, CaseIterable, Identifiable, Codable {
     }
 }
 
-struct PactCommitmentDraft: Identifiable, Hashable {
+struct PactCommitmentDraft: Identifiable, Hashable, Codable {
     let id: UUID
     var title: String
     var kind: CommitmentKind
@@ -486,6 +487,25 @@ final class Pact {
                 amendmentsJSON = json
             }
         }
+    }
+
+    var nextAmendmentKey: String {
+        PactCalendarEngine.addingDays(7, to: lastAmendedDateKey)
+    }
+
+    // An old record without a snapshot remains readable, with its original persisted status.
+    func goalsByDate() -> (String) -> [PactCommitment] {
+        let latest = sortedCommitments
+        let versions = amendments.sorted { $0.effectiveDateKey < $1.effectiveDateKey }.compactMap { record -> (String, [PactCommitment])? in
+            guard let previous = record.previousGoals else { return nil }
+            let goals = previous.enumerated().map { index, item in
+                PactCommitment(id: item.id, title: item.title, kind: item.kind,
+                               targetValue: item.targetValue, stepValue: item.stepValue,
+                               symbolName: item.symbolName, sortOrder: index)
+            }
+            return (record.effectiveDateKey, goals)
+        }
+        return { key in versions.first(where: { key < $0.0 })?.1 ?? latest }
     }
 
     /// T4Amend rule: max one amendment per 7 days; never erases past seals.

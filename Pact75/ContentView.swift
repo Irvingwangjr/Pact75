@@ -2,14 +2,13 @@ import SwiftUI
 import SwiftData
 
 /// Root 3-Tab Soft Journal Shell with Floating Capsule Dock (`Today` · `Journey`/`Seals` · `Pacts`/`Me`),
-/// Dual Visual Theme (`A · Editorial` default / `B · Soft Girl`), 16-Screen Onboarding Gate & QA Routing.
+/// Keepsake journal, quick setup and QA routing.
 struct ContentView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(StoreManager.self) private var store
     @Query(sort: \Pact.createdAt, order: .reverse) private var pacts: [Pact]
 
     @AppStorage("hasCompletedPactOnboarding") private var hasCompletedOnboarding: Bool = false
-    @AppStorage("pactVisualTheme") private var visualThemeRaw: String = PactVisualTheme.editorial.rawValue
 
     @State private var selectedTab: PactRootTab = .today
     @State private var selectedPactID: UUID?
@@ -21,7 +20,7 @@ struct ContentView: View {
     @State private var didApplyQAArgs: Bool = false
 
     private var visualTheme: PactVisualTheme {
-        PactVisualTheme(rawValue: visualThemeRaw) ?? .editorial
+        .editorial
     }
 
     private var activePact: Pact? {
@@ -153,15 +152,6 @@ struct ContentView: View {
         didApplyQAArgs = true
 
         let args = ProcessInfo.processInfo.arguments
-        if let themeIdx = args.firstIndex(of: "-qaTheme"), args.indices.contains(themeIdx + 1) {
-            let t = args[themeIdx + 1].lowercased()
-            if t == "softgirl" || t == "b" {
-                visualThemeRaw = PactVisualTheme.softGirl.rawValue
-            } else if t == "editorial" || t == "a" {
-                visualThemeRaw = PactVisualTheme.editorial.rawValue
-            }
-        }
-
         if args.contains("-qaSeedSample") {
             if !pacts.contains(where: { $0.isSample }) {
                 let sample = SamplePactData.createDay14SamplePact()
@@ -189,20 +179,17 @@ struct ContentView: View {
             case "onboarding_editor":
                 qaInitialOnboardingStep = 10
                 hasCompletedOnboarding = false
-            case "onboarding_sealpick":
-                qaInitialOnboardingStep = 11
+            case "onboarding_duration":
+                qaInitialOnboardingStep = 8
                 hasCompletedOnboarding = false
             case "onboarding_sign":
                 qaInitialOnboardingStep = 12
                 hasCompletedOnboarding = false
-            case "onboarding_reminder":
-                qaInitialOnboardingStep = 13
+            case "onboarding_last_question":
+                qaInitialOnboardingStep = 7
                 hasCompletedOnboarding = false
             case "onboarding_letter":
                 qaInitialOnboardingStep = 14
-                hasCompletedOnboarding = false
-            case "onboarding_attribution":
-                qaInitialOnboardingStep = 15
                 hasCompletedOnboarding = false
             case "today":
                 selectedTab = .today
