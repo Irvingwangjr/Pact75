@@ -1,0 +1,198 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 272" width="256" height="272" fill="none" role="img" aria-label="Glossy twin cherry sticker">
+  <defs>
+    <!-- Die-cut subtle warm rim tint -->
+    <linearGradient id="dieCutFill" x1="20" y1="12" x2="230" y2="258" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#fffcf7"/>
+      <stop offset="100%" stop-color="#f8efe6"/>
+    </linearGradient>
+
+    <!-- Stem gradients -->
+    <linearGradient id="stemLeft" x1="128" y1="30" x2="72" y2="148" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4e7a33"/>
+      <stop offset="45%" stop-color="#6e9e46"/>
+      <stop offset="82%" stop-color="#446e2b"/>
+      <stop offset="100%" stop-color="#2c4b1c"/>
+    </linearGradient>
+    <linearGradient id="stemRight" x1="130" y1="30" x2="174" y2="152" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3e6728"/>
+      <stop offset="48%" stop-color="#61913c"/>
+      <stop offset="85%" stop-color="#3a6125"/>
+      <stop offset="100%" stop-color="#243f17"/>
+    </linearGradient>
+    <linearGradient id="stemCap" x1="120" y1="18" x2="144" y2="42" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8b6246"/>
+      <stop offset="60%" stop-color="#5d3c28"/>
+      <stop offset="100%" stop-color="#3e2518"/>
+    </linearGradient>
+
+    <!-- Leaf gradients -->
+    <linearGradient id="leafUpper" x1="132" y1="42" x2="226" y2="66" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#477c33"/>
+      <stop offset="42%" stop-color="#6fa649"/>
+      <stop offset="85%" stop-color="#8ec060"/>
+      <stop offset="100%" stop-color="#a8d178"/>
+    </linearGradient>
+    <linearGradient id="leafLower" x1="132" y1="46" x2="222" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2d5721"/>
+      <stop offset="52%" stop-color="#467a32"/>
+      <stop offset="100%" stop-color="#5c9240"/>
+    </linearGradient>
+
+    <!-- Left cherry 3D glossy lacquer shading -->
+    <radialGradient id="cherryBodyL" cx="34%" cy="28%" r="72%" fx="28%" fy="22%">
+      <stop offset="0%" stop-color="#ff476c"/>
+      <stop offset="22%" stop-color="#df1641"/>
+      <stop offset="56%" stop-color="#b40d33"/>
+      <stop offset="84%" stop-color="#760622"/>
+      <stop offset="100%" stop-color="#4d0317"/>
+    </radialGradient>
+    <radialGradient id="cherryRimL" cx="72%" cy="84%" r="48%">
+      <stop offset="0%" stop-color="#ff8ea8" stop-opacity="0.58"/>
+      <stop offset="55%" stop-color="#ff5376" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#ff5376" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Right cherry 3D glossy lacquer shading -->
+    <radialGradient id="cherryBodyR" cx="36%" cy="27%" r="72%" fx="30%" fy="20%">
+      <stop offset="0%" stop-color="#ff5074"/>
+      <stop offset="24%" stop-color="#e31743"/>
+      <stop offset="58%" stop-color="#ba0e35"/>
+      <stop offset="85%" stop-color="#7c0724"/>
+      <stop offset="100%" stop-color="#4f0318"/>
+    </radialGradient>
+    <radialGradient id="cherryRimR" cx="76%" cy="82%" r="46%">
+      <stop offset="0%" stop-color="#ff9ab3" stop-opacity="0.62"/>
+      <stop offset="52%" stop-color="#ff5c7f" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#ff5c7f" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Glossy white specular gradients -->
+    <linearGradient id="glossArcL" x1="36" y1="142" x2="66" y2="196" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#ffe4ec" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#ffd1df" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="glossArcR" x1="126" y1="150" x2="156" y2="206" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.96"/>
+      <stop offset="55%" stop-color="#ffe6ee" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#ffd1df" stop-opacity="0.06"/>
+    </linearGradient>
+
+    <!-- Top cleft shadows -->
+    <radialGradient id="cleftShade" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#3f0213" stop-opacity="0.68"/>
+      <stop offset="100%" stop-color="#6b0520" stop-opacity="0"/>
+    </radialGradient>
+
+    <!-- Clip paths for internal cherry shading -->
+    <clipPath id="clipCherryL">
+      <path d="M77 132 C61 124, 34 134, 27 161 C20 189, 34 222, 61 232 C72 236, 86 235, 96 229 C119 217, 130 188, 125 162 C121 139, 98 126, 85 133 C82 135, 80 134, 77 132 Z"/>
+    </clipPath>
+    <clipPath id="clipCherryR">
+      <path d="M167 141 C150 134, 123 145, 117 173 C111 201, 126 233, 154 242 C166 246, 180 245, 191 239 C215 225, 224 195, 217 169 C211 146, 188 134, 175 142 C172 144, 170 142, 167 141 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- 1. Matte white vinyl die-cut sticker rim (unified silhouette) -->
+  <g stroke="url(#dieCutFill)" stroke-width="20" stroke-linejoin="round" stroke-linecap="round" fill="url(#dieCutFill)">
+    <!-- Stems & knot -->
+    <path d="M126 25 C129 21, 136 22, 137 28 C122 58, 93 92, 81 136"/>
+    <path d="M133 29 C145 64, 165 104, 171 145"/>
+    <!-- Leaf -->
+    <path d="M135 45 C159 24, 198 25, 228 54 C205 84, 166 90, 136 53 Z"/>
+    <!-- Cherries -->
+    <path d="M77 132 C61 124, 34 134, 27 161 C20 189, 34 222, 61 232 C72 236, 86 235, 96 229 C119 217, 130 188, 125 162 C121 139, 98 126, 85 133 C82 135, 80 134, 77 132 Z"/>
+    <path d="M167 141 C150 134, 123 145, 117 173 C111 201, 126 233, 154 242 C166 246, 180 245, 191 239 C215 225, 224 195, 217 169 C211 146, 188 134, 175 142 C172 144, 170 142, 167 141 Z"/>
+  </g>
+  <!-- Ultra-delicate warm hairline contour on die-cut edge -->
+  <g stroke="#ebd9df" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" fill="none" opacity="0.6">
+    <path d="M126 25 C129 21, 136 22, 137 28 C122 58, 93 92, 81 136"/>
+    <path d="M133 29 C145 64, 165 104, 171 145"/>
+  </g>
+
+  <!-- 2. Botanical Leaf (behind stems slightly at base, sweeping upper-right) -->
+  <g>
+    <!-- Lower shaded half -->
+    <path d="M135 47 C160 24, 199 24, 228 54 C204 84, 165 90, 135 51 Z" fill="url(#leafLower)"/>
+    <!-- Upper sunlit half -->
+    <path d="M135 48 C160 24, 199 24, 228 54 C198 52, 167 52, 135 48 Z" fill="url(#leafUpper)"/>
+    <!-- Subtle sunlit rim -->
+    <path d="M140 45 C163 27, 197 28, 223 52" stroke="#c3e297" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+    <!-- Midrib and fine veins -->
+    <path d="M136 49 C165 48, 195 50, 225 54" stroke="#b9db89" stroke-width="1.6" stroke-linecap="round" opacity="0.85"/>
+    <path d="M158 48 C166 42, 175 38, 184 37" stroke="#9ac668" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+    <path d="M178 49 C186 44, 195 41, 203 42" stroke="#9ac668" stroke-width="1" stroke-linecap="round" opacity="0.55"/>
+    <path d="M161 50 C170 59, 179 65, 190 68" stroke="#2c5320" stroke-width="1.1" stroke-linecap="round" opacity="0.45"/>
+    <path d="M182 51 C190 58, 198 63, 207 64" stroke="#2c5320" stroke-width="1.1" stroke-linecap="round" opacity="0.4"/>
+  </g>
+
+  <!-- 3. Bent Dimensional Stems -->
+  <g>
+    <!-- Left stem base shadow -->
+    <path d="M131 28 C117 59, 89 94, 80 137" stroke="#243f17" stroke-width="8" stroke-linecap="round"/>
+    <!-- Left stem body -->
+    <path d="M131 28 C117 59, 89 94, 80 137" stroke="url(#stemLeft)" stroke-width="6.2" stroke-linecap="round"/>
+    <!-- Left stem highlight -->
+    <path d="M128 32 C115 61, 89 94, 79 131" stroke="#b9d884" stroke-width="1.5" stroke-linecap="round" opacity="0.72"/>
+
+    <!-- Right stem base shadow -->
+    <path d="M133 28 C144 63, 165 103, 171 146" stroke="#1f3814" stroke-width="7.8" stroke-linecap="round"/>
+    <!-- Right stem body -->
+    <path d="M133 28 C144 63, 165 103, 171 146" stroke="url(#stemRight)" stroke-width="6" stroke-linecap="round"/>
+    <!-- Right stem highlight -->
+    <path d="M135 33 C145 64, 164 102, 170 139" stroke="#a9ce72" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
+
+    <!-- Woody top knot cap -->
+    <path d="M122 25 C124 19, 138 19, 141 26 C142 31, 136 36, 131 36 C125 36, 121 30, 122 25 Z" fill="url(#stemCap)"/>
+    <ellipse cx="131" cy="24" rx="6.5" ry="2.4" fill="#a77d5d" opacity="0.8"/>
+  </g>
+
+  <!-- 4. Left Cherry (slightly behind right cherry) -->
+  <g>
+    <path d="M77 132 C61 124, 34 134, 27 161 C20 189, 34 222, 61 232 C72 236, 86 235, 96 229 C119 217, 130 188, 125 162 C121 139, 98 126, 85 133 C82 135, 80 134, 77 132 Z" fill="url(#cherryBodyL)"/>
+    <g clip-path="url(#clipCherryL)">
+      <!-- Ambient pink bounce reflection from paper -->
+      <path d="M22 126 H134 V242 H22 Z" fill="url(#cherryRimL)"/>
+      <!-- Soft cast shadow from right overlapping cherry -->
+      <ellipse cx="129" cy="193" rx="28" ry="42" fill="#3a0112" opacity="0.46"/>
+      <!-- Top cleft dimple shadow -->
+      <ellipse cx="81" cy="136" rx="18" ry="8" fill="url(#cleftShade)"/>
+      <!-- Crisp lacquer primary curved reflection -->
+      <path d="M51 145 C40 154, 35 170, 39 186 C41 193, 47 192, 48 184 C47 171, 50 159, 58 151 C63 146, 56 141, 51 145 Z" fill="url(#glossArcL)"/>
+      <!-- Sharp secondary specular bead -->
+      <ellipse cx="64" cy="144" rx="4.2" ry="2.6" transform="rotate(-24 64 144)" fill="#ffffff" opacity="0.95"/>
+      <!-- Tiny pinpoint twinkle -->
+      <circle cx="44" cy="197" r="2.1" fill="#ffe7ee" opacity="0.72"/>
+      <!-- Warm sunlit lower crescent sheen -->
+      <path d="M56 224 C71 230, 89 227, 102 216" stroke="#ff9db6" stroke-width="3.2" stroke-linecap="round" opacity="0.38"/>
+    </g>
+    <!-- Stem insertion collar -->
+    <path d="M74 135 C78 139, 84 139, 87 135" stroke="#3c0212" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+    <path d="M78 127 C79 132, 80 136, 80 138" stroke="#3b6024" stroke-width="4.6" stroke-linecap="round"/>
+  </g>
+
+  <!-- 5. Right Cherry (frontmost, tilted slightly) -->
+  <g>
+    <path d="M167 141 C150 134, 123 145, 117 173 C111 201, 126 233, 154 242 C166 246, 180 245, 191 239 C215 225, 224 195, 217 169 C211 146, 188 134, 175 142 C172 144, 170 142, 167 141 Z" fill="url(#cherryBodyR)"/>
+    <g clip-path="url(#clipCherryR)">
+      <!-- Ambient pink bounce reflection -->
+      <path d="M110 134 H228 V252 H110 Z" fill="url(#cherryRimR)"/>
+      <!-- Top cleft dimple shadow -->
+      <ellipse cx="171" cy="145" rx="19" ry="8.5" fill="url(#cleftShade)"/>
+      <!-- Deep side rim shadow on left side for volume -->
+      <path d="M121 154 C112 179, 116 212, 136 234" stroke="#420214" stroke-width="8" stroke-linecap="round" opacity="0.35"/>
+      <!-- Crisp lacquer primary curved reflection -->
+      <path d="M142 155 C131 165, 127 181, 132 197 C134 204, 140 202, 141 194 C139 181, 142 169, 150 161 C154 156, 147 151, 142 155 Z" fill="url(#glossArcR)"/>
+      <!-- Sharp secondary specular bead -->
+      <ellipse cx="155" cy="153" rx="4.6" ry="2.7" transform="rotate(-22 155 153)" fill="#ffffff" opacity="0.96"/>
+      <!-- Tiny pinpoint twinkle -->
+      <circle cx="137" cy="208" r="2.2" fill="#ffe7ee" opacity="0.75"/>
+      <!-- Warm sunlit lower crescent sheen -->
+      <path d="M151 235 C167 240, 187 235, 200 222" stroke="#ffa5bc" stroke-width="3.4" stroke-linecap="round" opacity="0.42"/>
+    </g>
+    <!-- Stem insertion collar -->
+    <path d="M164 144 C168 148, 175 148, 178 144" stroke="#3c0212" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+    <path d="M169 136 C170 141, 171 144, 171 147" stroke="#355921" stroke-width="4.6" stroke-linecap="round"/>
+  </g>
+</svg>

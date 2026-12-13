@@ -3,25 +3,557 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Pact75 — 75 Day Challenge Journal</title>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #F7F3EC; color: #1C1917; max-width: 680px; margin: 48px auto; padding: 0 20px; line-height: 1.65; }
-    h1, h2 { font-family: Georgia, "New York", serif; }
-    a { color: #B84A27; text-decoration: none; font-weight: 600; }
-    .card { background: #FFFFFF; border: 1px solid #E4DCCE; border-radius: 14px; padding: 24px; margin-top: 20px; }
-    nav { margin-top: 24px; display: flex; gap: 20px; }
-  </style>
+  <title>Pact75 — A pinky promise to yourself.</title>
+  <meta name="description" content="Pick a few daily habits on iPhone. Collect a wax seal for every day you keep them." />
+  <meta name="theme-color" content="#ffd1df" />
+  <link rel="canonical" href="https://irvingwangjr.github.io/Pact75/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Pact75" />
+  <meta property="og:url" content="https://irvingwangjr.github.io/Pact75/" />
+  <meta property="og:title" content="Pact75 — A pinky promise to yourself." />
+  <meta property="og:description" content="Pick a few daily habits on iPhone. Collect a wax seal for every day you keep them." />
+  <meta property="og:image" content="https://irvingwangjr.github.io/Pact75/assets/og.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Pact75 — A pinky promise to yourself." />
+  <meta name="twitter:description" content="Pick a few daily habits on iPhone. Collect a wax seal for every day you keep them." />
+  <meta name="twitter:image" content="https://irvingwangjr.github.io/Pact75/assets/og.jpg" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="apple-touch-icon" href="assets/icon.png" />
+  <link rel="stylesheet" href="site.css" />
+  <link rel="stylesheet" href="ritual.css" />
+  <script defer src="assets/gsap.min.js"></script>
+  <script defer src="assets/ScrollTrigger.min.js"></script>
+  <script defer src="site.js"></script>
+  <script defer src="assets/wax.js"></script>
+  <script defer src="ritual.js"></script>
 </head>
 <body>
-  <h1>Pact75</h1>
-  <p>An editorial paper-and-ink habit challenge journal built for 30, 60, 75, and 90-day personal resets on iPhone. 100% on-device, zero sign-ups, zero tracking.</p>
-  <div class="card">
-    <h2>Support</h2>
-    <p>Questions, feature requests, or billing assistance? Email <a href="mailto:kiinkrft@gmail.com">kiinkrft@gmail.com</a> and we will reply promptly.</p>
-    <nav>
-      <a href="privacy.html">Privacy Policy</a>
-      <a href="terms.html">Terms of Use</a>
-    </nav>
-  </div>
+  <a class="skip-link" href="#main" data-zh="跳到正文">Skip to content</a>
+
+  <header class="site-header" id="top">
+    <div class="site-header-inner">
+      <a class="brand" href="#top" aria-label="Pact75 home">
+        <span class="brand-word">Pact75</span>
+        <svg class="brand-mark" viewBox="0 0 28 24" width="24" height="21" aria-hidden="true">
+          <path d="M11.6 19.8C7.2 16.5 3 13 3 8.4 3 5.5 5.2 3.5 7.8 3.5c1.7 0 3.1.9 3.8 2.2.7-1.3 2.1-2.2 3.8-2.2 2.6 0 4.8 2 4.8 4.9 0 4.6-4.2 8.1-8.6 11.4z" fill="#BC183C"/>
+          <path d="M23.5 2.5c.3 2.2 1.2 3.1 3.4 3.4-2.2.3-3.1 1.2-3.4 3.4-.3-2.2-1.2-3.1-3.4-3.4 2.2-.3 3.1-1.2 3.4-3.4z" fill="#BC183C"/>
+        </svg>
+      </a>
+
+      <nav class="site-nav" aria-label="Primary">
+        <a href="#ritual" data-zh="今日仪式">The ritual</a>
+        <a href="#journal" data-zh="手帐页">The journal</a>
+        <a href="#faq" data-zh="常见问题">FAQ</a>
+      </nav>
+
+      <div class="header-actions">
+        <button id="language" class="lang-toggle" type="button" aria-label="Switch language">中文</button>
+        <a class="beta-pill" href="https://testflight.apple.com/join/evD9bSVE" target="_blank" rel="noopener noreferrer">
+          <span data-zh="加入内测">Join beta</span>
+          <svg class="icon-arrow" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
+            <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- HERO -->
+    <section class="hero" aria-labelledby="hero-heading">
+      <div class="hero-backdrop" aria-hidden="true"></div>
+
+      <div class="hero-stage">
+        <!-- Left editorial typography column -->
+        <div class="hero-copy">
+          <h1 class="hero-title" id="hero-heading">
+            <span class="hero-line hero-line-1" data-zh="和自己">A pinky</span>
+            <span class="hero-line hero-line-2">
+              <em class="hero-accent" data-zh="拉个钩。">promise</em>
+              <svg class="hero-heart-mark" viewBox="0 0 36 32" width="34" height="30" aria-hidden="true">
+                <path d="M18 27.5C11.4 22.8 4.5 17.5 4.5 11.1c0-3.9 3-6.6 6.7-6.6 2.7 0 5 1.4 6.8 3.9 1.8-2.5 4.1-3.9 6.8-3.9 3.7 0 6.7 2.7 6.7 6.6 0 6.4-6.9 11.7-13.5 16.4z" fill="none" stroke="#BC183C" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14.2 13.8c1.3 1.4 2.5 2.7 3.8 4.4 1.3-1.8 2.9-3.6 4.4-5.2" fill="none" stroke="#BC183C" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+              </svg>
+              <svg class="hero-swoosh" viewBox="0 0 390 42" preserveAspectRatio="none" aria-hidden="true">
+                <path class="swoosh-path swoosh-path-1" d="M6 21 C76 9, 198 6, 382 14" fill="none" stroke="#BC183C" stroke-width="4.4" stroke-linecap="round"/>
+                <path class="swoosh-path swoosh-path-2" d="M36 33 C124 23, 246 21, 362 28" fill="none" stroke="#BC183C" stroke-width="2.7" stroke-linecap="round" opacity="0.82"/>
+              </svg>
+            </span>
+            <span class="hero-line hero-line-3" data-zh="">to yourself.</span>
+          </h1>
+
+          <p class="hero-subcopy" data-zh="挑几件每天想做的小事。每完成一天，就在手帐里盖一枚火漆印。">
+            Pick a few daily habits. Earn a wax seal for every day you keep them.
+          </p>
+
+          <div class="hero-actions">
+            <a class="cta-primary" href="#ritual">
+              <span data-zh="试试第一天">Try day one</span>
+              <svg class="cta-arrow" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                <path d="M4.5 4.5L13.5 13.5M13.5 6.5v7h-7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </a>
+            <a class="cta-secondary" href="https://testflight.apple.com/join/evD9bSVE" target="_blank" rel="noopener noreferrer">
+              <span data-zh="在 iPhone 上试用">Try on iPhone</span>
+              <svg class="icon-arrow" viewBox="0 0 14 14" width="12" height="12" aria-hidden="true">
+                <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </a>
+          </div>
+        </div>
+
+        <!-- Right hand-placed scrapbook assemblage -->
+        <div class="hero-assemblage" id="hero-assemblage">
+          <!-- Decorative cream star sparkles -->
+          <svg class="sparkle sparkle-1" viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
+            <path d="M16 1 C17.2 10.6, 21.4 14.8, 31 16 C21.4 17.2, 17.2 21.4, 16 31 C14.8 21.4, 10.6 17.2, 1 16 C10.6 14.8, 14.8 10.6, 16 1 Z" fill="#fff4ce"/>
+          </svg>
+          <svg class="sparkle sparkle-2" viewBox="0 0 32 32" width="18" height="18" aria-hidden="true">
+            <path d="M16 1 C17.4 10.8, 21.2 14.6, 31 16 C21.2 17.4, 17.4 21.2, 16 31 C14.6 21.2, 10.8 17.4, 1 16 C10.8 14.6, 14.6 10.8, 16 1 Z" fill="#fffaf3"/>
+          </svg>
+          <svg class="sparkle sparkle-3" viewBox="0 0 32 32" width="22" height="22" aria-hidden="true">
+            <path d="M16 1 C17.2 10.6, 21.4 14.8, 31 16 C21.4 17.2, 17.2 21.4, 16 31 C14.8 21.4, 10.6 17.2, 1 16 C10.6 14.8, 14.8 10.6, 16 1 Z" fill="#fff4ce"/>
+          </svg>
+
+          <!-- Upper-left taped Instax watercolor print -->
+          <figure class="scrap-piece scrap-instax" data-depth="0.55" data-spring>
+            <span class="washi-tape tape-left" aria-hidden="true"></span>
+            <span class="washi-tape tape-right" aria-hidden="true"></span>
+            <div class="instax-frame">
+              <img src="assets/cafe.webp" alt="Watercolor cafe table illustration from Pact75" width="758" height="331" decoding="async" />
+            </div>
+            <figcaption class="instax-caption" data-zh="慢一点的早晨">slow mornings</figcaption>
+          </figure>
+
+          <!-- Lower-right contrasting seaside postcard -->
+          <figure class="scrap-piece scrap-postcard" data-depth="0.45" data-spring>
+            <div class="postcard-inner">
+              <img src="assets/coast.webp" alt="Sunlit Mediterranean coast illustration from Pact75" width="758" height="331" decoding="async" />
+              <div class="postcard-meta" aria-hidden="true">
+                <span class="postcard-note" data-zh="海风与夏末">amalfi notes</span>
+                <span class="postcard-stamp">75</span>
+              </div>
+            </div>
+          </figure>
+
+          <!-- Front & center tilted titanium iPhone mockup (interactive screenshot cycler) -->
+          <div class="scrap-piece scrap-phone-wrap" data-depth="0.9">
+            <button
+              class="iphone-device"
+              id="hero-phone"
+              type="button"
+              aria-label="Preview Pact75 iPhone screens. Click to show next screen."
+              data-zh-aria="预览 Pact75 iPhone 界面，点击切换下一张预览截图。"
+            >
+              <!-- Titanium side buttons -->
+              <span class="hw-btn hw-action" aria-hidden="true"></span>
+              <span class="hw-btn hw-vol-up" aria-hidden="true"></span>
+              <span class="hw-btn hw-vol-down" aria-hidden="true"></span>
+              <span class="hw-btn hw-power" aria-hidden="true"></span>
+
+              <span class="iphone-shell">
+                <span class="iphone-bezel">
+                  <span class="iphone-screen">
+                    <img
+                      class="iphone-shot is-active"
+                      id="hero-phone-img"
+                      src="assets/today.webp"
+                      alt="Pact75 iPhone app preview showing Today habit checklist"
+                      width="1320"
+                      height="2868"
+                      fetchpriority="high"
+                    />
+                  </span>
+                </span>
+              </span>
+            </button>
+
+            <!-- Interactive tap hint pill -->
+            <div class="phone-hint" aria-live="polite">
+              <span class="phone-hint-dot" aria-hidden="true"></span>
+              <span class="phone-hint-text" id="hero-phone-label" data-zh="点手机翻看预览 · 1/5 今日">Tap phone · 1/5 Today</span>
+            </div>
+          </div>
+
+          <!-- Handwritten Day 14! annotation & curved drawn arrow -->
+          <div class="scrap-piece scrap-annotation" data-depth="1.1" aria-hidden="true">
+            <span class="annotation-text" data-zh="第 14 天！">Day 14!</span>
+            <svg class="annotation-arrow" viewBox="0 0 88 54" width="84" height="52">
+              <path class="anno-path" d="M78 8 C54 6, 30 16, 14 42" fill="none" stroke="#401629" stroke-width="2.2" stroke-linecap="round"/>
+              <path class="anno-head" d="M10 30 L12 44 L26 40" fill="none" stroke="#401629" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+
+          <!-- Hanging glossy twin cherry die-cut sticker -->
+          <button
+            class="scrap-piece scrap-cherries"
+            type="button"
+            data-depth="1.25"
+            data-spring
+            aria-label="Wiggle cherry sticker"
+            data-zh-aria="晃动樱桃贴纸"
+          >
+            <img src="assets/cherries.svg" alt="" width="256" height="272" decoding="async" />
+          </button>
+
+          <!-- Overlapping lacquered red wax seal (WebGL PactWax optional + seal.png fallback) -->
+          <button
+            class="scrap-piece scrap-seal"
+            id="hero-seal"
+            type="button"
+            data-depth="1.15"
+            data-spring
+            aria-label="Stamp the 75 wax seal"
+            data-zh-aria="按压 75 火漆印章"
+          >
+            <canvas class="hero-seal-canvas" id="hero-seal-canvas" width="240" height="240" aria-hidden="true"></canvas>
+            <img class="hero-seal-img" src="assets/seal.png" alt="Red 75 wax seal" width="240" height="240" decoding="async" />
+          </button>
+        </div>
+      </div>
+
+      <!-- Moving editorial ribbon at hero bottom -->
+      <div class="hero-ribbon-wrap" aria-label="Pact75 daily rhythm">
+        <div class="hero-ribbon">
+          <div class="ribbon-track" id="ribbon-track">
+            <div class="ribbon-group">
+              <span data-zh="30 · 60 · 75 · 90 天">30 · 60 · 75 · 90 days</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="出门走走">morning walk</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="睡前读十页">10 pages before bed</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="记得喝水">drink your water</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="每天一枚火漆印">one wax seal a day</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="给自己的小约定">sweet promise</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="存在你自己的 iPhone 里">kept on your iPhone</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+            </div>
+            <div class="ribbon-group" aria-hidden="true">
+              <span data-zh="30 · 60 · 75 · 90 天">30 · 60 · 75 · 90 days</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="出门走走">morning walk</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="睡前读十页">10 pages before bed</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="记得喝水">drink your water</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="每天一枚火漆印">one wax seal a day</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span class="is-italic" data-zh="给自己的小约定">sweet promise</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+              <span data-zh="存在你自己的 iPhone 里">kept on your iPhone</span>
+              <svg class="ribbon-star" viewBox="0 0 16 16" width="12" height="12"><path d="M8 0.5C8.8 5.2 10.8 7.2 15.5 8 10.8 8.8 8.8 10.8 8 15.5 7.2 10.8 5.2 8.8 0.5 8 5.2 7.2 7.2 5.2 8 0.5z" fill="currentColor"/></svg>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hand-cut wavy ivory paper edge leading into #ritual -->
+      <div class="paper-edge-cut" aria-hidden="true">
+        <svg viewBox="0 0 1440 34" preserveAspectRatio="none">
+          <path d="M0 16 Q 60 2, 120 15 T 240 16 T 360 14 T 480 17 T 600 13 T 720 16 T 840 14 T 960 17 T 1080 13 T 1200 16 T 1320 14 T 1440 16 L 1440 34 L 0 34 Z" fill="#fffaf3"/>
+        </svg>
+      </div>
+    </section>
+
+    <!-- RITUAL (Exclusive domain of ritual.js / ritual.css) -->
+    <section id="ritual"></section>
+
+    <!-- JOURNAL GALLERY -->
+    <section class="journal-section" id="journal" aria-labelledby="journal-heading">
+      <div class="section-shell">
+        <div class="journal-header">
+          <h2 class="section-heading" id="journal-heading">
+            <span data-zh="翻开这本">Inside the </span><em data-zh="手帐。">journal.</em>
+          </h2>
+          <p class="section-lead" data-zh="喝过的水、读过的书、散步时拍的晚霞，都收在这里。">
+            Water sipped, pages read, that sunset from your walk. Keep it all here.
+          </p>
+        </div>
+
+        <!-- Spread tabs & page turn controls -->
+        <div class="journal-controls">
+          <div class="journal-tabs" role="tablist" aria-label="Journal pages" data-zh-aria="手帐页面切换">
+            <button class="journal-tab is-active" role="tab" aria-selected="true" aria-controls="journal-spread" id="tab-today" data-spread="0" type="button" data-zh="今日">Today</button>
+            <button class="journal-tab" role="tab" aria-selected="false" aria-controls="journal-spread" id="tab-journey" data-spread="1" type="button" data-zh="印章墙">Seal wall</button>
+            <button class="journal-tab" role="tab" aria-selected="false" aria-controls="journal-spread" id="tab-album" data-spread="2" type="button" data-zh="日常相册">Photos</button>
+            <button class="journal-tab" role="tab" aria-selected="false" aria-controls="journal-spread" id="tab-share" data-spread="3" type="button" data-zh="纪念卡">Share</button>
+            <button class="journal-tab" role="tab" aria-selected="false" aria-controls="journal-spread" id="tab-closing" data-spread="4" type="button" data-zh="封底">Closing</button>
+          </div>
+
+          <div class="page-turn-nav">
+            <button class="turn-btn" id="journal-prev" type="button" aria-label="Previous spread" data-zh-aria="上一页">
+              <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                <path d="M11 4L6 9l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </button>
+            <span class="page-counter" id="journal-counter">1 / 5</span>
+            <button class="turn-btn" id="journal-next" type="button" aria-label="Next spread" data-zh-aria="下一页">
+              <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
+                <path d="M7 4l5 5-5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Animated editorial paper spread -->
+        <div class="journal-spread" id="journal-spread" role="tabpanel" aria-labelledby="tab-today">
+          <div class="spread-visual">
+            <!-- Companion print / polaroid behind phone -->
+            <figure class="spread-art" id="spread-art">
+              <span class="washi-tape spread-tape" aria-hidden="true"></span>
+              <img id="spread-art-img" src="assets/cafe.webp" alt="Morning cafe watercolor cover art" width="758" height="331" loading="lazy" decoding="async" />
+            </figure>
+
+            <!-- Floating app habit sticker -->
+            <img class="spread-sticker" id="spread-sticker" src="assets/water.webp" alt="" width="160" height="160" loading="lazy" decoding="async" aria-hidden="true" />
+            <img class="spread-sticker-alt" id="spread-sticker-alt" src="assets/walk.webp" alt="" width="144" height="144" loading="lazy" decoding="async" aria-hidden="true" />
+
+            <!-- Editorial iPhone preview screen -->
+            <div class="spread-phone">
+              <div class="spread-phone-shell">
+                <div class="spread-phone-screen">
+                  <img id="spread-phone-img" src="assets/today.webp" alt="Pact75 Today screen preview" width="1320" height="2868" loading="lazy" decoding="async" />
+                </div>
+              </div>
+              <span class="preview-stamp" data-zh="预览画面">Preview</span>
+            </div>
+          </div>
+
+          <div class="spread-editorial" id="spread-editorial">
+            <span class="spread-handwriting" id="spread-margin-note" data-zh="书签终于往后挪了！">the bookmark finally moved!</span>
+            <h3 class="spread-title" id="spread-title" data-zh="今天，就这几件小事。">A little list for today.</h3>
+            <p class="spread-body" id="spread-body" data-zh="喝了水，读了十页，出门走了一圈。做一件，记一件。今天的小事都完成了，就在虚线圈里盖上火漆印。">
+              A glass of water, ten pages, a walk around the block. Mark each one as you go. Finish today's list and fill that dotted circle with a wax seal.
+            </p>
+            <div class="spread-detail-strip">
+              <span class="spread-fact" id="spread-fact" data-zh="自己挑 3–7 件小事">3–7 habits, picked by you</span>
+              <span class="spread-dot" aria-hidden="true"></span>
+              <span class="spread-fact" id="spread-fact-2" data-zh="存在你的 iPhone 里">Saved on your iPhone</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTIMATE UNFOLDING LETTER TO DAY 75 -->
+      <div class="letter-band">
+        <div class="section-shell letter-layout">
+          <div class="letter-intro">
+            <h2 class="section-heading letter-heading">
+              <span data-zh="给第 75 天自己的">A note for </span><em data-zh="一封信。">Day 75.</em>
+            </h2>
+            <p class="letter-lead" data-zh="给最后一天的自己留几句话。写写现在读到哪一页，惦记着什么。信会在约定的最后一天打开。">
+              Leave a letter for your last day. What are you reading? What's on your mind? It opens on the final day of your pact.
+            </p>
+            <p class="letter-hint" data-zh="点一下火漆印，拆开这封示例信">Tap the seal. There's a sample letter inside.</p>
+          </div>
+
+          <div class="letter-stage">
+            <div class="folded-letter" id="folded-letter" data-open="false">
+              <!-- Top flap with letter.webp stamp header -->
+              <div class="letter-top-sheet">
+                <div class="letter-postcard-bar">
+                  <img src="assets/letter.webp" alt="Illustrated stationery print from Pact75" width="758" height="331" loading="lazy" decoding="async" />
+                </div>
+                <div class="letter-envelope-front">
+                  <div class="letter-to-line">
+                    <span class="letter-to-label" data-zh="收件人">To</span>
+                    <span class="letter-to-hand" data-zh="第 75 天的我">Me, on Day 75</span>
+                  </div>
+                  <span class="letter-sample-tag" data-zh="示例手写信">Sample keepsake</span>
+                </div>
+
+                <!-- Interactive Wax Seal Fold Trigger -->
+                <button
+                  class="letter-seal-btn"
+                  id="letter-toggle"
+                  type="button"
+                  aria-expanded="false"
+                  aria-controls="letter-body-panel"
+                >
+                  <img src="assets/seal.png" alt="" width="96" height="96" loading="lazy" decoding="async" aria-hidden="true" />
+                  <span class="letter-seal-label" id="letter-seal-label" data-zh="拆开看看">Unfold</span>
+                </button>
+              </div>
+
+              <!-- Unfolding lower paper sheet with crease shadow -->
+              <div class="letter-fold-wrapper" id="letter-body-panel" hidden>
+                <div class="letter-fold-crease" aria-hidden="true"></div>
+                <div class="letter-paper-inside">
+                  <p class="letter-salutation" data-zh="亲爱的第 75 天的我，">Dear day 75 me,</p>
+                  <p class="letter-prose" data-zh="那本书看完了吗？今晚读了十页。上次约会喝咖啡的小票，还夹在里面当书签。">
+                    Did we finish the book? I made it ten pages tonight. The receipt from our coffee date is still my bookmark.
+                  </p>
+                  <div class="letter-signoff">
+                    <span class="letter-sign-hand" data-zh="抱抱你，第 1 天的我。">Love, day one me.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="faq-section" id="faq" aria-labelledby="faq-heading">
+      <div class="section-shell faq-grid">
+        <div class="faq-aside">
+          <h2 class="section-heading" id="faq-heading">
+            <span data-zh="你可能">Good </span><em data-zh="想问。">questions.</em>
+          </h2>
+          <figure class="faq-postcard">
+            <span class="washi-tape faq-tape" aria-hidden="true"></span>
+            <img src="assets/sky.webp" alt="Pastel evening sky illustration from Pact75" width="758" height="331" loading="lazy" decoding="async" />
+          </figure>
+          <p class="faq-contact">
+            <span data-zh="还有别的问题？直接写信给 ">Something else? Write </span>
+            <a href="mailto:kiinkrft@gmail.com">kiinkrft@gmail.com</a>
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="true" aria-controls="faq-panel-1" id="faq-btn-1">
+                <span data-zh="一个约定可以设几天？">How long is a pact?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-1" role="region" aria-labelledby="faq-btn-1">
+              <div class="faq-panel-inner">
+                <p data-zh="30、60、75 或 90 天，由你选。再挑 3–7 件每天想做的小事，签下名字，今天就算第 1 天。">
+                  Choose 30, 60, 75, or 90 days and 3–7 daily habits. Sign your name and you're on day one.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-2" id="faq-btn-2">
+                <span data-zh="漏记了一天，或者生病了怎么办？">What if I miss a day or get sick?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-2" role="region" aria-labelledby="faq-btn-2" hidden>
+              <div class="faq-panel-inner">
+                <p data-zh="做了但忘了记？可以补记昨天。生病了就暂停一天，结束日期也顺延一天。暂停当天不盖章，之前的进度都还在。">
+                  Did it but forgot to log it? You can edit yesterday. Feeling sick? Pause for a day. Your finish date moves back one day, with no seal for the paused day. Your progress stays put.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-3" id="faq-btn-3">
+                <span data-zh="进行到一半可以微调习惯吗？">Can I tweak my habits halfway through?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-3" role="region" aria-labelledby="faq-btn-3" hidden>
+              <div class="faq-panel-inner">
+                <p data-zh="可以，每 7 天能改一次，改好的习惯从明天开始。之前的记录还是按当时的目标算。">
+                  Yes, once every 7 days. Your changes start tomorrow. Earlier entries keep the goals you had at the time.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-4" id="faq-btn-4">
+                <span data-zh="App Store 上架了吗？内测版和页面一样吗？">Is Pact75 on the App Store? What's in the beta?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-4" role="region" aria-labelledby="faq-btn-4" hidden>
+              <div class="faq-panel-inner">
+                <p data-zh="还没上架 App Store。现在可以通过 TestFlight 在 iPhone 上免费试用。公开测试版目前比这页展示的预览版早一些，所以画面会有不同。">
+                  Not on the App Store yet. You can try it free on iPhone through TestFlight. The public beta is currently an earlier version than this preview, so some screens will look different.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item">
+            <h3>
+              <button class="faq-trigger" type="button" aria-expanded="false" aria-controls="faq-panel-5" id="faq-btn-5">
+                <span data-zh="我的日记和照片存在哪里？">Where do my notes and photos live?</span>
+                <span class="faq-plus" aria-hidden="true"></span>
+              </button>
+            </h3>
+            <div class="faq-panel" id="faq-panel-5" role="region" aria-labelledby="faq-btn-5" hidden>
+              <div class="faq-panel-inner">
+                <p data-zh="约定、日记、信和照片都存在你的 iPhone 本机。需要帮忙，或者有想说的？写信到 kiinkrft@gmail.com。">
+                  Your pacts, notes, letters, and photos are saved locally on your iPhone. Need a hand or have an idea? Write to kiinkrft@gmail.com.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="closing-cta" aria-labelledby="closing-heading">
+      <div class="closing-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 34" preserveAspectRatio="none">
+          <path d="M0 18 Q 60 32, 120 19 T 240 18 T 360 20 T 480 17 T 600 21 T 720 18 T 840 20 T 960 17 T 1080 21 T 1200 18 T 1320 20 T 1440 18 L 1440 0 L 0 0 Z" fill="#fffaf3"/>
+        </svg>
+      </div>
+
+      <div class="section-shell closing-inner">
+        <div class="closing-icon-wrap">
+          <img class="closing-app-icon" src="assets/icon.png" alt="Pact75 iPhone app icon" width="120" height="120" loading="lazy" decoding="async" />
+        </div>
+
+        <h2 class="closing-heading" id="closing-heading">
+          <span data-zh="今天，兑现一个">Keep one </span><em data-zh="小约定。">small promise.</em>
+        </h2>
+
+        <p class="closing-sub" data-zh="床头那本书，书签该往后挪挪了。">
+          Your bedside book has waited long enough.
+        </p>
+
+        <div class="closing-actions">
+          <a class="cta-primary cta-large" href="https://testflight.apple.com/join/evD9bSVE" target="_blank" rel="noopener noreferrer">
+            <span data-zh="在 iPhone 上试用">Try on iPhone</span>
+            <svg class="icon-arrow" viewBox="0 0 14 14" width="14" height="14" aria-hidden="true">
+              <path d="M3.5 10.5L10.5 3.5M5 3.5h5.5V9" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+            </svg>
+          </a>
+          <a class="cta-secondary" href="#ritual">
+            <span data-zh="先试试第一天 ↑">Try day one here ↑</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-shell footer-inner">
+      <div class="footer-brand-col">
+        <a class="brand brand-footer" href="#top">
+          <span class="brand-word">Pact75</span>
+        </a>
+        <p class="footer-note" data-zh="把每天的小约定，收进 iPhone 里的手帐。">
+          A little home for your daily promises, on iPhone.
+        </p>
+      </div>
+
+      <nav class="footer-links" aria-label="Footer">
+        <a href="mailto:kiinkrft@gmail.com">kiinkrft@gmail.com</a>
+        <a href="privacy.html" data-zh="隐私政策">Privacy Policy</a>
+        <a href="terms.html" data-zh="使用条款">Terms of Use</a>
+        <a href="https://testflight.apple.com/join/evD9bSVE" target="_blank" rel="noopener noreferrer" data-zh="TestFlight 内测">TestFlight Beta ↗</a>
+      </nav>
+    </div>
+  </footer>
 </body>
 </html>
