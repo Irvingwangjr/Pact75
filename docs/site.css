@@ -671,6 +671,7 @@ html[lang="zh-CN"] .hero-title {
 
 .postcard-inner img {
   width: 100%;
+  height: auto;
   aspect-ratio: 758 / 380;
   object-fit: cover;
   border-radius: 2px;
@@ -858,6 +859,10 @@ html[lang="zh-CN"] .hero-title {
   align-items: flex-end;
   pointer-events: none;
   transform: rotate(5deg);
+}
+
+.scrap-annotation[hidden] {
+  display: none;
 }
 
 .annotation-text {
@@ -1210,6 +1215,8 @@ body.is-hidden-tab .ribbon-track {
 .spread-sticker,
 .spread-sticker-alt {
   position: absolute;
+  height: auto;
+  object-fit: contain;
   z-index: 3;
   pointer-events: none;
   filter: drop-shadow(-3px 10px 14px rgba(var(--plum-rgb), 0.18));
@@ -1601,6 +1608,8 @@ html[lang="zh-CN"] .letter-prose {
 
 .faq-postcard img {
   width: 100%;
+  height: auto;
+  object-fit: contain;
   border-radius: 2px;
 }
 

@@ -268,6 +268,9 @@
       button.querySelector('.r-habit-label').textContent = habitText(key);
     });
     const count = state.checked.size;
+    const reset = $('#ritual-reset');
+    reset.disabled = count === 0;
+    reset.style.visibility = count === 0 ? 'hidden' : 'visible';
     $('#ritual-progress').textContent = count === 3 ? t('ready') : t('progress', { count });
     $$('.r-progress-marks i').forEach((mark, index) => { mark.classList.toggle('is-done', index < count); });
     $('#ritual-seal').disabled = count !== 3 || state.sealed;

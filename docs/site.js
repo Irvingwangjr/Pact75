@@ -277,6 +277,8 @@
     const imgEl = document.getElementById("hero-phone-img");
     const screen = HERO_SCREENS[activeHeroIndex];
     if (!screen) return;
+    const annotationEl = document.querySelector(".scrap-annotation");
+    if (annotationEl) annotationEl.hidden = activeHeroIndex !== 0;
     const idx = activeHeroIndex + 1;
     const total = HERO_SCREENS.length;
     if (labelEl) {
