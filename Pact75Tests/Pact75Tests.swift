@@ -1,5 +1,6 @@
 import XCTest
 import CoreHaptics
+import SwiftUI
 import UIKit
 @testable import Pact75
 
@@ -174,10 +175,14 @@ final class Pact75EngineTests: XCTestCase {
     func testShareZeroSealsCannotExportInEitherLayout() {
         for layout in PactShareCardLayout.allCases {
             for count in [0, -1] {
-                let model = PactShareCardModel(sealedCount: count, layout: layout, coverIndex: -1)
+                let model = PactShareCardModel(sealedCount: count, totalDays: 75, layout: layout, coverIndex: -1)
                 XCTAssertEqual(model.sealedCount, 0)
                 XCTAssertEqual(model.coverIndex, 0)
+                XCTAssertFalse(model.isConsecutiveFromDayOne)
                 XCTAssertFalse(model.canExport)
+                XCTAssertFalse(model.showsCelebratoryHeartArtwork)
+                XCTAssertNil(model.sweetCaptionText)
+                XCTAssertEqual(model.headlineText, String(localized: "share.zeroSealHeadline"))
                 XCTAssertNil(PactShareCardRenderer.renderImage(for: model))
             }
         }
@@ -190,37 +195,284 @@ final class Pact75EngineTests: XCTestCase {
         let snapshot = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
         XCTAssertEqual(snapshot.currentDayNumber, 14)
         XCTAssertEqual(snapshot.completedDaysCount, 13)
+        XCTAssertEqual(snapshot.cells.count, 75)
+
         let model = PactShareCardModel(snapshot: snapshot)
+        XCTAssertEqual(model.layout, .sweetPromise)
         XCTAssertEqual(model.sealedCount, 13)
+        XCTAssertEqual(model.totalDays, 75)
+        XCTAssertTrue(model.isConsecutiveFromDayOne)
         XCTAssertTrue(model.canExport)
+        XCTAssertTrue(model.showsCelebratoryHeartArtwork)
+        XCTAssertEqual(
+            model.headlineText,
+            String(format: String(localized: "share.sweet.consecutiveHeadlineFormat"), 13, 75)
+        )
+        XCTAssertNotEqual(model.sweetCaptionText, String(localized: "share.sweet.caption.twoWeeks"))
+        XCTAssertEqual(model.sweetCaptionText, String(localized: "share.sweet.caption.steady"))
+
+        // Retain Postcard and Sea blue headlines intact.
+        for legacyLayout in [PactShareCardLayout.postcard, .seaBlue] {
+            let legacy = PactShareCardModel(snapshot: snapshot, layout: legacyLayout)
+            XCTAssertEqual(legacy.headlineText, String(format: String(localized: "share.daysSealedFormat"), 13))
+            XCTAssertNil(legacy.sweetCaptionText)
+            XCTAssertFalse(legacy.showsCelebratoryHeartArtwork)
+        }
+
         pact.title = "PRIVATE TITLE"
         pact.displayName = "PRIVATE NAME"
         pact.letterToDay75 = "PRIVATE LETTER"
         pact.whyNote = "PRIVATE WHY"
+        pact.signatureData = Data("PRIVATE SIGNATURE".utf8)
         pact.dayLogs.first?.note = "PRIVATE NOTE"
         pact.dayLogs.first?.photoFilename = "PRIVATE PHOTO.jpg"
         let changed = PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
         XCTAssertEqual(PactShareCardModel(snapshot: changed), model)
-        XCTAssertEqual(Set(Mirror(reflecting: model).children.compactMap(\.label)),
-                       Set(["sealedCount", "layout", "coverIndex"]))
+        XCTAssertEqual(
+            Set(Mirror(reflecting: model).children.compactMap(\.label)),
+            Set(["sealedCount", "totalDays", "isConsecutiveFromDayOne", "layout", "coverIndex"])
+        )
+    }
+
+    func testShareSweetPromiseProgressDurationsGapsAndAssets() throws {
+        let cal = nyCalendar
+        let startKey = "2026-06-01"
+
+        func makePact(
+            targetDays: Int,
+            completedDayNumbers: [Int],
+            pausedDayNumbers: [Int] = [],
+            todayOffset: Int
+        ) throws -> PactSnapshot {
+            let pact = Pact(title: "Private Pact \(targetDays)", targetDays: targetDays, startDateKey: startKey)
+            let goal = PactCommitment(title: "Read", kind: .pages, targetValue: 10, pact: pact)
+            pact.commitments = [goal]
+            var logs: [PactDayLog] = completedDayNumbers.map { day in
+                let key = PactCalendarEngine.addingDays(day - 1, to: startKey, calendar: cal)
+                return PactDayLog(
+                    dateKey: key,
+                    status: .completed,
+                    progressByCommitmentID: [goal.id.uuidString: 10],
+                    note: "Private note day \(day)",
+                    photoFilename: "private-\(day).jpg",
+                    pact: pact
+                )
+            }
+            logs.append(contentsOf: pausedDayNumbers.map { day in
+                let key = PactCalendarEngine.addingDays(day - 1, to: startKey, calendar: cal)
+                return PactDayLog(
+                    dateKey: key,
+                    status: .paused,
+                    progressByCommitmentID: [:],
+                    note: "Private pause reason day \(day)",
+                    pact: pact
+                )
+            })
+            pact.dayLogs = logs
+            let todayKey = PactCalendarEngine.addingDays(todayOffset, to: startKey, calendar: cal)
+            let now = try XCTUnwrap(PactCalendarEngine.date(from: todayKey, calendar: cal))
+            return PactCalendarEngine.buildSnapshot(pact: pact, now: now, calendar: cal)
+        }
+
+        // All real pact durations (30 / 60 / 75 / 90) use snapshot.cells.count and show two-weeks caption on full first 14.
+        for duration in [30, 60, 75, 90] {
+            let snap14 = try makePact(targetDays: duration, completedDayNumbers: Array(1...14), todayOffset: 13)
+            XCTAssertEqual(snap14.cells.count, duration)
+            let model14 = PactShareCardModel(snapshot: snap14)
+            XCTAssertEqual(model14.sealedCount, 14)
+            XCTAssertEqual(model14.totalDays, duration)
+            XCTAssertTrue(model14.isConsecutiveFromDayOne)
+            XCTAssertEqual(
+                model14.headlineText,
+                String(format: String(localized: "share.sweet.consecutiveHeadlineFormat"), 14, duration)
+            )
+            XCTAssertEqual(model14.sweetCaptionText, String(localized: "share.sweet.caption.twoWeeks"))
+
+            // Full pact completion wins over numeric milestones (including 30/30).
+            let snapDone = try makePact(
+                targetDays: duration,
+                completedDayNumbers: Array(1...duration),
+                todayOffset: duration - 1
+            )
+            let modelDone = PactShareCardModel(snapshot: snapDone)
+            XCTAssertEqual(modelDone.sealedCount, duration)
+            XCTAssertEqual(modelDone.totalDays, duration)
+            XCTAssertTrue(modelDone.isConsecutiveFromDayOne)
+            XCTAssertEqual(modelDone.sweetCaptionText, String(localized: "share.sweet.caption.complete"))
+        }
+
+        // Gap at Day 2: 14 seals earned across 15 days must NOT show "Day 14 / 75" or "Two weeks".
+        let gapped14 = try makePact(
+            targetDays: 75,
+            completedDayNumbers: [1] + Array(3...15),
+            todayOffset: 14
+        )
+        let gappedModel = PactShareCardModel(snapshot: gapped14)
+        XCTAssertEqual(gappedModel.sealedCount, 14)
+        XCTAssertEqual(gappedModel.totalDays, 75)
+        XCTAssertFalse(gappedModel.isConsecutiveFromDayOne)
+        XCTAssertEqual(
+            gappedModel.headlineText,
+            String(format: String(localized: "share.sweet.sealsFractionFormat"), 14, 75)
+        )
+        XCTAssertEqual(
+            gappedModel.sweetCaptionText,
+            String(format: String(localized: "share.sweet.caption.sealsEarnedFormat"), 14)
+        )
+        XCTAssertNotEqual(gappedModel.sweetCaptionText, String(localized: "share.sweet.caption.twoWeeks"))
+
+        // Gap at Day 1 (Days 2..15 sealed): 14 earned is NOT consecutive from day 1.
+        let missedDayOne = try makePact(
+            targetDays: 75,
+            completedDayNumbers: Array(2...15),
+            todayOffset: 14
+        )
+        let missedDayOneModel = PactShareCardModel(snapshot: missedDayOne)
+        XCTAssertFalse(missedDayOneModel.isConsecutiveFromDayOne)
+        XCTAssertEqual(
+            missedDayOneModel.headlineText,
+            String(format: String(localized: "share.sweet.sealsFractionFormat"), 14, 75)
+        )
+        XCTAssertEqual(
+            missedDayOneModel.sweetCaptionText,
+            String(format: String(localized: "share.sweet.caption.sealsEarnedFormat"), 14)
+        )
+
+        // Paused day mid-pact (14 earned seals across 15 calendar days, calendar day 8 paused):
+        // PactCalendarEngine skips paused dates in cells so dayNumber is 1..14, yet calendar days are NOT contiguous.
+        let pausedMid14 = try makePact(
+            targetDays: 75,
+            completedDayNumbers: Array(1...7) + Array(9...15),
+            pausedDayNumbers: [8],
+            todayOffset: 14
+        )
+        XCTAssertEqual(pausedMid14.completedDaysCount, 14)
+        XCTAssertEqual(pausedMid14.pausedDaysCount, 1)
+        XCTAssertEqual(pausedMid14.cells.prefix(14).map(\.dayNumber), Array(1...14))
+        let pausedMidModel = PactShareCardModel(snapshot: pausedMid14)
+        XCTAssertEqual(pausedMidModel.sealedCount, 14)
+        XCTAssertEqual(pausedMidModel.totalDays, 75)
+        XCTAssertFalse(pausedMidModel.isConsecutiveFromDayOne)
+        XCTAssertTrue(pausedMidModel.canExport)
+        XCTAssertTrue(pausedMidModel.showsCelebratoryHeartArtwork)
+        XCTAssertEqual(
+            pausedMidModel.headlineText,
+            String(format: String(localized: "share.sweet.sealsFractionFormat"), 14, 75)
+        )
+        XCTAssertEqual(
+            pausedMidModel.sweetCaptionText,
+            String(format: String(localized: "share.sweet.caption.sealsEarnedFormat"), 14)
+        )
+        XCTAssertNotEqual(pausedMidModel.sweetCaptionText, String(localized: "share.sweet.caption.twoWeeks"))
+        XCTAssertFalse((pausedMidModel.sweetCaptionText ?? "").localizedCaseInsensitiveContains("pause"))
+
+        // Paused on Day 1 (14 earned seals across 15 calendar days, calendar day 1 paused):
+        // Also fails contiguous calendar-day check and uses neutral fraction + seals-earned caption.
+        let pausedDayOne14 = try makePact(
+            targetDays: 75,
+            completedDayNumbers: Array(2...15),
+            pausedDayNumbers: [1],
+            todayOffset: 14
+        )
+        XCTAssertEqual(pausedDayOne14.completedDaysCount, 14)
+        XCTAssertEqual(pausedDayOne14.pausedDaysCount, 1)
+        let pausedDayOneModel = PactShareCardModel(snapshot: pausedDayOne14)
+        XCTAssertFalse(pausedDayOneModel.isConsecutiveFromDayOne)
+        XCTAssertEqual(
+            pausedDayOneModel.headlineText,
+            String(format: String(localized: "share.sweet.sealsFractionFormat"), 14, 75)
+        )
+        XCTAssertEqual(
+            pausedDayOneModel.sweetCaptionText,
+            String(format: String(localized: "share.sweet.caption.sealsEarnedFormat"), 14)
+        )
+        XCTAssertNotEqual(pausedDayOneModel.sweetCaptionText, String(localized: "share.sweet.caption.twoWeeks"))
+
+        // Gap with 1 earned (Day 1 missed, Day 2 sealed) uses singular seals-earned caption.
+        let singleGap = try makePact(targetDays: 75, completedDayNumbers: [2], todayOffset: 1)
+        let singleGapModel = PactShareCardModel(snapshot: singleGap)
+        XCTAssertFalse(singleGapModel.isConsecutiveFromDayOne)
+        XCTAssertEqual(
+            singleGapModel.headlineText,
+            String(format: String(localized: "share.sweet.sealsFractionFormat"), 1, 75)
+        )
+        XCTAssertEqual(singleGapModel.sweetCaptionText, String(localized: "share.sweet.caption.sealsEarnedOne"))
+
+        // Zero earned seals from a real snapshot suppresses export and celebratory heart art.
+        let zeroSnap = try makePact(targetDays: 30, completedDayNumbers: [], todayOffset: 0)
+        let zeroModel = PactShareCardModel(snapshot: zeroSnap)
+        XCTAssertEqual(zeroModel.sealedCount, 0)
+        XCTAssertEqual(zeroModel.totalDays, 30)
+        XCTAssertFalse(zeroModel.canExport)
+        XCTAssertFalse(zeroModel.showsCelebratoryHeartArtwork)
+        XCTAssertNil(zeroModel.sweetCaptionText)
+
+        // Verify bundled SweetPromisePaper background asset is present at exact 1080x1350 pixels.
+        let sweetPaper = try XCTUnwrap(UIImage(named: "SweetPromisePaper"))
+        let sweetPixels = try XCTUnwrap(sweetPaper.cgImage)
+        XCTAssertEqual(sweetPixels.width, 1080)
+        XCTAssertEqual(sweetPixels.height, 1350)
     }
 
     @MainActor
     func testShareLayoutsRenderExact1080By1350Pixels() throws {
-        XCTAssertEqual(PactShareCardLayout.allCases, [.postcard, .seaBlue])
+        XCTAssertEqual(PactShareCardLayout.allCases, [.sweetPromise, .postcard, .seaBlue])
         var rendered: [Data] = []
         for layout in PactShareCardLayout.allCases {
-            let model = PactShareCardModel(sealedCount: 13, layout: layout, coverIndex: 0)
+            let model = PactShareCardModel(
+                sealedCount: 14,
+                totalDays: 75,
+                isConsecutiveFromDayOne: true,
+                layout: layout,
+                coverIndex: 0
+            )
             XCTAssertEqual(model.layout, layout)
-            XCTAssertEqual(model.artworkName, layout == .seaBlue ? "JournalSky" : keepsakeCovers[0])
+            switch layout {
+            case .sweetPromise:
+                XCTAssertEqual(model.artworkName, "SweetPromisePaper")
+            case .postcard:
+                XCTAssertEqual(model.artworkName, keepsakeCovers[0])
+            case .seaBlue:
+                XCTAssertEqual(model.artworkName, "JournalSky")
+            }
             let image = try XCTUnwrap(PactShareCardRenderer.renderImage(for: model))
             let pixels = try XCTUnwrap(image.cgImage)
             XCTAssertEqual(pixels.width, 1080)
             XCTAssertEqual(pixels.height, 1350)
             XCTAssertEqual(image.scale, 3)
+            if layout == .sweetPromise {
+                let attachment = XCTAttachment(image: image)
+                attachment.name = "SweetPromise14"
+                attachment.lifetime = .keepAlways
+                add(attachment)
+            }
             rendered.append(try XCTUnwrap(image.pngData()))
         }
-        XCTAssertNotEqual(rendered[0], rendered[1], "Switching layouts must change the public image")
+        XCTAssertEqual(Set(rendered).count, 3, "Each share card layout must render a distinct public image")
+
+        // Preview artwork canvas must match exported PNG identically under nonstandard Dynamic Type settings.
+        let sweetModel = PactShareCardModel(
+            sealedCount: 14,
+            totalDays: 75,
+            isConsecutiveFromDayOne: true,
+            layout: .sweetPromise,
+            coverIndex: 0
+        )
+        let exportedSweet = rendered[0]
+        for dynamicSize in [DynamicTypeSize.xSmall, .accessibility5] {
+            let previewRenderer = ImageRenderer(
+                content: PactShareCardCanvas(model: sweetModel)
+                    .environment(\.dynamicTypeSize, dynamicSize)
+            )
+            previewRenderer.scale = PactShareCardModel.exportScale
+            previewRenderer.proposedSize = ProposedViewSize(PactShareCardModel.logicalSize)
+            let previewData = try XCTUnwrap(previewRenderer.uiImage?.pngData())
+            XCTAssertEqual(
+                previewData,
+                exportedSweet,
+                "Fixed-format artwork canvas must match exported PNG identically at Dynamic Type \(dynamicSize)"
+            )
+        }
     }
 
     // MARK: - 1.3 & 6.3 Trademark Firewall & Zero Diet/Weight Tasks

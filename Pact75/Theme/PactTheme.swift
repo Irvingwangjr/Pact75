@@ -13,7 +13,7 @@ enum PactFonts {
 
     private static var isChinese: Bool { activeLanguageCode.hasPrefix("zh") }
     private static var isJapanese: Bool { activeLanguageCode.hasPrefix("ja") }
-    private static var isCJK: Bool { isChinese || isJapanese }
+    static var isCJK: Bool { isChinese || isJapanese }
 
     /// Pure Fraunces display serif for engraved numerals & monograms inside wax seals.
     static func numeralBold(_ size: CGFloat) -> Font {
@@ -23,6 +23,11 @@ enum PactFonts {
     /// Pure Fraunces calligraphic italic for single-letter decorative art glyphs (Q1Swipe).
     static func latinItalic(_ size: CGFloat) -> Font {
         .custom("Fraunces-MediumItalic", size: size)
+    }
+
+    /// Pure Fraunces bold italic for expressive poster numerals and Latin display headings.
+    static func latinBoldItalic(_ size: CGFloat) -> Font {
+        .custom("Fraunces-BoldItalic", size: size)
     }
 
     static func frauncesBold(_ size: CGFloat) -> Font {

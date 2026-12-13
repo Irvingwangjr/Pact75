@@ -99,9 +99,9 @@ Pact75 Test Coverage Tree (legacy test mappings)
 The following leaves map product acceptance criteria to deterministic model tests, real navigation flows and visual capture routes.
 - Archive eligibility → before/at/after the last day, unsealed last day, pause-shifted finish, archived read-only and released active slot; deterministic XCTest plus closing → archive → history → new-pact XCUITest.
 - Private album → empty, missing local file, deterministic chronological ordering and album → day navigation; isolated temporary photo storage only, never the user's photo directory.
-- Milestone → zero and 13 earned seals (not current day), both layouts, private text/photo exclusion, 1080 × 1350 pixel renders; XCTest and layout-switch XCUITest.
+- Milestone → zero, 13 earned, 14 consecutive, paused (including Day 1 or mid-pact across 15 calendar days) and gapped seals across 30/60/75/90 durations, all three layouts (Sweet Promise default + Postcard + Sea blue), truthful privacy caption (preset artwork + progress including seals, duration and milestone; excluding names/photos/notes/letters), zero-seal heart/export suppression, 1080 × 1350 pixel renders with Dynamic Type invariance on the fixed artwork canvas (and permanent `SweetPromise14` attachment); XCTest and 3-layout XCUITest.
 - Partial walk → seeded Day 14 `goalDetails_0` starts complete at 15 minutes; open `walkManualButton`, decrement `walkManualStepper`, save with `walkManualSave`, reopen and assert `01:00` remaining; seal stays pending.
-- Visual routes → seeded `album`, `closing`, `archived`, `sharecard` and `sharecard_blue` in all five locales (`en`, `zh-Hans`, `ja`, `de`, `es`), with every generated image inspected for visual correctness and overflow.
+- Visual routes → seeded `album`, `closing`, `archived`, `sharecard`, `sharecard_blue` and `sharecard_sweet` (complete Day 14) in all five locales (`en`, `zh-Hans`, `ja`, `de`, `es`), with every generated image inspected for visual correctness and overflow.
 
 ### Native finishing traceability
 | Leaf | Implemented automation |
@@ -111,13 +111,14 @@ The following leaves map product acceptance criteria to deterministic model test
 | Photo storage isolation | `testPhotoStorageIsolatedRoundTripAndInvalidFiles` — unique temporary directories, image round trip, corrupt/missing files, path rejection and isolated deletion |
 | Archive eligibility | `testArchiveEligibilityBeforeOnAndAfterFinalDay` — before start, before finish, unsealed final date, elapsed period, sealed final date and already archived |
 | Pause extension / archived read-only | `testPauseExtendsArchiveBoundaryAndArchivedJournalIsReadOnly` — August 14 → 15, edit/amend gates including Pro/sample, unchanged history and released active slot |
-| Sharing zero / privacy / earned count | `testShareZeroSealsCannotExportInEitherLayout`, `testShareUsesThirteenEarnedSealsAndExcludesPrivateContent` |
-| Both exported layouts | `testShareLayoutsRenderExact1080By1350Pixels` — two renders only, actual CGImage dimensions and differing image data |
+| Sharing zero / privacy / earned count | `testShareZeroSealsCannotExportInEitherLayout`, `testShareUsesThirteenEarnedSealsAndExcludesPrivateContent` — all three layouts, Sweet Promise default, zero-seal heart/export suppression, private field isolation |
+| Sweet Promise progress, durations, pauses, gaps & assets | `testShareSweetPromiseProgressDurationsGapsAndAssets` — 30/60/75/90 durations (`snapshot.cells.count`), contiguous calendar-day check from `startDateKey` through last earned seal, Day 14 consecutive two-weeks caption, mid-pact & Day 1 paused-day fallback (14 seals across 15 calendar days → `14 / 75` + neutral seals-earned caption without pause disclosure), Day 1/Day 2 gap honesty, zero-seal snapshot, `SweetPromisePaper` 1080×1350 asset check |
+| All three exported layouts + `SweetPromise14` + Dynamic Type canvas parity | `testShareLayoutsRenderExact1080By1350Pixels` — Sweet Promise, Postcard & Sea blue 1080×1350 renders, distinct PNGs, permanent `SweetPromise14` `XCTAttachment`, byte-identical fixed-format canvas output across nonstandard Dynamic Type (`.xSmall`, `.accessibility5`) |
 | Album navigation / stacked dismissal | `testPrivateAlbumOpensDatedDayAndDismissesStackedSheets` — real Journey album entry, Day 12 and dismissal |
 | Closing → archive → read-only → new pact | `testClosingArchiveTransitionReadOnlyHistoryAndNewPact` — Day 75 archive, album/day notice, archived Today and signed Day 1 |
-| Layout switching | `testShareCardSwitchesLayoutsWithoutChangingEarnedCount` — selection traits, 13-seal headline and enabled export (does not publish) |
+| Layout switching & Sweet Promise Day 14 / zero guard | `testShareCardSwitchesLayoutsWithoutChangingEarnedCount`, `testShareCardSweetPromiseCompleteDay14AndZeroSealGuard` — Sweet default, 3-layout switching, 13-earned vs complete Day 14, accessibility traits, zero-seal disabled export |
 | Partial walking entry | `testPartialWalkManualEditReopensWithOneMinuteRemainingAndPendingSeal` — 15 → 14 using native Stepper decrement, save/reopen `01:00 left`, no earned seal |
-| Visual captures | `scripts/sim_visual_qa.sh`: five finishing routes above; `QA_LANG` controls each invocation, use separate `QA_OUT_DIR` per locale |
+| Visual captures | `scripts/sim_visual_qa.sh`: six finishing routes (`album`, `closing`, `archived`, `sharecard`, `sharecard_blue`, `sharecard_sweet`); `QA_LANG` controls each invocation, use separate `QA_OUT_DIR` per locale |
 
 ### Acceptance gates and verification limits
 - Run the preflight/type-format audit before any build and resolve all failures.

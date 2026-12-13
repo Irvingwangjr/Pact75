@@ -30,6 +30,8 @@
 
 > Token names are kept from v1 for source stability; values changed in v2.
 
+Sweet Promise pink and bright red heart artwork is reserved for the app icon and sharing; the core journal palette remains cream, rose and sage.
+
 ## 2. Typography Hierarchy
 
 - **Display / Day Counter**: `Font.system(size: 40, weight: .bold, design: .serif)` (Fraunces or system serif), tight `-0.6` tracking, `.monospacedDigit()`. Example: `Day 14 of 75`.
@@ -44,7 +46,8 @@
 - **Navigation Skeleton**: 3-Tab native iOS journal (`Today` · `Journey` · `Pacts`) with clean `NavigationStack`.
 - **Elevation Declared Once**: `paperCard` uses a crisp `1pt` `paperRule` border with `14pt` corner radius — NEVER stack soft drop shadows under borders (wax seals excepted), NEVER nest cards inside cards, NEVER use one-sided colored accent stripes on rounded cards.
 - **Icons**: Consistent Apple SF Symbols (`seal.fill`, `drop.fill`, `book.closed.fill`, `figure.walk`, `pause.circle.fill`, `calendar`, `checkmark`) — NEVER raw emojis standing in for UI icons.
-- **Wax Seal Component (`WaxSealView`)**: natively drawn hand-poured seal (irregular lobed outline, light-to-shadow sheen, embossed inner ring, small deterministic tilt per day). Used for every stamped day on the Journey wall (the wall becomes a *collection*), the daily completion banner and the share card. A soft seal drop shadow is the one allowed shadow in the system.
+- **Wax Seal Component (`WaxSealView`)**: natively drawn hand-poured seal (irregular lobed outline, light-to-shadow sheen, embossed inner ring, small deterministic tilt per day). Used for every stamped day on the Journey wall (the wall becomes a *collection*), the daily completion banner and the Postcard / Sea blue share cards. A soft seal drop shadow is the one allowed shadow in the system.
+- **Keepsake Share Cards (`PactShareCardCanvas`, 360×450 logical → 1080×1350 px at 3×)**: Three native layouts (**Sweet Promise** default — picker label `Sweet` — plus **Postcard** and **Sea blue**) rendered from a single shared preview/export canvas. Sweet Promise places bundled `SweetPromisePaper` edge-to-edge, reserving the top 28% for an expressive white bold italic serif earned-progress headline (`Day N / T` strictly for consecutive sealed days from Day 1, else localized `N / T`) with a crisp raspberry offset shadow, a dark cherry handwritten annotation (`Caveat-Bold` / CJK `LXGWWenKaiLite-Medium`) at y 89%, and a small bold dark cherry `Pact75` mark at y 96%. Zero earned seals suppresses the celebratory heart artwork and disables export; private names, titles, notes, letters, and photos are structurally excluded.
 - **Completion State**: done = soft sage check + full bar; in progress = rose bar. No strikethrough on completed rows.
 - **Light Only**: `UIUserInterfaceStyle = Light` in `Info.plist` so system chrome never mixes dark controls into the paper UI.
 - **One Authored Motion**: Completing the final commitment of the day triggers a crisp **rose wax seal stamp** (`scaleEffect` spring settle + `UIImpactFeedbackGenerator(.heavy)`), respecting `@Environment(\.accessibilityReduceMotion)`.

@@ -106,25 +106,103 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(openShare.waitForExistence(timeout: 6))
         reveal(openShare, in: app)
         openShare.tap()
+        let sweet = app.buttons["shareLayout_sweetPromise"]
         let postcard = app.buttons["shareLayout_postcard"]
         let blue = app.buttons["shareLayout_seaBlue"]
-        XCTAssertTrue(postcard.waitForExistence(timeout: 4))
-        assertSelected(postcard, true)
+        XCTAssertTrue(sweet.waitForExistence(timeout: 4))
+        XCTAssertTrue(postcard.exists)
+        XCTAssertTrue(blue.exists)
+        assertSelected(sweet, true)
+        assertSelected(postcard, false)
+        assertSelected(blue, false)
+
         let headline = app.staticTexts["shareCardHeadline"]
-        XCTAssertTrue(headline.label.contains("13"))
-        let originalHeadline = headline.label
+        XCTAssertTrue(headline.waitForExistence(timeout: 4))
+        XCTAssertEqual(headline.label, "Day 13 / 75")
+        let caption = app.staticTexts["shareCardCaption"]
+        XCTAssertTrue(caption.exists)
+        XCTAssertFalse(caption.label.lowercased().contains("two weeks"))
+        XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
+        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+
+        postcard.tap()
+        assertSelected(postcard, true)
+        assertSelected(sweet, false)
+        assertSelected(blue, false)
+        XCTAssertEqual(headline.label, "13 days sealed")
+        XCTAssertFalse(caption.exists)
+        XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
+        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+
         blue.tap()
         assertSelected(blue, true)
         assertSelected(postcard, false)
-        XCTAssertEqual(headline.label, originalHeadline)
+        assertSelected(sweet, false)
+        XCTAssertEqual(headline.label, "13 days sealed")
         XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
         XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
-        postcard.tap()
-        assertSelected(postcard, true)
+
+        sweet.tap()
+        assertSelected(sweet, true)
+        assertSelected(postcard, false)
         assertSelected(blue, false)
-        XCTAssertEqual(headline.label, originalHeadline)
+        XCTAssertEqual(headline.label, "Day 13 / 75")
+        XCTAssertTrue(caption.exists)
+        XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
+
         app.buttons["shareCardCloseButton"].tap()
         XCTAssertTrue(app.buttons["floatingTab_journey"].waitForExistence(timeout: 4))
+    }
+
+    func testShareCardSweetPromiseCompleteDay14AndZeroSealGuard() {
+        // Seeded sharecard_sweet completes Day 14 -> "Day 14 / 75" + "Two weeks of showing up."
+        let sweetApp = launchSample(screen: "sharecard_sweet")
+        let sweet = sweetApp.buttons["shareLayout_sweetPromise"]
+        let postcard = sweetApp.buttons["shareLayout_postcard"]
+        let blue = sweetApp.buttons["shareLayout_seaBlue"]
+        XCTAssertTrue(sweet.waitForExistence(timeout: 6))
+        assertSelected(sweet, true)
+        let headline = sweetApp.staticTexts["shareCardHeadline"]
+        XCTAssertTrue(headline.waitForExistence(timeout: 4))
+        XCTAssertEqual(headline.label, "Day 14 / 75")
+        let caption = sweetApp.staticTexts["shareCardCaption"]
+        XCTAssertTrue(caption.waitForExistence(timeout: 4))
+        XCTAssertEqual(caption.label, "Two weeks of showing up.")
+        XCTAssertTrue(sweetApp.buttons["shareExportButton"].isEnabled)
+        XCTAssertTrue(sweetApp.staticTexts["sharePrivacyCaption"].exists)
+        postcard.tap()
+        assertSelected(postcard, true)
+        XCTAssertEqual(headline.label, "14 days sealed")
+        blue.tap()
+        assertSelected(blue, true)
+        XCTAssertEqual(headline.label, "14 days sealed")
+        sweet.tap()
+        assertSelected(sweet, true)
+        XCTAssertEqual(headline.label, "Day 14 / 75")
+        sweetApp.terminate()
+
+        // Fresh Day 1 pact (zero seals): Sweet Promise default suppresses celebratory caption and disables export.
+        let freshApp = XCUIApplication()
+        freshApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-qaResetState"]
+        freshApp.launch()
+        completeQuickOnboardingToDayOne(app: freshApp)
+        freshApp.buttons["floatingTab_journey"].tap()
+        let openShare = freshApp.buttons["journeyShareCardButton"]
+        XCTAssertTrue(openShare.waitForExistence(timeout: 6))
+        reveal(openShare, in: freshApp)
+        openShare.tap()
+
+        let freshSweet = freshApp.buttons["shareLayout_sweetPromise"]
+        XCTAssertTrue(freshSweet.waitForExistence(timeout: 4))
+        assertSelected(freshSweet, true)
+        XCTAssertEqual(freshApp.staticTexts["shareCardHeadline"].label, "Your first seal awaits")
+        XCTAssertFalse(freshApp.staticTexts["shareCardCaption"].exists)
+        XCTAssertTrue(freshApp.staticTexts["shareZeroSealNotice"].exists)
+        XCTAssertFalse(freshApp.buttons["shareExportButton"].isEnabled)
+        freshApp.buttons["shareLayout_postcard"].tap()
+        XCTAssertFalse(freshApp.buttons["shareExportButton"].isEnabled)
+        freshApp.buttons["shareLayout_seaBlue"].tap()
+        XCTAssertFalse(freshApp.buttons["shareExportButton"].isEnabled)
     }
 
     func testPartialWalkManualEditReopensWithOneMinuteRemainingAndPendingSeal() {
