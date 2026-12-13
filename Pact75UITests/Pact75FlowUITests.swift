@@ -537,9 +537,28 @@ final class Pact75FlowUITests: XCTestCase {
         // Activate Pause Day Shield and resume cleanly
         let pauseButton = app.buttons["pauseDayButton"]
         XCTAssertTrue(pauseButton.exists)
+
+        func exposePauseControl() {
+            // Hittability alone does not guarantee the floating dock is clear.
+            app.swipeUp()
+            for _ in 0..<3 {
+                if pauseButton.isHittable && pauseButton.frame.maxY < todayTab.frame.minY {
+                    break
+                }
+                app.swipeUp()
+            }
+            XCTAssertTrue(pauseButton.isHittable)
+            XCTAssertLessThan(pauseButton.frame.maxY, todayTab.frame.minY)
+        }
+
+        exposePauseControl()
+        let unpausedLabel = pauseButton.label
         pauseButton.tap()
         XCTAssertTrue(app.staticTexts["Day paused"].waitForExistence(timeout: 4))
+        exposePauseControl()
         pauseButton.tap()
+        expectation(for: NSPredicate(format: "label == %@", unpausedLabel), evaluatedWith: pauseButton, handler: nil)
+        waitForExpectations(timeout: 4)
     }
 
     // MARK: - 4.1, 4.3, 5.1 Developer Disclosure Sample Toggle, Wax Seal Wall & 4:5 Hero Share Card
