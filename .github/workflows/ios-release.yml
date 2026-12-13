@@ -2,6 +2,13 @@ name: iOS Release (TestFlight / App Store)
 
 on:
   push:
+    branches:
+      - main
+    paths:
+      - "Pact75/**"
+      - "Pact75.xcodeproj/**"
+      - "project.yml"
+      - ".github/workflows/ios-release.yml"
     tags:
       - "v*"
   workflow_dispatch:
@@ -14,6 +21,19 @@ on:
         options:
           - beta
           - release
+      skip_upload:
+        description: "Archive only; skip signing and TestFlight / App Store Connect upload"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+# Serialize all release refs, including main, tags and manual runs.
+concurrency:
+  group: pact75-ios-release
+  cancel-in-progress: false
 
 jobs:
   build-and-upload:
@@ -24,7 +44,6 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-      ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -53,8 +72,12 @@ jobs:
           done
 
       - name: Prepare App Store Connect API key
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_upload }}
+        env:
+          ASC_KEY_CONTENT: ${{ secrets.ASC_KEY_CONTENT }}
         run: |
-          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          umask 077
+          KEY_PATH="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}.p8"
           printf "%s" "$ASC_KEY_CONTENT" | base64 --decode > "$KEY_PATH"
           chmod 600 "$KEY_PATH"
           echo "ASC_KEY_PATH=$KEY_PATH" >> "$GITHUB_ENV"
@@ -76,6 +99,7 @@ jobs:
             CODE_SIGN_IDENTITY=""
 
       - name: Cloud-Sign and Upload to App Store Connect / TestFlight
+        if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_upload }}
         run: |
           cat > "$RUNNER_TEMP/ExportOptions.plist" <<EOF
           <?xml version="1.0" encoding="UTF-8"?>
@@ -105,3 +129,8 @@ jobs:
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$ASC_KEY_ID" \
             -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Clean up App Store Connect API key
+        if: ${{ always() }}
+        run: |
+          rm -f -- "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}_${GITHUB_RUN_ID}_${GITHUB_RUN_ATTEMPT}.p8"
