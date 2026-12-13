@@ -18,6 +18,7 @@ struct PactsLibraryView: View {
     @AppStorage("dailyReminderEnabled") private var reminderEnabled: Bool = false
     @AppStorage("dailyReminderHour") private var reminderHour: Int = 21
     @AppStorage("dailyReminderMinute") private var reminderMinute: Int = 30
+    @State private var showDataSection: Bool = false
     @State private var showDeveloperSection: Bool = false
     @State private var showingAmendSheet: Bool = false
     @State private var showingLetterSheet: Bool = false
@@ -70,7 +71,7 @@ struct PactsLibraryView: View {
                             closingPageRow(pact)
                         }
                         if pact.isActive {
-                            amendPactRow(pact)
+                            amendPactRow(pact, snapshot: snap)
                         } else {
                             archivedHistoryRow(pact)
                         }
@@ -412,8 +413,10 @@ struct PactsLibraryView: View {
 
     // MARK: - Amend Active Pact Entry (T4Amend)
 
-    private func amendPactRow(_ pact: Pact) -> some View {
-        Button {
+    private func amendPactRow(_ pact: Pact, snapshot: PactSnapshot) -> some View {
+        let canAmendNow = pact.canAmend(on: snapshot.todayDateKey)
+
+        return Button {
             PactHaptics.tick()
             showingAmendSheet = true
         } label: {
@@ -428,11 +431,11 @@ struct PactsLibraryView: View {
                     Text(String(localized: "pacts.amendTitle"))
                         .font(PactFonts.interSemiBold(15))
                         .foregroundStyle(PactPalette.inkPrimary)
-                    Text(pact.amendments.isEmpty
-                         ? String(localized: "pacts.amendSubtitle")
-                         : String(format: String(localized: "pacts.amendCountFormat"), pact.amendments.count))
-                        .font(PactFonts.interRegular(12))
-                        .foregroundStyle(PactPalette.inkSecondary)
+                    if !canAmendNow {
+                        Text(String(format: String(localized: "journal.nextEdit"), PactCalendarEngine.shortLabel(for: pact.nextAmendmentKey)))
+                            .font(PactFonts.interRegular(12))
+                            .foregroundStyle(PactPalette.inkSecondary)
+                    }
                 }
 
                 Spacer()
@@ -576,20 +579,13 @@ struct PactsLibraryView: View {
 
                 Divider().overlay(PactPalette.paperElevated)
 
-                DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
-                    Text(String(localized: "fit.time"))
-                }
-                .tint(PactPalette.waxTerracotta)
-
                 Toggle(isOn: $reminderEnabled) {
-                    Label(
-                        String(format: String(localized: "pacts.reminderLabelFormat"), String(format: "%02d:%02d", reminderHour, reminderMinute)),
-                        systemImage: "bell"
-                    )
-                    .font(PactFonts.interRegular(15))
-                    .foregroundStyle(PactPalette.inkPrimary)
+                    Label(String(localized: "pacts.reminderLabel"), systemImage: "bell")
+                        .font(PactFonts.interRegular(15))
+                        .foregroundStyle(PactPalette.inkPrimary)
                 }
                 .tint(theme == .softGirl ? PactPalette.softStrawberry : PactPalette.sageForest)
+                .accessibilityIdentifier("dailyReminderToggle")
                 .onChange(of: reminderEnabled) { _, newValue in
                     Task {
                         await PactReminderScheduler.scheduleDailyReminder(
@@ -598,6 +594,18 @@ struct PactsLibraryView: View {
                             minute: reminderMinute
                         )
                     }
+                }
+
+                if reminderEnabled {
+                    Divider().overlay(PactPalette.paperElevated)
+
+                    DatePicker(selection: reminderTime, displayedComponents: .hourAndMinute) {
+                        Text(String(localized: "pacts.reminderTime"))
+                            .font(PactFonts.interRegular(15))
+                            .foregroundStyle(PactPalette.inkPrimary)
+                    }
+                    .tint(PactPalette.waxTerracotta)
+                    .accessibilityIdentifier("dailyReminderTimePicker")
                 }
             }
             .paperSheet(
@@ -613,28 +621,51 @@ struct PactsLibraryView: View {
 
     private var exportAndMembershipSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(String(localized: "journal.privacy"))
-                .font(.footnote).foregroundStyle(PactPalette.inkSecondary)
-            if let csvURL = cachedCSVURL {
-                ShareLink(item: csvURL) {
-                    HStack {
-                        Label(String(localized: "pacts.exportCSV"), systemImage: "doc.plaintext")
-                            .font(PactFonts.interMedium(15))
-                            .foregroundStyle(PactPalette.inkPrimary)
-                        Spacer()
-                        Image(systemName: "square.and.arrow.up")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(PactPalette.sageForest)
+            DisclosureGroup(isExpanded: $showDataSection) {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let csvURL = cachedCSVURL {
+                        Divider().overlay(PactPalette.paperElevated)
+
+                        ShareLink(item: csvURL) {
+                            HStack {
+                                Label(String(localized: "pacts.exportCSV"), systemImage: "doc.plaintext")
+                                    .font(PactFonts.interMedium(15))
+                                    .foregroundStyle(PactPalette.inkPrimary)
+                                Spacer()
+                                Image(systemName: "square.and.arrow.up")
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(PactPalette.sageForest)
+                            }
+                            .frame(minHeight: 44)
+                            .contentShape(Rectangle())
+                        }
+                        .accessibilityIdentifier("exportCSVLink")
                     }
-                    .paperSheet(
-                        fill: theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard,
-                        border: PactPalette.paperRule,
-                        cornerRadius: 18,
-                        padding: 14
-                    )
+
+                    Divider().overlay(PactPalette.paperElevated)
+
+                    Text(String(localized: "journal.privacy"))
+                        .font(PactFonts.interRegular(12))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("dataExportPrivacyNote")
                 }
-                .accessibilityIdentifier("exportCSVLink")
+                .padding(.top, 8)
+            } label: {
+                Label(String(localized: "pacts.dataTitle"), systemImage: "externaldrive")
+                    .font(PactFonts.interMedium(15))
+                    .foregroundStyle(PactPalette.inkPrimary)
+                    .frame(maxWidth: .infinity, minHeight: 36, alignment: .leading)
+                    .contentShape(Rectangle())
+                    .accessibilityIdentifier("dataAndExportDisclosure")
             }
+            .tint(PactPalette.inkSecondary)
+            .paperSheet(
+                fill: theme == .softGirl ? Color.white.opacity(0.85) : PactPalette.paperCard,
+                border: PactPalette.paperRule,
+                cornerRadius: 18,
+                padding: 14
+            )
 
             Button {
                 PactHaptics.tap()
@@ -681,7 +712,7 @@ struct PactsLibraryView: View {
                 }
             } label: {
                 HStack {
-                    Label(String(localized: "pacts.developerSectionTitle"), systemImage: "wrench.and.screwdriver")
+                    Label(String(localized: "pacts.developerSectionTitle"), systemImage: "book.closed")
                         .font(PactFonts.interMedium(14))
                         .foregroundStyle(PactPalette.inkSecondary)
                     Spacer()
@@ -726,19 +757,16 @@ struct PactsLibraryView: View {
     // MARK: - Legal & Privacy Footer
 
     private var legalFooterSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 16) {
-                Link(String(localized: "legal.privacy"), destination: AppConfig.privacyPolicyURL)
-                Link(String(localized: "legal.terms"), destination: AppConfig.termsOfServiceURL)
-                Link(String(localized: "legal.support"), destination: AppConfig.supportURL)
-            }
-            .font(PactFonts.interMedium(13))
-            .foregroundStyle(PactPalette.inkSecondary)
-
-            Text(String(localized: "legal.onDeviceNotice"))
-                .font(PactFonts.interRegular(12))
-                .foregroundStyle(PactPalette.inkMuted)
+        HStack(spacing: 16) {
+            Link(String(localized: "legal.privacy"), destination: AppConfig.privacyPolicyURL)
+                .accessibilityIdentifier("legalPrivacyLink")
+            Link(String(localized: "legal.terms"), destination: AppConfig.termsOfServiceURL)
+                .accessibilityIdentifier("legalTermsLink")
+            Link(String(localized: "legal.support"), destination: AppConfig.supportURL)
+                .accessibilityIdentifier("legalSupportLink")
         }
+        .font(PactFonts.interMedium(13))
+        .foregroundStyle(PactPalette.inkSecondary)
         .padding(.top, 4)
     }
 

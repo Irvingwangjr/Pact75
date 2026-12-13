@@ -74,6 +74,7 @@ struct AmendPactSheetView: View {
                         dismiss()
                     }
                     .foregroundStyle(PactPalette.inkSecondary)
+                    .accessibilityIdentifier("amendCloseButton")
                 }
             }
             .sheet(isPresented: $showingLibrary) {
@@ -102,39 +103,45 @@ struct AmendPactSheetView: View {
             (Text(String(localized: "amend.titlePrefix"))
                 .font(PactFonts.frauncesBold(30))
                 .foregroundStyle(PactPalette.inkPrimary)
-             + Text(" ")
              + Text(String(localized: "amend.titleItalic"))
                 .font(PactFonts.frauncesItalic(30))
                 .foregroundStyle(sealColor))
+                .accessibilityIdentifier("amendTitle")
 
-            Text(String(localized: "amend.subtitle"))
-                .font(PactFonts.interRegular(15))
-                .foregroundStyle(PactPalette.inkSecondary)
-                .lineSpacing(3)
+            if canAmendNow {
+                Text(String(localized: "amend.subtitle"))
+                    .font(PactFonts.interRegular(15))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .lineSpacing(3)
+                    .accessibilityIdentifier("amendSubtitle")
+            }
         }
     }
 
     private var diffAndEditorCard: some View {
         VStack(spacing: 0) {
-            ForEach($drafts) { $draft in
+            ForEach(Array(drafts.enumerated()), id: \.element.id) { idx, draft in
                 let orig = originalSnapshot.first(where: { $0.id == draft.id })
                 let isNew = (orig == nil)
                 let isModified = (orig != nil && (orig?.targetValue != draft.targetValue || orig?.title != draft.title))
+                let rowTitle = PactTaskLibrary.displayTitle(for: draft, in: drafts)
 
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 2) {
                         if isNew {
-                            Text("+ \(draft.title)")
+                            Text("+ \(rowTitle)")
                                 .font(PactFonts.interSemiBold(15))
                                 .foregroundStyle(PactPalette.sageInk)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("amendRowTitle_\(idx)")
                         } else {
-                            Text(draft.title)
+                            Text(rowTitle)
                                 .font(PactFonts.interMedium(15))
                                 .foregroundStyle(PactPalette.inkPrimary)
                                 .lineLimit(2)
                                 .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("amendRowTitle_\(idx)")
                         }
 
                         if isModified, let orig {
@@ -147,10 +154,18 @@ struct AmendPactSheetView: View {
                                     .foregroundStyle(PactPalette.inkPrimary)
                             }
                             .font(PactFonts.interRegular(13))
-                        } else {
-                            Text(isNew ? String(format: String(localized: "amend.newBadgeFormat"), targetLabel(for: draft)) : targetLabel(for: draft))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("amendRowSubtitle_\(idx)")
+                        } else if isNew {
+                            Text(String(format: String(localized: "amend.newBadgeFormat"), targetLabel(for: draft)))
                                 .font(PactFonts.interRegular(13))
-                                .foregroundStyle(isNew ? PactPalette.sageInk : PactPalette.inkSecondary)
+                                .foregroundStyle(PactPalette.sageInk)
+                                .accessibilityIdentifier("amendRowSubtitle_\(idx)")
+                        } else if draft.kind != .check {
+                            Text(targetLabel(for: draft))
+                                .font(PactFonts.interRegular(13))
+                                .foregroundStyle(PactPalette.inkSecondary)
+                                .accessibilityIdentifier("amendRowSubtitle_\(idx)")
                         }
                     }
 
@@ -159,8 +174,7 @@ struct AmendPactSheetView: View {
                     if draft.kind == .water || draft.kind == .pages || draft.kind == .minutes {
                         HStack(spacing: 6) {
                             Button {
-                                PactHaptics.tick()
-                                draft.targetValue = max(draft.stepValue, draft.targetValue - draft.stepValue)
+                                adjustTarget(id: draft.id, delta: -draft.stepValue)
                             } label: {
                                 Image(systemName: "minus")
                                     .font(.caption.weight(.bold))
@@ -168,10 +182,10 @@ struct AmendPactSheetView: View {
                                     .background(PactPalette.paperElevated, in: Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("amendMinus_\(idx)")
 
                             Button {
-                                PactHaptics.tick()
-                                draft.targetValue += draft.stepValue
+                                adjustTarget(id: draft.id, delta: draft.stepValue)
                             } label: {
                                 Image(systemName: "plus")
                                     .font(.caption.weight(.bold))
@@ -179,6 +193,7 @@ struct AmendPactSheetView: View {
                                     .background(PactPalette.paperElevated, in: Circle())
                             }
                             .buttonStyle(.plain)
+                            .accessibilityIdentifier("amendPlus_\(idx)")
                         }
                         .foregroundStyle(PactPalette.inkPrimary)
                     }
@@ -194,6 +209,7 @@ struct AmendPactSheetView: View {
                                 .frame(width: 32, height: 32)
                         }
                         .buttonStyle(.plain)
+                        .accessibilityIdentifier("amendRemove_\(idx)")
                     }
                 }
                 .padding(.horizontal, 16)
@@ -279,7 +295,8 @@ struct AmendPactSheetView: View {
                     ForEach(original) { goal in
                         if let target = updated.first(where: { $0.id == goal.id }), target.targetValue != goal.targetValue {
                             let newGoal = PactCommitmentDraft(title: target.title, kind: target.kind, targetValue: target.targetValue)
-                            Text(goal.title + " · " + targetLabel(for: goal) + " → " + targetLabel(for: newGoal))
+                            let goalTitle = PactTaskLibrary.displayTitle(for: goal, in: original)
+                            Text(goalTitle + " · " + targetLabel(for: goal) + " → " + targetLabel(for: newGoal))
                                 .font(.footnote).foregroundStyle(PactPalette.inkSecondary)
                         }
                     }
@@ -309,6 +326,7 @@ struct AmendPactSheetView: View {
             .foregroundStyle(PactPalette.pauseInk)
             .frame(maxWidth: .infinity, alignment: .leading)
             .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 14, padding: 14)
+            .accessibilityIdentifier("amendCooldownNotice")
     }
 
     private var resealSection: some View {
@@ -316,7 +334,11 @@ struct AmendPactSheetView: View {
             LongPressWaxSealButton(
                 sealColor: sealColor,
                 label: pact.resolvedEmblem == .initial ? pact.initialLetter : nil,
-                systemImage: pact.resolvedEmblem.systemImage
+                systemImage: pact.resolvedEmblem.systemImage,
+                hintText: nil,
+                accessibilityLabelText: String(localized: "common.save"),
+                accessibilityHintText: String(localized: "amend.ruleFooter"),
+                accessibilityID: "amendResealButton"
             ) {
                 commitAmendment()
             }
@@ -324,12 +346,19 @@ struct AmendPactSheetView: View {
             .opacity(hasChanges ? 1.0 : 0.45)
 
             Text(String(localized: "amend.ruleFooter"))
-                .font(PactFonts.interRegular(12))
-                .foregroundStyle(PactPalette.inkMuted)
+                .font(PactFonts.interMedium(13))
+                .foregroundStyle(PactPalette.inkSecondary)
                 .multilineTextAlignment(.center)
+                .accessibilityIdentifier("amendRuleFooter")
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 6)
+    }
+
+    private func adjustTarget(id: UUID, delta: Double) {
+        guard let idx = drafts.firstIndex(where: { $0.id == id }) else { return }
+        PactHaptics.tick()
+        drafts[idx].targetValue = max(drafts[idx].stepValue, drafts[idx].targetValue + delta)
     }
 
     private func targetLabel(for d: PactCommitmentDraft) -> String {

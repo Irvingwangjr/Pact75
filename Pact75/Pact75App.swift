@@ -19,6 +19,7 @@ struct Pact75App: App {
             UserDefaults.standard.set(WaterUnit.oz.rawValue, forKey: "waterUnit")
             UserDefaults.standard.set(PactVisualTheme.editorial.rawValue, forKey: "pactVisualTheme")
             UserDefaults.standard.set(0, forKey: "journalCover")
+            UserDefaults.standard.set(false, forKey: "dailyReminderEnabled")
         } else if args.contains("-qaSeedSample") && args.contains("-qaScreen") {
             UserDefaults.standard.set(0, forKey: "journalCover")
         } else if UserDefaults.standard.object(forKey: "waterUnit") == nil {

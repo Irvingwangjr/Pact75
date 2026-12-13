@@ -186,6 +186,18 @@ struct ContentView: View {
         }()
 
         if args.contains("-qaSeedSample") {
+            #if targetEnvironment(simulator)
+            if requestedScreen == "amend_editable" {
+                let sample = makeEditableAmendQASamplePact()
+                modelContext.insert(sample)
+                try? modelContext.save()
+                selectedPactID = sample.id
+                hasCompletedOnboarding = true
+                selectedTab = .pacts
+                return
+            }
+            #endif
+
             let sample: Pact
             if requestedScreen == "closing" {
                 sample = SamplePactData.createFinishedDay75SamplePact(isActive: true)
@@ -303,4 +315,68 @@ struct ContentView: View {
             }
         }
     }
+
+    #if targetEnvironment(simulator)
+    /// Deterministic editable (non-cooldown) pact fixture for UI testing amendment copy cleanup:
+    /// includes workout, water and reading presets, a checkbox, and a custom-numbered timer task.
+    private func makeEditableAmendQASamplePact() -> Pact {
+        let today = PactCalendarEngine.dateKey(from: Date())
+        let start = PactCalendarEngine.addingDays(-6, to: today)
+        let pact = Pact(
+            title: String(localized: "sample.pact.title"),
+            targetDays: 75,
+            startDateKey: start,
+            isActive: true,
+            isSample: true,
+            sealColorHex: PactSealColor.rose.rawValue
+        )
+        let workoutPreset = PactCommitment(
+            title: String(localized: "task.move.workout"),
+            kind: .minutes,
+            targetValue: 45,
+            stepValue: 15,
+            symbolName: "dumbbell.fill",
+            sortOrder: 0,
+            pact: pact
+        )
+        let waterPreset = PactCommitment(
+            title: String(localized: "task.nourish.water"),
+            kind: .water,
+            targetValue: 64,
+            stepValue: 8,
+            symbolName: "drop.fill",
+            sortOrder: 1,
+            pact: pact
+        )
+        let readingPreset = PactCommitment(
+            title: String(localized: "task.mind.read"),
+            kind: .pages,
+            targetValue: 10,
+            stepValue: 5,
+            symbolName: "book.closed.fill",
+            sortOrder: 2,
+            pact: pact
+        )
+        let existingCheck = PactCommitment(
+            title: String(localized: "task.mind.morningpages"),
+            kind: .check,
+            targetValue: 1,
+            stepValue: 1,
+            symbolName: "sunrise.fill",
+            sortOrder: 3,
+            pact: pact
+        )
+        let customMinutes = PactCommitment(
+            title: "Custom 25 min run",
+            kind: .minutes,
+            targetValue: 25,
+            stepValue: 5,
+            symbolName: "figure.run",
+            sortOrder: 4,
+            pact: pact
+        )
+        pact.commitments = [workoutPreset, waterPreset, readingPreset, existingCheck, customMinutes]
+        return pact
+    }
+    #endif
 }
