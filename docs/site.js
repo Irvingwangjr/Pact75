@@ -6,6 +6,59 @@
 (() => {
   "use strict";
 
+  /* Repair only the initial invite landing, never history restoration or user scrolling. */
+  const settleInitialRitualLink = () => {
+    const initialURL = window.location.href;
+    const navigation = performance.getEntriesByType("navigation")[0];
+    if (window.location.hash !== "#ritual" || navigation?.type === "back_forward") return;
+
+    const pending = new AbortController();
+    const cancel = () => pending.abort();
+    const options = { capture: true, passive: true, signal: pending.signal };
+    // Input intent, not scroll events: the browser's own hash scroll must not cancel us.
+    ["pointerdown", "touchstart", "wheel", "keydown", "click", "hashchange", "popstate", "pagehide"]
+      .forEach((type) => window.addEventListener(type, cancel, options));
+    const stillPending = () => !pending.signal.aborted && window.location.href === initialURL;
+    const layoutFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+
+    const land = async () => {
+      try {
+        if (document.fonts) await document.fonts.ready;
+        // Let every load handler and the browser's initial fragment navigation run first.
+        await layoutFrame();
+        await layoutFrame();
+        if (!stillPending()) return;
+        if (window.gsap && window.ScrollTrigger) window.ScrollTrigger.refresh();
+        // ScrollTrigger may restore its recorded scroll position on the next frame.
+        await layoutFrame();
+        await layoutFrame();
+        if (!stillPending()) return;
+
+        const ritual = document.getElementById("ritual");
+        if (!ritual) return;
+        const header = document.querySelector(".site-header");
+        const margin = parseFloat(getComputedStyle(ritual).scrollMarginTop) || 0;
+        const padding = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
+        const inset = Math.max(margin + padding, header?.getBoundingClientRect().bottom || 0);
+        const scroller = document.scrollingElement || document.documentElement;
+        const top = Math.max(0, Math.min(
+          window.scrollY + ritual.getBoundingClientRect().top - inset,
+          scroller.scrollHeight - scroller.clientHeight
+        ));
+        if (Math.abs(window.scrollY - top) > 2) {
+          // Explicit instant overrides CSS smooth scrolling and interrupts a stalled hash scroll.
+          window.scrollTo({ top, left: window.scrollX, behavior: "instant" });
+        }
+      } finally {
+        cancel(); // No input, navigation, or scroll listeners survive this one-shot correction.
+      }
+    };
+
+    if (document.readyState === "complete") land();
+    else window.addEventListener("load", land, { once: true, signal: pending.signal });
+  };
+  settleInitialRitualLink();
+
   /* ------------------------------------------------------------------------
      1. Language State & Synchronous Init (runs BEFORE ritual.js)
      ------------------------------------------------------------------------ */

@@ -262,7 +262,16 @@ function inspectPNG(bytes) {
     const size = bytes.readUInt32BE(offset);
     const type = bytes.toString('ascii', offset + 4, offset + 8);
     assert.ok(offset + size + 12 <= bytes.length, 'Truncated PNG chunk');
-    assert.ok(!['tEXt', 'zTXt', 'iTXt', 'eXIf'].includes(type), `Unexpected private-capable PNG metadata: ${type}`);
+    assert.ok(!['tEXt', 'zTXt', 'iTXt'].includes(type), `Unexpected private-capable PNG metadata: ${type}`);
+    if (type === 'eXIf') {
+      // Playwright WebKit canvas adds this deterministic 68-byte payload: only sRGB
+      // (0xa001) and dimensions (0xa002 = 1080, 0xa003 = 1350), with no private data.
+      // Allow exact bytes only; reject every other eXIf payload.
+      assert.ok(bytes.subarray(offset + 8, offset + 8 + size).equals(Buffer.from(
+        '4d4d002a00000008000187690004000000010000001a000000000003a00100030000000100010000a00200040000000100000438a0030004000000010000054600000000',
+        'hex'
+      )), 'Unexpected private-capable PNG metadata: eXIf');
+    }
     if (type === 'IDAT') imageData = true;
     offset += size + 12;
     if (type === 'IEND') { end = true; break; }
