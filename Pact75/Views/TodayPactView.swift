@@ -4,7 +4,7 @@ import PhotosUI
 import StoreKit
 
 /// Tab 1 — Keepsake daily journal,
-/// all 5 Task Types (Check / Count / Timer / Photo / Avoid), Your Why Quote Card, Pause Shield & M2 Full-Screen Wax Seal Drop.
+/// all 5 Task Types (Check / Count / Timer / Photo / Avoid), journal entry point, Pause Shield & M2 Full-Screen Wax Seal Drop.
 struct TodayPactView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.requestReview) private var requestReview
@@ -94,9 +94,8 @@ struct TodayPactView: View {
         return selectedDateOffset == 0 ? snapshot.currentDayNumber : max(1, snapshot.currentDayNumber - 1)
     }
 
-    private var activeWhyText: String {
-        let trimmed = pact.whyNote.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? String(localized: "today.defaultWhyQuote") : trimmed
+    private var legacyWhyText: String {
+        pact.whyNote.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     var body: some View {
@@ -186,7 +185,7 @@ struct TodayPactView: View {
             )
         }
         .sheet(item: $logGoal, onDismiss: applyEntry) { goal in
-            GoalEntrySheet(goal: goal, progress: activeLog?.value(for: goal.id) ?? 0, waterUnit: waterUnit) { change in
+            GoalEntrySheet(goal: goal, displayTitle: PactTaskLibrary.displayTitle(for: goal, in: commitments), progress: activeLog?.value(for: goal.id) ?? 0, waterUnit: waterUnit) { change in
                 pendingEntry = (goal.id, selectedDateKey, change)
                 logGoal = nil
             }
@@ -664,7 +663,7 @@ struct TodayPactView: View {
                         Image(water ? "JournalWater" : pages ? "JournalRead" : "JournalWalk")
                             .resizable().scaledToFit().frame(width: 42, height: 42).accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(commitment.title).font(.body.weight(.semibold))
+                            Text(PactTaskLibrary.displayTitle(for: commitment, in: commitments)).font(.body.weight(.semibold))
                             Text("\(amount) / \(target)").font(.footnote).monospacedDigit()
                                 .foregroundStyle(PactPalette.inkSecondary)
                         }
@@ -690,7 +689,7 @@ struct TodayPactView: View {
                     } label: {
                         editorialCheckCircle(isComplete: isComplete).frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(Text(commitment.title))
+                    .accessibilityLabel(Text(PactTaskLibrary.displayTitle(for: commitment, in: commitments)))
                     .accessibilityAddTraits(isComplete ? .isSelected : [])
                     .accessibilityIdentifier("goalCheck_\(index)")
                 }
@@ -818,35 +817,39 @@ struct TodayPactView: View {
         .animation(.easeOut(duration: 0.18), value: isComplete)
     }
 
-    // MARK: - Editorial "Your why" Blush Card (Today.dc.html)
+    // MARK: - Compact Journal Entry Point
 
     private var yourWhyQuoteCard: some View {
         Button {
             PactHaptics.tick()
             showingNoteSheet = true
         } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(String(localized: "today.yourWhyHeading"))
-                        .font(PactFonts.interSemiBold(12))
-                        .foregroundStyle(PactPalette.waxDeep)
-                    Spacer()
-                    if !noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Image(systemName: "note.text")
-                            .font(.caption)
-                            .foregroundStyle(PactPalette.waxDeep.opacity(0.8))
-                    }
-                }
-                Text("“\(activeWhyText)”")
-                    .font(PactFonts.frauncesItalic(16))
+            HStack(spacing: 12) {
+                Image(systemName: "book.closed")
+                    .foregroundStyle(PactPalette.waxTerracotta)
+                    .accessibilityHidden(true)
+                Text(String(localized: "today.journalHeading"))
+                    .font(PactFonts.interMedium(14))
                     .foregroundStyle(PactPalette.inkPrimary)
-                    .lineSpacing(3)
-                    .multilineTextAlignment(.leading)
+                Spacer(minLength: 8)
+                if !noteDraft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Image(systemName: "note.text")
+                        .font(.caption)
+                        .foregroundStyle(PactPalette.waxDeep.opacity(0.8))
+                }
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(PactPalette.inkSecondary)
+                    .accessibilityHidden(true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
             .padding(.horizontal, 16)
-            .padding(.vertical, 14)
-            .background(PactPalette.waxTerracottaSoft, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(PactPalette.paperRule, lineWidth: 1)
+            )
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("yourWhyQuoteCard")
@@ -887,23 +890,6 @@ struct TodayPactView: View {
                     photoTargetCommitmentID = nil
                 })
                 .accessibilityIdentifier("todayAddPhotoButton")
-            } else {
-                Button {
-                    PactHaptics.tick()
-                    showingNoteSheet = true
-                } label: {
-                    Text(String(localized: "today.journalHeading"))
-                        .font(PactFonts.interMedium(14))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: 48)
-                        .background(PactPalette.paperCard, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .strokeBorder(PactPalette.paperRule, lineWidth: 1)
-                        )
-                }
-                .buttonStyle(.plain)
             }
 
             Button {
@@ -972,6 +958,24 @@ struct TodayPactView: View {
                         .onChange(of: noteDraft) { _, newValue in
                             saveNote(newValue)
                         }
+                }
+
+                if !legacyWhyText.isEmpty {
+                    DisclosureGroup {
+                        ScrollView {
+                            Text(legacyWhyText)
+                                .font(PactFonts.interRegular(14))
+                                .foregroundStyle(PactPalette.inkSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.top, 8)
+                        }
+                        .frame(maxHeight: 120)
+                    } label: {
+                        Text(String(localized: "today.yourWhyHeading"))
+                            .font(PactFonts.interMedium(14))
+                            .foregroundStyle(PactPalette.inkSecondary)
+                    }
+                    .tint(PactPalette.inkSecondary)
                 }
 
                 if let fname = activeLog?.photoFilename, let img = PactPhotoStore.loadImage(named: fname) {
@@ -1159,6 +1163,7 @@ struct TodayPactView: View {
 
 private struct GoalEntrySheet: View {
     let goal: PactCommitment
+    let displayTitle: String
     let progress: Double
     let waterUnit: WaterUnit
     let save: (Double) -> Void
@@ -1195,7 +1200,7 @@ private struct GoalEntrySheet: View {
                     if goal.kind == .water {
                         Text(waterUnit.formatAmount(fromOz: progress) + " / " + waterUnit.formatAmount(fromOz: goal.targetValue))
                             .font(.title2.monospacedDigit())
-                        Picker(goal.title, selection: $serving) {
+                        Picker(displayTitle, selection: $serving) {
                             ForEach([8, 12, 16], id: \.self) { oz in
                                 Text(waterUnit.formatAmount(fromOz: Double(oz))).tag(oz)
                             }
@@ -1252,7 +1257,7 @@ private struct GoalEntrySheet: View {
                 }.padding(20)
             }
             .background(PactPalette.paperCanvas)
-            .navigationTitle(goal.title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(displayTitle).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(String(localized: "common.close")) { dismiss() }

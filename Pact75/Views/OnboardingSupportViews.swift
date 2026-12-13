@@ -68,6 +68,11 @@ struct LongPressWaxSealButton: View {
     let sealColor: Color
     let label: String?
     let systemImage: String?
+    var hintText: String? = String(localized: "onboarding.sign.holdHint")
+    var sealedLabelText: String = String(localized: "onboarding.sign.sealedLabel")
+    var accessibilityLabelText: String = String(localized: "onboarding.sign.holdToSeal")
+    var accessibilityHintText: String? = nil
+    var accessibilityID: String = "onboardingSignPactButton"
     let onSealed: () -> Void
 
     @State private var isPressing = false
@@ -145,19 +150,22 @@ struct LongPressWaxSealButton: View {
                 }
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(String(localized: "onboarding.sign.holdToSeal")))
+            .accessibilityLabel(Text(accessibilityLabelText))
+            .accessibilityHint(Text(accessibilityHintText ?? ""))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction {
                 completeSealImmediately()
             }
-            .accessibilityIdentifier("onboardingSignPactButton")
+            .accessibilityIdentifier(accessibilityID)
 
-            Text(isSealed ? String(localized: "onboarding.sign.sealedLabel") : String(localized: "onboarding.sign.holdHint"))
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSealed ? sealColor : PactPalette.inkSecondary)
-                .opacity(isSealed ? 1.0 : 0.9)
-                .offset(y: isSealed ? 0 : 2)
-                .animation(PactMotion.transition(reduceMotion: reduceMotion, standard: PactMotion.sealSuccessSpring), value: isSealed)
+            if let hintText {
+                Text(isSealed ? sealedLabelText : hintText)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isSealed ? sealColor : PactPalette.inkSecondary)
+                    .opacity(isSealed ? 1.0 : 0.9)
+                    .offset(y: isSealed ? 0 : 2)
+                    .animation(PactMotion.transition(reduceMotion: reduceMotion, standard: PactMotion.sealSuccessSpring), value: isSealed)
+            }
         }
         .onDisappear {
             pressTimer?.invalidate()

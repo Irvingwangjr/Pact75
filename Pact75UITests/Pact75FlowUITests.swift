@@ -8,12 +8,19 @@ final class Pact75FlowUITests: XCTestCase {
 
     // MARK: - Keepsake finishing: seeded local fixtures, real navigation, no system photo picker
 
-    private func launchSample(screen: String) -> XCUIApplication {
+    private func launchSample(screen: String, language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+        app.launchArguments = ["-AppleLanguages", "(\(language))", "-AppleLocale", language == "zh-Hans" ? "zh_CN" : "en_US",
                                "-qaResetState", "-qaSeedSample", "-qaScreen", screen]
         app.launch()
         return app
+    }
+
+    private func attachScreen(_ name: String, in app: XCUIApplication) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     private func reveal(_ element: XCUIElement, in app: XCUIApplication,
@@ -21,6 +28,16 @@ final class Pact75FlowUITests: XCTestCase {
         for _ in 0..<4 {
             if element.exists && element.isHittable { return }
             app.swipeUp()
+        }
+        XCTAssertTrue(element.exists && element.isHittable, "Expected a reachable control: \(element)",
+                      file: file, line: line)
+    }
+
+    private func revealUp(_ element: XCUIElement, in app: XCUIApplication,
+                          file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<4 {
+            if element.exists && element.isHittable { return }
+            app.swipeDown()
         }
         XCTAssertTrue(element.exists && element.isHittable, "Expected a reachable control: \(element)",
                       file: file, line: line)
@@ -123,7 +140,8 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(caption.exists)
         XCTAssertFalse(caption.label.lowercased().contains("two weeks"))
         XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
-        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["shareZeroSealNotice"].exists)
 
         postcard.tap()
         assertSelected(postcard, true)
@@ -132,7 +150,8 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertEqual(headline.label, "13 days sealed")
         XCTAssertFalse(caption.exists)
         XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
-        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["shareZeroSealNotice"].exists)
 
         blue.tap()
         assertSelected(blue, true)
@@ -140,7 +159,8 @@ final class Pact75FlowUITests: XCTestCase {
         assertSelected(sweet, false)
         XCTAssertEqual(headline.label, "13 days sealed")
         XCTAssertTrue(app.buttons["shareExportButton"].isEnabled)
-        XCTAssertTrue(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(app.staticTexts["shareZeroSealNotice"].exists)
 
         sweet.tap()
         assertSelected(sweet, true)
@@ -169,7 +189,8 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(caption.waitForExistence(timeout: 4))
         XCTAssertEqual(caption.label, "Two weeks of showing up.")
         XCTAssertTrue(sweetApp.buttons["shareExportButton"].isEnabled)
-        XCTAssertTrue(sweetApp.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(sweetApp.staticTexts["sharePrivacyCaption"].exists)
+        XCTAssertFalse(sweetApp.staticTexts["shareZeroSealNotice"].exists)
         postcard.tap()
         assertSelected(postcard, true)
         XCTAssertEqual(headline.label, "14 days sealed")
@@ -198,6 +219,7 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertEqual(freshApp.staticTexts["shareCardHeadline"].label, "Your first seal awaits")
         XCTAssertFalse(freshApp.staticTexts["shareCardCaption"].exists)
         XCTAssertTrue(freshApp.staticTexts["shareZeroSealNotice"].exists)
+        XCTAssertFalse(freshApp.staticTexts["sharePrivacyCaption"].exists)
         XCTAssertFalse(freshApp.buttons["shareExportButton"].isEnabled)
         freshApp.buttons["shareLayout_postcard"].tap()
         XCTAssertFalse(freshApp.buttons["shareExportButton"].isEnabled)
@@ -515,9 +537,28 @@ final class Pact75FlowUITests: XCTestCase {
         // Activate Pause Day Shield and resume cleanly
         let pauseButton = app.buttons["pauseDayButton"]
         XCTAssertTrue(pauseButton.exists)
+
+        func exposePauseControl() {
+            // Hittability alone does not guarantee the floating dock is clear.
+            app.swipeUp()
+            for _ in 0..<3 {
+                if pauseButton.isHittable && pauseButton.frame.maxY < todayTab.frame.minY {
+                    break
+                }
+                app.swipeUp()
+            }
+            XCTAssertTrue(pauseButton.isHittable)
+            XCTAssertLessThan(pauseButton.frame.maxY, todayTab.frame.minY)
+        }
+
+        exposePauseControl()
+        let unpausedLabel = pauseButton.label
         pauseButton.tap()
-        XCTAssertTrue(app.staticTexts["Pause Day Shield Active"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Day paused"].waitForExistence(timeout: 4))
+        exposePauseControl()
         pauseButton.tap()
+        expectation(for: NSPredicate(format: "label == %@", unpausedLabel), evaluatedWith: pauseButton, handler: nil)
+        waitForExpectations(timeout: 4)
     }
 
     // MARK: - 4.1, 4.3, 5.1 Developer Disclosure Sample Toggle, Wax Seal Wall & 4:5 Hero Share Card
@@ -539,15 +580,37 @@ final class Pact75FlowUITests: XCTestCase {
         cover.tap()
         XCTAssertTrue(cover.isSelected)
 
+        let pactsTab = app.buttons["floatingTab_pacts"]
+        func exposeAboveDock(_ element: XCUIElement) {
+            for _ in 0..<3 {
+                if element.isHittable && app.frame.contains(element.frame)
+                    && element.frame.maxY < pactsTab.frame.minY { break }
+                app.swipeUp()
+            }
+            XCTAssertTrue(element.isHittable)
+            XCTAssertTrue(app.frame.contains(element.frame))
+            XCTAssertLessThan(element.frame.maxY, pactsTab.frame.minY)
+        }
+
         let devBtn = app.buttons["developerToolsDisclosureButton"]
-        if !devBtn.isHittable { app.swipeUp() }
+        // Use Settings' 148pt bottom padding even when the dock-covered button is hittable.
+        app.swipeUp()
         XCTAssertTrue(devBtn.waitForExistence(timeout: 5))
+        exposeAboveDock(devBtn)
         devBtn.tap()
 
-        let sampleToggle = app.switches["samplePactToggle"]
-        if !sampleToggle.isHittable { app.swipeUp() }
+        let sampleToggle = app.switches["samplePactToggle"].firstMatch
         XCTAssertTrue(sampleToggle.waitForExistence(timeout: 5))
-        sampleToggle.switches.firstMatch.tap()
+        exposeAboveDock(sampleToggle)
+        // SwiftUI may expose the actual switch as a child on iOS 18/26+.
+        let switchChild = sampleToggle.switches.firstMatch
+        let sampleSwitch = switchChild.exists ? switchChild : sampleToggle
+        exposeAboveDock(sampleSwitch)
+        XCTAssertTrue(sampleSwitch.isEnabled)
+        sampleSwitch.tap()
+        expectation(for: NSPredicate(format: "isEnabled == true AND value == %@", "1"),
+                    evaluatedWith: sampleSwitch, handler: nil)
+        waitForExpectations(timeout: 5)
 
         // Switch to Journey tab via floating capsule dock and inspect Day 14 cell
         app.buttons["floatingTab_journey"].tap()
@@ -593,10 +656,16 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(mlButton.waitForExistence(timeout: 5))
         mlButton.tap()
 
+        // Keep the removed English privacy-copy regression covered in an English session.
+        reveal(app.descendants(matching: .any)["legalPrivacyLink"].firstMatch, in: app)
+        XCTAssertEqual(
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "100% on-device")).count,
+            0
+        )
+
         // Scroll back up to New Pact button and attempt 2nd active pact on Free -> must present Paywall!
         let newPactBtn = app.buttons["newPactButton"]
-        if !newPactBtn.isHittable { app.swipeDown() }
-        XCTAssertTrue(newPactBtn.waitForExistence(timeout: 5))
+        revealUp(newPactBtn, in: app)
         newPactBtn.tap()
 
         let paywallTitle = app.staticTexts["paywallTitle"]
@@ -615,5 +684,132 @@ final class Pact75FlowUITests: XCTestCase {
         let closeBtn = app.buttons["paywallCancelButton"]
         XCTAssertTrue(closeBtn.exists && closeBtn.isHittable)
         closeBtn.tap()
+    }
+
+    // MARK: - Product Copy Review: Pacts Disclosure/CSV, Reminder Picker, Cooldown Parity & Editable Amend Cleanup
+
+    func testPactsCopyCleanupDisclosureReminderAndCooldownDateParity() {
+        let app = launchSample(screen: "pacts", language: "zh-Hans")
+
+        // 1) Cooldown Amend row displays the exact same journal.nextEdit date as AmendPactSheetView
+        let amendBtn = app.buttons["amendPactButton"]
+        XCTAssertTrue(amendBtn.waitForExistence(timeout: 6))
+        let amendRowLabel = amendBtn.label
+        amendBtn.tap()
+
+        let cooldownNotice = app.staticTexts["amendCooldownNotice"]
+        XCTAssertTrue(cooldownNotice.waitForExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["amendSubtitle"].exists)
+        XCTAssertFalse(app.buttons["amendResealButton"].exists)
+        XCTAssertTrue(
+            amendRowLabel.contains(cooldownNotice.label),
+            "Expected Pacts amend row '\(amendRowLabel)' to match sheet cooldown notice '\(cooldownNotice.label)'."
+        )
+        let closeAmend = app.buttons["amendCloseButton"]
+        XCTAssertTrue(closeAmend.waitForExistence(timeout: 4))
+        closeAmend.tap()
+        XCTAssertTrue(amendBtn.waitForExistence(timeout: 4))
+
+        // 2) Data & export disclosure is collapsed by default and reveals privacy note + CSV action when expanded
+        let dataDisclosure = app.descendants(matching: .any)["dataAndExportDisclosure"].firstMatch
+        reveal(dataDisclosure, in: app)
+        XCTAssertFalse(app.staticTexts["dataExportPrivacyNote"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["exportCSVLink"].firstMatch.exists)
+        attachScreen("PactsSettings", in: app)
+
+        dataDisclosure.tap()
+        let privacyNote = app.staticTexts["dataExportPrivacyNote"]
+        XCTAssertTrue(privacyNote.waitForExistence(timeout: 4))
+        let exportCSV = app.descendants(matching: .any)["exportCSVLink"].firstMatch
+        XCTAssertTrue(exportCSV.waitForExistence(timeout: 4))
+        reveal(exportCSV, in: app)
+        attachScreen("PactsDataExpanded", in: app)
+
+        // 3) Legal links remain present (removed English copy is checked in the English settings flow).
+        let privacyLink = app.descendants(matching: .any)["legalPrivacyLink"].firstMatch
+        let termsLink = app.descendants(matching: .any)["legalTermsLink"].firstMatch
+        reveal(privacyLink, in: app)
+        XCTAssertTrue(privacyLink.exists)
+        XCTAssertTrue(termsLink.exists)
+
+        // 4) Daily reminder toggle hides DatePicker when off and reveals it when enabled
+        let reminderToggle = app.switches["dailyReminderToggle"]
+        revealUp(reminderToggle, in: app)
+        XCTAssertFalse(app.descendants(matching: .any)["dailyReminderTimePicker"].firstMatch.exists)
+
+        let switchControl = reminderToggle.switches.firstMatch.exists ? reminderToggle.switches.firstMatch : reminderToggle
+        switchControl.tap()
+        let timePicker = app.descendants(matching: .any)["dailyReminderTimePicker"].firstMatch
+        XCTAssertTrue(timePicker.waitForExistence(timeout: 4))
+
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let allowButton = springboard.buttons["Allow"]
+        if allowButton.waitForExistence(timeout: 2) {
+            allowButton.tap()
+        } else if springboard.alerts.firstMatch.exists {
+            springboard.alerts.firstMatch.buttons.firstMatch.tap()
+        }
+    }
+
+    func testWelcomeFootnoteRemovedAndEditableAmendSheetCleanup() {
+        // 1) Welcome screen removes quick.welcome.footnote layout
+        let welcomeApp = XCUIApplication()
+        welcomeApp.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US", "-qaResetState", "-qaScreen", "onboarding"]
+        welcomeApp.launch()
+        XCTAssertTrue(welcomeApp.buttons["onboardingQuickStartButton"].waitForExistence(timeout: 6))
+        XCTAssertEqual(
+            welcomeApp.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "30 seconds")).count,
+            0
+        )
+        welcomeApp.terminate()
+
+        // 2) Editable Pacts amend row is title-only; Amend sheet shows subtitle, single-line check task,
+        //    clean unmodified preset title without stale number, preserved custom title, and clear save CTA
+        let app = launchSample(screen: "amend_editable", language: "zh-Hans")
+        let amendBtn = app.buttons["amendPactButton"]
+        XCTAssertTrue(amendBtn.waitForExistence(timeout: 6))
+        XCTAssertFalse(amendBtn.label.contains("·"))
+        amendBtn.tap()
+
+        XCTAssertTrue(app.staticTexts["amendSubtitle"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["amendCooldownNotice"].exists)
+
+        // The first three realistic presets use clean localized titles, with targets only below.
+        for (index, title, target) in [(0, "运动", "45"), (1, "每日喝水", "64"), (2, "每日阅读", "10")] {
+            let rowTitle = app.staticTexts["amendRowTitle_\(index)"]
+            XCTAssertTrue(rowTitle.waitForExistence(timeout: 4))
+            XCTAssertEqual(rowTitle.label, title)
+            XCTAssertTrue(app.staticTexts["amendRowSubtitle_\(index)"].label.contains(target))
+        }
+        attachScreen("EditPact", in: app)
+        let waterTitle = app.staticTexts["amendRowTitle_1"]
+
+        // Existing .check task omits duplicated check-type second line.
+        let checkTitle = app.staticTexts["amendRowTitle_3"]
+        reveal(checkTitle, in: app)
+        XCTAssertFalse(app.staticTexts["amendRowSubtitle_3"].exists)
+
+        // Custom-named quantitative task is never stripped.
+        let customTitle = app.staticTexts["amendRowTitle_4"]
+        reveal(customTitle, in: app)
+        XCTAssertEqual(customTitle.label, "Custom 25 min run")
+
+        let resealBtn = app.buttons["amendResealButton"]
+        reveal(resealBtn, in: app)
+        XCTAssertFalse(resealBtn.isEnabled)
+        XCTAssertTrue(app.staticTexts["amendRuleFooter"].exists)
+
+        // Increment water target 64 -> 72 oz: title stays clean without stale "64" and reseal CTA enables
+        let plusWater = app.buttons["amendPlus_1"]
+        revealUp(plusWater, in: app)
+        plusWater.tap()
+        XCTAssertEqual(waterTitle.label, "每日喝水")
+        let waterSubtitle = app.descendants(matching: .any)["amendRowSubtitle_1"].firstMatch
+        XCTAssertTrue(waterSubtitle.waitForExistence(timeout: 3))
+        XCTAssertTrue(waterSubtitle.label.contains("72"))
+
+        reveal(resealBtn, in: app)
+        XCTAssertTrue(resealBtn.isEnabled)
+        app.buttons["amendCloseButton"].tap()
     }
 }

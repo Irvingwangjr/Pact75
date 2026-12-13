@@ -497,14 +497,14 @@ struct PactShareCardSheet: View {
                 layoutSwitcher
                     .padding(.horizontal, 24)
 
-                Text(model.canExport
-                     ? String(localized: "share.privacyCaption")
-                     : String(localized: "share.zeroSealBody"))
-                    .font(PactFonts.interRegular(13))
-                    .foregroundStyle(PactPalette.inkSecondary)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
-                    .accessibilityIdentifier(model.canExport ? "sharePrivacyCaption" : "shareZeroSealNotice")
+                if !model.canExport {
+                    Text(String(localized: "share.zeroSealBody"))
+                        .font(PactFonts.interRegular(13))
+                        .foregroundStyle(PactPalette.inkSecondary)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 28)
+                        .accessibilityIdentifier("shareZeroSealNotice")
+                }
 
                 Spacer(minLength: 8)
 

@@ -394,8 +394,10 @@ struct PactOnboardingView: View {
                     } label: {
                         VStack(alignment: .leading, spacing: 6) {
                             HStack(alignment: .top) {
-                                Text("\(days)")
-                                    .font(PactFonts.frauncesBold(30))
+                                Text(String(format: String(localized: "quick.duration.daysLabelFormat"), days))
+                                    .font(PactFonts.frauncesBold(23))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.75)
                                     .monospacedDigit()
                                     .foregroundStyle(selected ? activeSealColor : PactPalette.inkPrimary)
                                 Spacer()
@@ -403,10 +405,6 @@ struct PactOnboardingView: View {
                                     .font(.body)
                                     .foregroundStyle(selected ? activeSealColor : PactPalette.paperRule)
                             }
-
-                            Text(String(format: String(localized: "quick.duration.daysLabelFormat"), days))
-                                .font(PactFonts.interSemiBold(14))
-                                .foregroundStyle(PactPalette.inkPrimary)
 
                             Text(durationNote(for: days))
                                 .font(PactFonts.interRegular(12))
@@ -522,21 +520,6 @@ struct PactOnboardingView: View {
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("resetDefaultPromisesButton")
                 }
-            }
-
-            if drafts.count >= maxPromises {
-                HStack(spacing: 8) {
-                    Image(systemName: "sparkles")
-                        .foregroundStyle(PactPalette.pauseAmber)
-                    Text(String(localized: "quick.promises.maxHint"))
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(PactPalette.inkPrimary)
-                }
-                .paperSheet(fill: PactPalette.pauseSoft, border: PactPalette.pauseAmber.opacity(0.35), cornerRadius: 12, padding: 10)
-            } else if drafts.count <= minPromises {
-                Text(String(localized: "quick.promises.minHint"))
-                    .font(PactFonts.interRegular(12))
-                    .foregroundStyle(PactPalette.inkMuted)
             }
 
             VStack(spacing: 0) {
@@ -658,12 +641,6 @@ struct PactOnboardingView: View {
                 Text(String(localized: "quick.review.title"))
                     .font(PactTypography.onboardingTitle)
                     .foregroundStyle(PactPalette.inkPrimary)
-
-                Text(String(localized: "quick.review.subtitle"))
-                    .font(PactFonts.interRegular(15))
-                    .foregroundStyle(PactPalette.inkSecondary)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
             }
 
             // Contract Summary Card (single flat paper sheet, zero nested cards)
@@ -707,7 +684,7 @@ struct PactOnboardingView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(PactPalette.sageForest)
                                 .frame(width: 18)
-                            Text(item.title)
+                            Text(PactTaskLibrary.displayTitle(for: item, in: drafts))
                                 .font(PactFonts.interMedium(14))
                                 .foregroundStyle(PactPalette.inkPrimary)
                             Spacer(minLength: 8)
@@ -884,7 +861,7 @@ struct PactOnboardingView: View {
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(PactPalette.sageForest)
                                 .frame(width: 20)
-                            Text(item.title)
+                            Text(PactTaskLibrary.displayTitle(for: item, in: matched))
                                 .font(PactFonts.interMedium(14))
                                 .foregroundStyle(PactPalette.inkPrimary)
                             Spacer(minLength: 6)
@@ -951,12 +928,6 @@ struct PactOnboardingView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("onboardingStartQuizButton")
-
-                    Text(String(localized: "quick.welcome.footnote"))
-                        .font(PactFonts.interRegular(12))
-                        .foregroundStyle(PactPalette.inkMuted)
-                        .multilineTextAlignment(.center)
-                        .padding(.top, 2)
                 }
                 .padding(.horizontal, 20)
                 .padding(.vertical, 14)
@@ -1217,7 +1188,7 @@ struct PactOnboardingView: View {
             sealColorHex: PactSealColor.rose.rawValue,
             sealEmblem: PactSealEmblem.initial.rawValue,
             signatureData: nil,
-            whyNote: String(localized: "today.defaultWhyQuote"),
+            whyNote: "",
             letterToDay75: trimmedLetter,
             letterOpenDateKey: trimmedLetter.isEmpty ? "" : endDateKey,
             reminderTime: usedGuidedMatch ? ["08:00", "13:00", "20:30", ""][picks[3]] : "21:30",

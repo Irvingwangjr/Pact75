@@ -12,6 +12,68 @@ final class Pact75EngineTests: XCTestCase {
         return cal
     }
 
+    // MARK: - Quantitative preset presentation (raw names remain unchanged)
+
+    func testTaskDisplayTitlePreservesCustomNamesAndRequiresExactTitleAndKind() {
+        let workout = PactTaskLibrary.task(id: "move.workout")
+        let customTitles = ["Zone 2 workout — 45 min", "Read 1984", "散步 30 分钟，陪家人",
+                            workout.title + " ", "My " + workout.title]
+        for title in customTitles {
+            let draft = PactCommitmentDraft(title: title, kind: .minutes, targetValue: 60)
+            XCTAssertEqual(PactTaskLibrary.displayTitle(for: draft, in: [draft]), title)
+            XCTAssertEqual(draft.title, title)
+            let goal = PactCommitment(title: title, kind: .minutes, targetValue: 60)
+            XCTAssertEqual(PactTaskLibrary.displayTitle(for: goal, in: [goal]), title)
+        }
+        if workout.title.lowercased() != workout.title {
+            let renamed = PactCommitmentDraft(title: workout.title.lowercased(), kind: .minutes)
+            XCTAssertEqual(PactTaskLibrary.displayTitle(for: renamed, in: [renamed]), renamed.title)
+        }
+        let wrongKind = PactCommitmentDraft(title: workout.title, kind: .pages)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: wrongKind, in: [wrongKind]), workout.title)
+    }
+
+    func testTaskDisplayTitleKeepsCollidingNamesWithinTheDisplayedGroup() {
+        let workout = PactTaskLibrary.task(id: "move.workout").toDraft()
+        let shortTitle = String(localized: "task.short.workout")
+        let custom = PactCommitmentDraft(title: shortTitle.uppercased(), kind: .check)
+        let group = [workout, custom]
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: workout, in: group), workout.title)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: custom, in: group), custom.title)
+        // Another preset resolving to the same short name must also keep both raw titles.
+        let sample = PactCommitmentDraft(title: String(localized: "sample.task.movement"), kind: .minutes)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: workout, in: [workout, sample]), workout.title)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: sample, in: [workout, sample]), sample.title)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: workout, in: [workout]), shortTitle)
+
+        let goal = PactCommitment(id: workout.id, title: workout.title, kind: workout.kind)
+        let peer = PactCommitment(id: custom.id, title: custom.title, kind: custom.kind)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: goal, in: [goal, peer]), workout.title)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: goal, in: [goal]), shortTitle)
+    }
+
+    func testTaskDisplayTitleUsesWorkoutNameEvenAfterTargetChanges() {
+        let libraryTask = PactTaskLibrary.task(id: "move.workout")
+        var draft = libraryTask.toDraft()
+        let original = draft
+        let shortTitle = String(localized: "task.short.workout")
+        XCTAssertNotEqual(shortTitle, "task.short.workout")
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: draft, in: [draft]), shortTitle)
+        XCTAssertEqual(draft, original)
+
+        draft.targetValue = 60
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: draft, in: [draft]), shortTitle)
+        XCTAssertEqual(draft.title, libraryTask.title)
+        XCTAssertEqual(draft.targetValue, 60)
+        let goal = PactCommitment(title: draft.title, kind: draft.kind, targetValue: draft.targetValue)
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: goal, in: [goal]), shortTitle)
+        goal.targetValue = 30
+        XCTAssertEqual(PactTaskLibrary.displayTitle(for: goal, in: [goal]), shortTitle)
+        XCTAssertEqual(goal.title, libraryTask.title)
+        XCTAssertEqual(goal.targetValue, 30)
+        XCTAssertEqual(PactTaskLibrary.task(id: "move.workout").toDraft().title, libraryTask.title)
+    }
+
     // MARK: - Keepsake finishing (fixed clock, no production photo I/O)
 
     func testPhotoAlbumEmptyAndMissingFiles() throws {

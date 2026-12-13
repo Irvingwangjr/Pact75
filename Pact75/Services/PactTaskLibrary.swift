@@ -315,6 +315,51 @@ enum PactTaskLibrary {
         PactLibraryTask(id: "digital.walk", category: .digital, titleKey: "task.digital.walk", kind: .minutes, targetValue: 20, stepValue: 10, symbolName: "figure.walk")
     ]
 
+    /// Presentation only: keep raw titles for editing, persistence and picker duplicate checks.
+    static func displayTitle(for draft: PactCommitmentDraft, in list: [PactCommitmentDraft]) -> String {
+        displayTitle(title: draft.title, kind: draft.kind,
+                     peers: list.filter { $0.id != draft.id }.map { ($0.title, $0.kind) })
+    }
+
+    static func displayTitle(for goal: PactCommitment, in list: [PactCommitment]) -> String {
+        displayTitle(title: goal.title, kind: goal.kind,
+                     peers: list.filter { $0.id != goal.id }.map { ($0.title, $0.kind) })
+    }
+
+    private static func displayTitle(title: String, kind: CommitmentKind,
+                                     peers: [(title: String, kind: CommitmentKind)]) -> String {
+        guard let candidate = presetShortDisplayTitle(title: title, kind: kind) else { return title }
+        let hasCollision = peers.contains { other in
+            let resolved = presetShortDisplayTitle(title: other.title, kind: other.kind) ?? other.title
+            return other.title.caseInsensitiveCompare(candidate) == .orderedSame
+                || resolved.caseInsensitiveCompare(candidate) == .orderedSame
+        }
+        return hasCollision ? title : candidate
+    }
+
+    private static func presetShortDisplayTitle(title: String, kind: CommitmentKind) -> String? {
+        // Exact localized title + kind only; never strip numbers or infer from the current target.
+        let presets: [(titleKey: String, kind: CommitmentKind, shortKey: String)] = [
+            ("task.nourish.water", .water, "quick.default.water"),
+            ("sample.task.water", .water, "quick.default.water"),
+            ("task.mind.read", .pages, "quick.default.read"),
+            ("sample.task.read", .pages, "quick.default.read"),
+            ("task.move.walk", .minutes, "quick.default.walk"),
+            ("sample.task.freshAir", .minutes, "quick.default.walk"),
+            ("task.move.pilates", .minutes, "quiz.q1.left.title"),
+            ("task.move.workout", .minutes, "task.short.workout"),
+            ("sample.task.movement", .minutes, "task.short.workout"),
+            ("task.move.stretch", .minutes, "task.short.stretch"),
+            ("task.mind.meditate", .minutes, "task.short.meditate"),
+            ("task.digital.walk", .minutes, "task.short.phoneFreeWalk")
+        ]
+        let matches = Set(presets.filter {
+            $0.kind == kind && String(localized: String.LocalizationValue($0.titleKey)) == title
+        }.map(\.shortKey))
+        guard matches.count == 1, let key = matches.first else { return nil }
+        return String(localized: String.LocalizationValue(key))
+    }
+
     static func tasks(in category: PactTaskCategory) -> [PactLibraryTask] {
         allTasks.filter { $0.category == category }
     }

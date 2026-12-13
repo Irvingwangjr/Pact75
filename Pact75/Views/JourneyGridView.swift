@@ -635,7 +635,7 @@ struct DayDetailSheetView: View {
                             .font(.title3)
                             .foregroundStyle(done ? PactPalette.sageForest : PactPalette.inkMuted)
 
-                        Text(c.title)
+                        Text(PactTaskLibrary.displayTitle(for: c, in: pact.goalsByDate()(cell.dateKey)))
                             .font(PactFonts.interRegular(15))
                             .foregroundStyle(PactPalette.inkPrimary)
 
