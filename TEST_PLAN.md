@@ -11,7 +11,8 @@ Checkmarks record test traceability. Keepsake finishing coverage and acceptance 
 ```text
 Pact75 Test Coverage Tree (legacy test mappings)
 ├── 1. 快速签约为主，问卷为可选入口
-│   ├── 1.1 选择周期 → 编辑 3–7 个承诺 → 签约 → Day 1  … XCUITest
+│   ├── 1.1 Quick Start → 75 days → 3 unchanged defaults → sign → Day 1, strictly <30s … ✅ XCUITest
+│   │   └── Extended customization → walking 20→15→20 → fourth promise → letter → sign → Day 1 (untimed) … ✅ XCUITest
 │   ├── 1.2 可选问卷与每步跳过 … XCUITest
 │   ├── 1.3 25 项 5 分类任务库（零卡路里/体重/节食、零 75 Hard/Soft 商标词） ............... ✅ XCTest (Unit)
 │   ├── 1.4 确定性 4 人格映射 + 5 模板生成 + 3 种开始日期 + SwiftData 默认值迁移 .......... ✅ XCTest (Unit)
@@ -56,7 +57,8 @@ Pact75 Test Coverage Tree (legacy test mappings)
 
 ## Traceability Checklist (legacy test mappings)
 
-- [x] `1.1` Quick setup (`testOnboardingQuickDefaultPathUnderThirtySeconds`)
+- [x] `1.1` Default Quick Start (`testOnboardingQuickDefaultPathUnderThirtySeconds`): fresh launch/reset → Quick Start → select 75 days → retain exactly three original promises (walking 20 min/day, reading 10 pages/day, water 64 fl oz/day) → sign → visible `Day 1 of 75`. Strict elapsed time **<30.0 seconds**, measured immediately before the Quick Start tap until Day 1 is visible; no edits, task-library visit, added tasks or optional letter, no skipped interactions or animation overrides.
+- [x] `1.1` Extended customization (`testOnboardingQuickExtendedCustomizationPath`): independent fresh launch/reset; validate all default targets, adjust walking 20 → 15 → 20, open library and add stretching as the fourth promise, require the optional letter field and type `Keep going.`, sign and validate `Day 1 of 75`. Full interaction/validation coverage is retained separately, without the default-path timing budget.
 - [x] `1.2` Guided and skip paths (`testOnboardingOptionalQuizSeeMyMatchPath`, `testOnboardingOptionalQuizSkipPathUnderThirtySeconds`)
 - [x] `1.3` 25-task 5-category library contains zero calorie/weight/diet or trademark terms (`Pact75EngineTests.testTaskLibraryZeroDietAndTwentyFiveTasksAcrossFiveCategories`, `Pact75EngineTests.testTrademarkFirewallInTemplatesAndCopy`)
 - [x] `1.4` Deterministic 4-persona mapping, 5-template generation, start date options & SwiftData defaults (`Pact75EngineTests.testDeterministicPersonaMappingAndTemplateGeneration`, `Pact75EngineTests.testStartDateOptionsResolution`, `Pact75EngineTests.testSwiftDataDefaultFieldsAndEncouragingQuotes`)

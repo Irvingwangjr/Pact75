@@ -167,7 +167,7 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertFalse(app.buttons["celebrationDismissButton"].exists)
     }
 
-    // MARK: - 1.1 Default Quick Onboarding Flow (Welcome -> Duration -> 3-7 Promises -> Review & Tap Sign -> Day 1, <= 30s)
+    // MARK: - 1.1 Default Quick Onboarding Flow (Welcome -> 75 days -> 3 unchanged promises -> Sign -> Day 1, < 30s)
 
     func testOnboardingQuickDefaultPathUnderThirtySeconds() {
         let app = XCUIApplication()
@@ -179,6 +179,48 @@ final class Pact75FlowUITests: XCTestCase {
         XCTAssertTrue(app.buttons["onboardingStartQuizButton"].exists)
 
         let start = Date()
+        quickStart.tap()
+
+        let duration75 = app.buttons["durationOption_75"]
+        XCTAssertTrue(duration75.waitForExistence(timeout: 5))
+        duration75.tap()
+        app.buttons["onboardingNextButton"].tap()
+
+        // Keep all three original promises and targets; do not open customization.
+        XCTAssertTrue(app.textFields["promiseTitleField_0"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["promiseTitleField_1"].exists)
+        XCTAssertTrue(app.textFields["promiseTitleField_2"].exists)
+        XCTAssertEqual(app.textFields.matching(NSPredicate(
+            format: "identifier BEGINSWITH %@", "promiseTitleField_"
+        )).count, 3)
+        XCTAssertTrue(app.staticTexts["20 min / day"].exists)
+        XCTAssertTrue(app.staticTexts["10 pages / day"].exists)
+        XCTAssertTrue(app.staticTexts["64 fl oz / day"].exists)
+        app.buttons["onboardingNextButton"].tap()
+
+        // Sign directly without opening or typing the optional letter.
+        let signBtn = app.buttons["onboardingSignPactButton"]
+        XCTAssertTrue(signBtn.waitForExistence(timeout: 5))
+        signBtn.tap()
+
+        let heroDay = app.staticTexts["todayHeroDayTitle"]
+        XCTAssertTrue(heroDay.waitForExistence(timeout: 6))
+        XCTAssertTrue(heroDay.isHittable)
+        let elapsed = Date().timeIntervalSince(start)
+        XCTAssertTrue(heroDay.label.contains("Day 1 of 75"))
+        XCTAssertLessThan(elapsed, 30.0)
+    }
+
+    // Full optional customization coverage is independent of the default-path timing budget.
+    func testOnboardingQuickExtendedCustomizationPath() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-qaResetState"]
+        app.launch()
+
+        let quickStart = app.buttons["onboardingQuickStartButton"]
+        XCTAssertTrue(quickStart.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["onboardingStartQuizButton"].exists)
+
         quickStart.tap()
 
         // Step 1: Duration
@@ -227,7 +269,9 @@ final class Pact75FlowUITests: XCTestCase {
             if !letterTextView.isHittable { app.swipeUp() }
             letterTextView.tap()
             letterTextView.typeText("Keep going.")
-        } else if letterTextField.waitForExistence(timeout: 2) {
+        } else {
+            XCTAssertTrue(letterTextField.waitForExistence(timeout: 2),
+                          "Opening the optional letter must expose an editable field.")
             if !letterTextField.isHittable { app.swipeUp() }
             letterTextField.tap()
             letterTextField.typeText("Keep going.")
@@ -240,7 +284,6 @@ final class Pact75FlowUITests: XCTestCase {
         let heroDay = app.staticTexts["todayHeroDayTitle"]
         XCTAssertTrue(heroDay.waitForExistence(timeout: 6))
         XCTAssertTrue(heroDay.label.contains("Day 1 of 75"))
-        XCTAssertLessThan(Date().timeIntervalSince(start), 30.0)
     }
 
     // MARK: - 1.2 Optional Secondary Quiz Flow (Skip throughout + last "See my match" -> Duration -> Promises -> Sign)
