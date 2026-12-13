@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pact75 · Journal studio</title>
+  <link rel="stylesheet" href="style.css" />
+  <body>
+    <aside>
+      <header>Pact75 <i>studio</i></header>
+      <input type="search" placeholder="Find a screen" aria-label="Find a screen" />
+      <nav></nav>
+    </aside>
+    <main>
+      <div id="stage"><div id="phone"></div></div>
+    </main>
+    <aside class="details">
+      <div id="info"></div>
+      <div id="controls">
+        <button onclick="step(-1)">←</button><button onclick="start(1)">Restart</button
+        ><button onclick="step(1)">→</button>
+      </div>
+      <p>Use the phone to follow a route. Pick a screen in the list to load an independent example.</p>
+      <a href="README.md">Implementation guide ↗</a>
+    </aside>
+    <script src="icons.js"></script>
+    <script src="model.js"></script>
+    <script src="screens.js"></script>
+    <script src="studio.js"></script>
+  </body>
+</html>

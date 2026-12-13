@@ -1,4 +1,12 @@
-# Pact75 UX 设计稿（Soft Journal）
+# Pact75 · iPhone UI/UX
+
+**[新版设计与交互原型 · 54 张画板](adaptive/README.md)**　[逐页查看](adaptive/SCREENS.md) · [实现交接](adaptive/HANDOFF.md)
+
+![Keepsake, Pace and Still](adaptive/styles.jpg)
+
+---
+
+# 上一版 · Soft Journal
 
 所有设计都在这个目录里，在 GitHub 上直接打开就能看，不依赖任何外部链接。改设计时更新这里，并在 PR 里和代码一起 review。
 
