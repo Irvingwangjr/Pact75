@@ -580,15 +580,37 @@ final class Pact75FlowUITests: XCTestCase {
         cover.tap()
         XCTAssertTrue(cover.isSelected)
 
+        let pactsTab = app.buttons["floatingTab_pacts"]
+        func exposeAboveDock(_ element: XCUIElement) {
+            for _ in 0..<3 {
+                if element.isHittable && app.frame.contains(element.frame)
+                    && element.frame.maxY < pactsTab.frame.minY { break }
+                app.swipeUp()
+            }
+            XCTAssertTrue(element.isHittable)
+            XCTAssertTrue(app.frame.contains(element.frame))
+            XCTAssertLessThan(element.frame.maxY, pactsTab.frame.minY)
+        }
+
         let devBtn = app.buttons["developerToolsDisclosureButton"]
-        if !devBtn.isHittable { app.swipeUp() }
+        // Use Settings' 148pt bottom padding even when the dock-covered button is hittable.
+        app.swipeUp()
         XCTAssertTrue(devBtn.waitForExistence(timeout: 5))
+        exposeAboveDock(devBtn)
         devBtn.tap()
 
-        let sampleToggle = app.switches["samplePactToggle"]
-        if !sampleToggle.isHittable { app.swipeUp() }
+        let sampleToggle = app.switches["samplePactToggle"].firstMatch
         XCTAssertTrue(sampleToggle.waitForExistence(timeout: 5))
-        sampleToggle.switches.firstMatch.tap()
+        exposeAboveDock(sampleToggle)
+        // SwiftUI may expose the actual switch as a child on iOS 18/26+.
+        let switchChild = sampleToggle.switches.firstMatch
+        let sampleSwitch = switchChild.exists ? switchChild : sampleToggle
+        exposeAboveDock(sampleSwitch)
+        XCTAssertTrue(sampleSwitch.isEnabled)
+        sampleSwitch.tap()
+        expectation(for: NSPredicate(format: "isEnabled == true AND value == %@", "1"),
+                    evaluatedWith: sampleSwitch, handler: nil)
+        waitForExpectations(timeout: 5)
 
         // Switch to Journey tab via floating capsule dock and inspect Day 14 cell
         app.buttons["floatingTab_journey"].tap()
