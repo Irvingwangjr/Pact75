@@ -56,3 +56,7 @@ The runner checks the signed-in channel, Drive ancestry, SHA-256, displayed dime
 Open `marketing/LEARNINGS.md` on growth-data for the first observation and snapshots at 24h, 72h and seven days. The first sample within two hours of each target counts. A missed window stays empty. Raw counts live in `marketing/analytics/<video_id>.json`. These are public counts. Use Studio separately for retention and separate attribution for installs.
 
 For local verification, run `python3 -B -m unittest discover -s marketing/tests`. Tests use mocks and local bare Git repositories. No live credentials are needed.
+
+## Website conversions
+
+See [the daily report guide](DAILY.md) for channel links, the TestFlight click rate, setup and private report retrieval. This workflow has its own enable switch.

@@ -147,3 +147,9 @@ Run `python3 -B -m unittest discover -s marketing/tests` from the app root. The 
 - [x] Verify channel, campaign, Drive ancestry and media hash before sending a video. Reject previously published masters and ambiguous retries.
 - [x] Persist reservations before upload and resume verification by video ID. Round-trip state on an isolated branch and reject symlinks.
 - [x] Record public metrics at actual publication age, handle missing counts and skipped windows, and preserve existing observations on reruns.
+
+## Website attribution and daily conversion report
+
+- [x] Run `node scripts/attribution-test.cjs` for the four TestFlight links, tagged and referred sources, campaign allowlist, same-page deduplication, privacy signals, previews and failed requests.
+- [x] Run `python3 -B -m unittest discover -s marketing/tests` with age installed for Shanghai day boundaries, same-load event ordering, independent app counts, missing data, channel verification, temporary encryption keys, tamper rejection and private output.
+- [x] Keep daily.yml on main in growth. Verify only ciphertext is uploaded. No visitor or conversion data goes to the public growth-data branch.
