@@ -26,10 +26,16 @@ The master is `release/Pact75-Keepsake-v4.mp4`. It runs 20 seconds in English, a
 
 Private sources in `source/` include the original score and artwork assets. Checksums are in `SHA256SUMS.txt`. The master’s SHA-256 is `d6478e6ede3c33629e72c870eefc54a2431e224b9b0b33799d64e376d32800c1`.
 
+## Day Nine
+
+[Watch the Short](https://www.youtube.com/shorts/Sw92DnFHoo0) · [Campaign manifest](campaigns/2026-12-15_day-nine-en-v1/manifest.json) · [Master video](https://drive.google.com/file/d/1NWGUbgOTSEzBVMtZ5hZ4Tg8GzaQUvNKS/view) · [Private archive](https://drive.google.com/drive/folders/1L5Wu6JEk7-3C3QNVVGGiS5po8HiXAvDI)
+
+Rain keeps the walker indoors on day nine. The next day, the walks resume. This 15-second fictional story uses licensed footage, original sound design and an English AI voice.
+
 ## Adding a film
 
 Follow the [campaign guide](README.md) and [experiment plan](STRATEGY.md). [Public observations](https://github.com/Irvingwangjr/Pact75/blob/growth-data/marketing/LEARNINGS.md) are stored separately from the [editorial log](LEARNINGS.md).
 
 Write new masters to the [current Films folder](https://drive.google.com/drive/folders/1spXCVvfckncugprfMUh2SREwFbk-yH2d) through Google Drive for desktop. Select online access. Use a fresh cut folder for each version, put frames outside the synced folder and wait for the master to finish syncing. The publishing job needs independent read access to files created by the desktop app. It checks the parent folder and the exact master hash before uploading.
 
-The three published releases above use their original archive links. Their publication records remain in the registry to prevent replay.
+Published releases retain their original archive links. Their publication records remain in the registry to prevent replay.
