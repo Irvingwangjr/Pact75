@@ -139,3 +139,11 @@ Scope: `docs/index.html`, served by GitHub Pages at `/Pact75/`; browser coverage
 - Discovery and exits → click hero phone, all journal tabs and next/previous, unfold/refold sample letter and open/close FAQ panels; assert beta href without clicking it, relative privacy/terms hrefs and support mailto in both languages. Allow only read-only static requests within the supplied website origin/path.
 - Rendering and motion → require hero WebGL context creation/render visibility in the enabled desktop case; intercept WebGL getContext to return null in the narrow reduced-motion case and verify visible seal-image fallback plus usable ritual, gallery and PNG export. Report JavaScript/console/network failures; check enabled WebGL and fallback separately.
 - Execution and visual review → run `node scripts/site-smoke.cjs [url]` (default `http://127.0.0.1:4875/Pact75/`; Playwright supplied through `NODE_PATH`, installed browsers through `PLAYWRIGHT_BROWSERS_PATH`; optional `WEBKIT=1`). Inspect every screenshot and downloaded card in `build/site-smoke/<browser-width>*.png`, outside `docs`, for layout, legibility, artwork, and clipping. Record Chromium/WebKit results and visual review separately.
+
+## YouTube campaign automation
+
+Run `python3 -B -m unittest discover -s marketing/tests` from the app root. The suite uses test credentials and disposable Git repositories.
+
+- [x] Verify channel, campaign, Drive ancestry and media hash before sending a video. Reject previously published masters and ambiguous retries.
+- [x] Persist reservations before upload and resume verification by video ID. Round-trip state on an isolated branch and reject symlinks.
+- [x] Record public metrics at actual publication age, handle missing counts and skipped windows, and preserve existing observations on reruns.

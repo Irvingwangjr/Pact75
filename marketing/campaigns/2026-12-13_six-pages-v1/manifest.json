@@ -1,0 +1,33 @@
+{
+  "campaign_id": "2026-12-13_six-pages-v1",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "Would you read six more pages for this tiny wax seal?",
+  "duration_seconds": 20,
+  "dimensions": [1080, 1920],
+  "fps": 30,
+  "voice": "Kokoro af_bella",
+  "archive": {
+    "drive_parent_id": "1tfykwPM4yPzsV2rKblkuDLfYqcUDZ3kG",
+    "drive_url": "https://drive.google.com/drive/folders/14_pgo-7QH2aSGMPGBfKVo2WzOadfgu4M",
+    "master_url": "https://drive.google.com/file/d/11P3GNNfpgIi-1iTPkj1xTcd6fcdde5Io/view",
+    "directory": "Pact75/Films/six-pages-v1",
+    "master": "release/Pact75-Six-Pages-en-v1.mp4",
+    "sha256": "d2015d193bbb5dd6e4e842c7864e57efe60715c295ff20040e2dfc66abcca111",
+    "checksums": "SHA256SUMS.txt",
+    "status": "drive_verified",
+    "verified_files": 10,
+    "verified_at": "2026-12-13T23:46:33+08:00"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "url": "https://youtube.com/shorts/ttIfA6NV7ik",
+    "status": "published",
+    "method": "YouTube Studio",
+    "published_date": "2026-12-13",
+    "video_id": "ttIfA6NV7ik",
+    "published_at": "2026-12-13T14:44:40Z",
+    "visibility": "public"
+  }
+}
