@@ -1,0 +1,16 @@
+{
+  "campaign_id": "2026-12-15_day-nine-en-v1",
+  "channel_id": "UCr7l_XJUuq8Vd-jmMw-mSZw",
+  "product": "Pact75",
+  "published_at": "2026-12-14T17:57:56Z",
+  "snapshots": {
+    "baseline": {
+      "age_hours": 0.0107,
+      "comments": 0,
+      "likes": 0,
+      "observed_at": "2026-12-14T17:58:34.594406Z",
+      "views": 0
+    }
+  },
+  "video_id": "Sw92DnFHoo0"
+}
