@@ -4,12 +4,14 @@
 Each row uses public counts observed at the stated age. A dash means unavailable.
 Baseline is the first observation. Later windows accept the first observation within 2 hours of the target. Missed windows stay empty.
 
-## Baseline · 3 videos
+## Baseline · 5 videos
 
 | Video | Hook | Observed (UTC) | Age (h) | Views | Likes | Comments |
 | --- | --- | --- | ---: | ---: | ---: | ---: |
 | [0i67oai385s](https://youtube.com/shorts/0i67oai385s) | Did we finish the book we kept starting over? | 2026-12-14T04:16:22.962738Z | 14.0297 | 35 | 0 | 0 |
 | [5O_epHWR9Vo](https://youtube.com/shorts/5O_epHWR9Vo) | I deleted all my habit trackers. | 2026-12-14T04:16:22.962738Z | 0.2567 | 0 | 0 | 0 |
+| [ADHkCka0I_Q](https://youtube.com/shorts/ADHkCka0I_Q) | My resolution was fifty books. | 2026-12-14T17:03:24.416092Z | 0.0048 | 0 | 0 | 0 |
+| [dsYnXB38DQc](https://youtube.com/shorts/dsYnXB38DQc) | I wrapped a gift for everyone but me. | 2026-12-14T17:03:24.416092Z | 0.0176 | 0 | 0 | 0 |
 | [ttIfA6NV7ik](https://youtube.com/shorts/ttIfA6NV7ik) | Would you read six more pages for this tiny wax seal? | 2026-12-14T04:16:22.962738Z | 13.5286 | 26 | 1 | 0 |
 
 ## 24h · 2 videos
