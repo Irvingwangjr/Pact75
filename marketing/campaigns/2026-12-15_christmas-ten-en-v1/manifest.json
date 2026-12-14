@@ -1,0 +1,36 @@
+{
+  "campaign_id": "2026-12-15_christmas-ten-en-v1",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "I wrapped a gift for everyone but me.",
+  "duration_seconds": 18,
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "voice": "Kokoro 1.0 English",
+  "archive": {
+    "drive_parent_id": "1spXCVvfckncugprfMUh2SREwFbk-yH2d",
+    "drive_url": "https://drive.google.com/drive/folders/191nMV0BWZMF81yaogjNPtHPyyUfTTWil",
+    "master_url": "https://drive.google.com/file/d/1LCkNZO8g3EHpOfyMN0fB2cvtwJ176w_l/view",
+    "directory": "Pact75/Films/christmas-ten-en-v1",
+    "master": "release/Pact75-Ten-Minutes-of-Christmas.mp4",
+    "sha256": "12f03e5a44547823015cb83f5230955238e134e3d84d1208a7982b1a52ccd08c",
+    "checksums": "SHA256SUMS.txt",
+    "status": "finder_verified"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "status": "ready",
+    "visibility": "public",
+    "title": "I wrapped a gift for everyone but me 🎁 #Shorts",
+    "description": "I kept ten minutes for a walk around the block to see the Christmas lights. What would you do with ten minutes of your own?\n\nSearch Pact75 on the App Store to start a little holiday ritual.\nhttps://apps.apple.com/app/id6841326401\n\nA fictional story from the makers of Pact75. Original animation and music with AI narration.\n\n#Pact75 #ChristmasLights #SmallHabits",
+    "declarations": {
+      "selfDeclaredMadeForKids": false,
+      "containsSyntheticMedia": true,
+      "hasPaidProductPlacement": false
+    }
+  }
+}

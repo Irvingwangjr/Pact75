@@ -1,0 +1,36 @@
+{
+  "campaign_id": "2026-12-15_newyear-two-pages-en-v1",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "My resolution was fifty books.",
+  "duration_seconds": 18,
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "voice": "Kokoro 1.0 English",
+  "archive": {
+    "drive_parent_id": "1spXCVvfckncugprfMUh2SREwFbk-yH2d",
+    "drive_url": "https://drive.google.com/drive/folders/14-m-TpafsiYr6Y6MmsCcTIuU7mWAMdm8",
+    "master_url": "https://drive.google.com/file/d/1DjDokEihn3XMTnWz75VJjXIhWqV35w71/view",
+    "directory": "Pact75/Films/newyear-two-pages-en-v1",
+    "master": "release/Pact75-Two-Pages-Before-Bed.mp4",
+    "sha256": "08eae46c6d0b510be6794cbbf76d473e55693cea04c4da3de9c10146582b8603",
+    "checksums": "SHA256SUMS.txt",
+    "status": "finder_verified"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "status": "ready",
+    "visibility": "public",
+    "title": "I crossed out my 2027 reading goal 📚 #Shorts",
+    "description": "Fifty books sounded great until I got home tired. So I changed my New Year’s resolution to two pages before bed. I can try that tonight.\n\nWhat’s the smallest version of your 2027 goal?\n\nSearch Pact75 on the App Store.\nhttps://apps.apple.com/app/id6841326401\n\nA fictional story from the makers of Pact75. Original animation and music with AI narration.\n\n#Pact75 #NewYearsResolutions #ReadingGoals",
+    "declarations": {
+      "selfDeclaredMadeForKids": false,
+      "containsSyntheticMedia": true,
+      "hasPaidProductPlacement": false
+    }
+  }
+}

@@ -1,5 +1,21 @@
 # Pact75 films
 
+## Ten Minutes of Christmas
+
+A gift tag opens onto a snowy street. A ten-minute walk gives the narrator a little time of her own.
+
+[Master video](https://drive.google.com/file/d/1LCkNZO8g3EHpOfyMN0fB2cvtwJ176w_l/view) · [Drive archive](https://drive.google.com/drive/folders/191nMV0BWZMF81yaogjNPtHPyyUfTTWil) · [Campaign manifest](campaigns/2026-12-15_christmas-ten-en-v1/manifest.json) · [Captions](campaigns/2026-12-15_christmas-ten-en-v1/en/captions.srt) · [Posting copy](campaigns/2026-12-15_christmas-ten-en-v1/en/post.txt)
+
+The 18-second English Short directs viewers to Pact75 on the App Store. Drive access is required for the source files. After release, the [publication receipt](https://github.com/Irvingwangjr/Pact75/blob/growth-data/receipts/12f03e5a44547823015cb83f5230955238e134e3d84d1208a7982b1a52ccd08c.json) records the public YouTube URL.
+
+## Two Pages Before Bed
+
+A reader trades a fifty-book resolution for two pages before bed. The final check earns a wax seal.
+
+[Master video](https://drive.google.com/file/d/1DjDokEihn3XMTnWz75VJjXIhWqV35w71/view) · [Drive archive](https://drive.google.com/drive/folders/14-m-TpafsiYr6Y6MmsCcTIuU7mWAMdm8) · [Campaign manifest](campaigns/2026-12-15_newyear-two-pages-en-v1/manifest.json) · [Captions](campaigns/2026-12-15_newyear-two-pages-en-v1/en/captions.srt) · [Posting copy](campaigns/2026-12-15_newyear-two-pages-en-v1/en/post.txt)
+
+The 18-second English Short directs viewers to Pact75 on the App Store. Drive access is required for the source files. After release, the [publication receipt](https://github.com/Irvingwangjr/Pact75/blob/growth-data/receipts/08eae46c6d0b510be6794cbbf76d473e55693cea04c4da3de9c10146582b8603.json) records the public YouTube URL.
+
 ## The Day I Came Back
 
 [Watch the Short](https://www.youtube.com/shorts/5O_epHWR9Vo) · [Master video](https://drive.google.com/file/d/1oo6tHD8GSxWd9jLAfofjWX2Aztg8dC6a/view) · [Drive archive](https://drive.google.com/drive/folders/19IkrnWVwcXWUlRWD6LgviYEDB-RKWKPr) · [Campaign manifest](campaigns/2026-12-14_come-back-v1/manifest.json)
