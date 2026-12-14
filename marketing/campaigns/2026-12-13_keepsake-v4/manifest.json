@@ -1,0 +1,32 @@
+{
+  "campaign_id": "2026-12-13_keepsake-v4",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "Did we finish the book we kept starting over?",
+  "duration_seconds": 20,
+  "dimensions": [1080, 1920],
+  "fps": 30,
+  "archive": {
+    "drive_parent_id": "1tfykwPM4yPzsV2rKblkuDLfYqcUDZ3kG",
+    "drive_url": "https://drive.google.com/drive/folders/1KbpdlhVNj5Ry2YgWkf88sfY3VozRmvNe",
+    "master_url": "https://drive.google.com/file/d/1mCFUJmgCOYcQJGgQUlbRbKB_1HGZ4Zeg/view",
+    "directory": "Pact75/Films/keepsake-v4",
+    "master": "release/Pact75-Keepsake-v4.mp4",
+    "sha256": "d6478e6ede3c33629e72c870eefc54a2431e224b9b0b33799d64e376d32800c1",
+    "checksums": "SHA256SUMS.txt",
+    "status": "drive_verified",
+    "verified_files": 8,
+    "verified_at": "2026-12-14T04:15:26Z"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "url": "https://www.youtube.com/shorts/0i67oai385s",
+    "video_id": "0i67oai385s",
+    "status": "published",
+    "method": "YouTube Studio",
+    "published_date": "2026-12-13",
+    "published_at": "2026-12-13T14:14:36Z",
+    "visibility": "public"
+  }
+}

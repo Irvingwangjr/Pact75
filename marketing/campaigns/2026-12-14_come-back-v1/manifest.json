@@ -1,0 +1,40 @@
+{
+  "campaign_id": "2026-12-14_come-back-v1",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "I deleted all my habit trackers.",
+  "duration_seconds": 20,
+  "dimensions": [1080, 1920],
+  "fps": 30,
+  "voice": "Kokoro af_heart 58% + af_bella 42%",
+  "archive": {
+    "drive_parent_id": "1tfykwPM4yPzsV2rKblkuDLfYqcUDZ3kG",
+    "drive_url": "https://drive.google.com/drive/folders/19IkrnWVwcXWUlRWD6LgviYEDB-RKWKPr",
+    "master_url": "https://drive.google.com/file/d/1oo6tHD8GSxWd9jLAfofjWX2Aztg8dC6a/view",
+    "directory": "Pact75/Films/come-back-v1",
+    "master": "release/Pact75-The-Day-I-Came-Back-en-v1.mp4",
+    "sha256": "b2d454638b601e4b731a60eca67794388e9b9cbed58bb3f4e4c337ed82624d5a",
+    "checksums": "SHA256SUMS.txt",
+    "status": "drive_verified",
+    "verified_files": 10,
+    "verified_at": "2026-12-14T11:53:21+08:00"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "status": "published",
+    "video_id": "5O_epHWR9Vo",
+    "url": "https://www.youtube.com/shorts/5O_epHWR9Vo",
+    "visibility": "public",
+    "method": "YouTube Data API v3",
+    "published_date": "2026-12-14",
+    "published_at": "2026-12-14T04:00:59Z",
+    "title": "I deleted all my habit trackers 🗑️ #Shorts",
+    "description": "Ever missed one day and ended up taking a month off?\n\nIn this Pact75 story, Tuesday stays blank. On Wednesday, a walk, ten pages and the last sip of water earn a wax seal.\n\nWhat’s the first habit you’d pick back up?\n\nTry the Pact75 iPhone beta at pact75.irvingdeck.top\n\nA fictional short by Pact75 with animated journal pages, an AI voice and original music.\n\n#Pact75 #HabitTracker #Journaling",
+    "declarations": {
+      "selfDeclaredMadeForKids": false,
+      "containsSyntheticMedia": true,
+      "hasPaidProductPlacement": false
+    }
+  }
+}
