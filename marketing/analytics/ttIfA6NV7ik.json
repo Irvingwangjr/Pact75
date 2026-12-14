@@ -1,0 +1,16 @@
+{
+  "campaign_id": "2026-12-13_six-pages-v1",
+  "channel_id": "UCr7l_XJUuq8Vd-jmMw-mSZw",
+  "product": "Pact75",
+  "published_at": "2026-12-13T14:44:40Z",
+  "snapshots": {
+    "baseline": {
+      "age_hours": 13.5286,
+      "comments": 0,
+      "likes": 1,
+      "observed_at": "2026-12-14T04:16:22.962738Z",
+      "views": 26
+    }
+  },
+  "video_id": "ttIfA6NV7ik"
+}

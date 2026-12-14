@@ -1,0 +1,16 @@
+{
+  "campaign_id": "2026-12-13_keepsake-v4",
+  "channel_id": "UCr7l_XJUuq8Vd-jmMw-mSZw",
+  "product": "Pact75",
+  "published_at": "2026-12-13T14:14:36Z",
+  "snapshots": {
+    "baseline": {
+      "age_hours": 14.0297,
+      "comments": 0,
+      "likes": 0,
+      "observed_at": "2026-12-14T04:16:22.962738Z",
+      "views": 35
+    }
+  },
+  "video_id": "0i67oai385s"
+}
