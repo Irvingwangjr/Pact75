@@ -4,6 +4,13 @@
   "product": "Pact75",
   "published_at": "2026-12-13T14:14:36Z",
   "snapshots": {
+    "24h": {
+      "age_hours": 25.6724,
+      "comments": 0,
+      "likes": 0,
+      "observed_at": "2026-12-14T15:54:56.652209Z",
+      "views": 34
+    },
     "baseline": {
       "age_hours": 14.0297,
       "comments": 0,
