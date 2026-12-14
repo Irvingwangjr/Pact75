@@ -1,0 +1,60 @@
+name: Encrypted daily report
+
+on:
+  schedule:
+    - cron: '27 0 * * *' # 08:27 Asia/Shanghai
+  workflow_dispatch:
+    inputs:
+      date:
+        description: Report date in Shanghai (YYYY-MM-DD), blank for yesterday
+        type: string
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  daily:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DAILY_REPORT_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: growth
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+
+      - name: Install age if needed
+        run: |
+          if ! command -v age >/dev/null; then
+            sudo apt-get -o Acquire::Retries=3 update -qq
+            sudo apt-get -o Acquire::Retries=3 install -qy --no-install-recommends age
+          fi
+          age --version
+
+      - name: Read existing publication receipts
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          source marketing/state.sh
+          growth_open
+
+      - name: Generate and encrypt in private temporary storage
+        env:
+          DAILY_REPORT_AGE_RECIPIENT: ${{ vars.DAILY_REPORT_AGE_RECIPIENT }}
+          POSTHOG_PROJECT_ID: ${{ vars.POSTHOG_PROJECT_ID }}
+          POSTHOG_QUERY_KEY: ${{ secrets.POSTHOG_QUERY_KEY }}
+          YOUTUBE_OAUTH_JSON: ${{ secrets.YOUTUBE_OAUTH_JSON }}
+          GROWTH_STATE_DIR: ${{ runner.temp }}/state
+          REPORT_DATE: ${{ inputs.date }}
+        run: bash marketing/report-encrypt.sh
+
+      - name: Upload ciphertext only
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: daily-report-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/report.md.age
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
