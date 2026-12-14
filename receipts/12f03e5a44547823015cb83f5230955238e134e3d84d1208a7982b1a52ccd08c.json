@@ -3,7 +3,9 @@
   "campaign_id": "2026-12-15_christmas-ten-en-v1",
   "sha256": "12f03e5a44547823015cb83f5230955238e134e3d84d1208a7982b1a52ccd08c",
   "channel_id": "UCr7l_XJUuq8Vd-jmMw-mSZw",
-  "status": "processing",
+  "status": "published",
   "attempt_id": "b53d1d0cf5b14c40a2b94498cd2d42ad",
-  "video_id": "dsYnXB38DQc"
+  "video_id": "dsYnXB38DQc",
+  "published_at": "2026-12-14T17:02:21Z",
+  "url": "https://www.youtube.com/shorts/dsYnXB38DQc"
 }
