@@ -1,0 +1,40 @@
+{
+  "campaign_id": "2026-12-15_day-nine-en-v1",
+  "product": "Pact75",
+  "language": "en",
+  "format": "youtube_short",
+  "hook": "I almost quit on day nine.",
+  "duration_seconds": 15,
+  "dimensions": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "voice": "Kokoro, English",
+  "archive": {
+    "drive_parent_id": "1spXCVvfckncugprfMUh2SREwFbk-yH2d",
+    "drive_url": "https://drive.google.com/drive/folders/1L5Wu6JEk7-3C3QNVVGGiS5po8HiXAvDI",
+    "master_url": "https://drive.google.com/file/d/1NWGUbgOTSEzBVMtZ5hZ4Tg8GzaQUvNKS/view",
+    "directory": "Pact75/Films/day-nine-en-v1",
+    "master": "release/Pact75-Day-Nine.mp4",
+    "sha256": "63638c6aebd4aaff685abb076ff42ca504f143900910c96ca4ccd094317586dc",
+    "checksums": "SHA256SUMS.txt",
+    "status": "finder_verified"
+  },
+  "publication": {
+    "channel": "@KrftKiin",
+    "status": "published",
+    "visibility": "public",
+    "title": "I almost quit on day 9. 🌧️ #Shorts",
+    "description": "The hardest walk was the one after a day off. What would you pick back up tomorrow?\n\nSearch Pact75 on the App Store.\nhttps://apps.apple.com/app/id6841326401\n\nA fictional story from Pact75 with licensed footage and AI narration.\n\n#Pact75 #WalkingChallenge #TinyHabits",
+    "declarations": {
+      "selfDeclaredMadeForKids": false,
+      "containsSyntheticMedia": true,
+      "hasPaidProductPlacement": false
+    },
+    "video_id": "Sw92DnFHoo0",
+    "url": "https://www.youtube.com/shorts/Sw92DnFHoo0",
+    "published_at": "2026-12-14T17:57:56Z",
+    "method": "YouTube Data API v3"
+  }
+}
