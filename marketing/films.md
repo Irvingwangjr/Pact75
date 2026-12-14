@@ -30,4 +30,6 @@ Private sources in `source/` include the original score and artwork assets. Chec
 
 Follow the [campaign guide](README.md) and [experiment plan](STRATEGY.md). [Public observations](https://github.com/Irvingwangjr/Pact75/blob/growth-data/marketing/LEARNINGS.md) are stored separately from the [editorial log](LEARNINGS.md).
 
-Upload new masters through the current Pact75 Drive integration. The first two archives predate this OAuth client. It can read their checksums and metadata, but only the original authorized account or integration can download those files. These published releases stay in the historical registry. The runner must never re-upload them.
+Write new masters to the [current Films folder](https://drive.google.com/drive/folders/1spXCVvfckncugprfMUh2SREwFbk-yH2d) through Google Drive for desktop. Select online access. Use a fresh cut folder for each version, put frames outside the synced folder and wait for the master to finish syncing. The publishing job needs independent read access to files created by the desktop app. It checks the parent folder and the exact master hash before uploading.
+
+The three published releases above use their original archive links. Their publication records remain in the registry to prevent replay.
