@@ -3,7 +3,9 @@
   "campaign_id": "2026-12-15_newyear-two-pages-en-v1",
   "sha256": "08eae46c6d0b510be6794cbbf76d473e55693cea04c4da3de9c10146582b8603",
   "channel_id": "UCr7l_XJUuq8Vd-jmMw-mSZw",
-  "status": "processing",
+  "status": "published",
   "attempt_id": "690a8f5a75db48f599420c0447c75952",
-  "video_id": "ADHkCka0I_Q"
+  "video_id": "ADHkCka0I_Q",
+  "published_at": "2026-12-14T17:03:07Z",
+  "url": "https://www.youtube.com/shorts/ADHkCka0I_Q"
 }
