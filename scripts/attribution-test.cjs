@@ -106,6 +106,7 @@ test("one landing, one click per placement, one memory-only ID for the document"
   p.requests.forEach(({ payload }, index) => {
     assert.equal(payload.event, index ? "web_testflight_click" : "web_landing");
     assert.equal(payload.distinct_id, p.requests[0].payload.distinct_id);
+    assert.equal(payload.properties.$lib, "pact75-web-http");
     assert.equal(payload.properties.placement, placements[index - 1]);
     assert.equal(payload.properties.source, "youtube");
     assert.equal(payload.properties.campaign, "demo-two");
@@ -129,7 +130,7 @@ test("only allowlisted labels are transmitted, without cookies, location lookup 
     assert.equal(init.redirect, "error");
     assert.doesNotMatch(JSON.stringify(init), /TOP_SECRET|example|private|utm_|https?:/);
     assert.deepEqual(Object.keys(payload).sort(), ["api_key", "distinct_id", "event", "properties"]);
-    assert.deepEqual(payload.properties, { source: "other", campaign: "other",
+    assert.deepEqual(payload.properties, { source: "other", campaign: "other", $lib: "pact75-web-http",
       ...(i ? { placement: "header" } : {}), $ip: null, $geoip_disable: true, $process_person_profile: false });
   });
   assert.deepEqual(p.touches, []);

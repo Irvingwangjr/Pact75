@@ -37,8 +37,8 @@ def evaluate_sql(events, sql):
     """Exercise the actual aggregation logic with SQLite equivalents of HogQL functions."""
     db = sqlite3.connect(":memory:")
     try:
-        db.execute("CREATE TABLE events (timestamp, distinct_id, event, source, campaign, placement)")
-        db.executemany("INSERT INTO events VALUES (?,?,?,?,?,?)", events)
+        db.execute("CREATE TABLE events (timestamp, distinct_id, event, source, campaign, placement, lib)")
+        db.executemany("INSERT INTO events VALUES (?,?,?,?,?,?,?)", events)
         db.create_function("toDateTime", 2, lambda stamp, zone: stamp if zone == "UTC" else None)
         funcs = {
             "countIf": lambda rows: sum(bool(ok) for ok, in rows),
@@ -50,7 +50,7 @@ def evaluate_sql(events, sql):
         }
         for name, func in funcs.items():
             db.create_aggregate(name, -1, type(name, (Aggregate,), {"reduce": func}))
-        return db.execute(sql.replace("properties.", "")).fetchall()
+        return db.execute(sql.replace("properties.$lib", "lib").replace("properties.", "")).fetchall()
     finally:
         db.close()
 
@@ -85,10 +85,10 @@ class DailyTests(unittest.TestCase):
 
     def test_real_day_query_order_dedup_and_attribution(self):
         def land(stamp, session, source="youtube", campaign="example-v1"):
-            return stamp, session, "web_landing", source, campaign, None
+            return stamp, session, "web_landing", source, campaign, None, "pact75-web-http"
 
         def click(stamp, session, button="hero"):
-            return stamp, session, "web_testflight_click", "tiktok", "other", button
+            return stamp, session, "web_testflight_click", "tiktok", "other", button, "pact75-web-http"
 
         later = "2026-12-14 01:00:00"
         rows = [land(START, "id01"), land(later, "id01", "direct", "profile"),
@@ -112,7 +112,7 @@ class DailyTests(unittest.TestCase):
         self.assertNotIn("id01", result)
 
     def test_app_event_install_counts(self):
-        rows = [(stamp, ident, event, None, None, None) for stamp, ident, event in [
+        rows = [(stamp, ident, event, None, None, None, "pact75-swift-http") for stamp, ident, event in [
             (START, "anon-a", "app_launched"), (START, "anon-a", "app_launched"),
             (START, "anon-b", "app_launched"), (START, "anon-a", "day_stamped"),
             (START, "anon-b", "north_star_day7"), (START, "anon-a", "pact_signed"),
@@ -122,6 +122,32 @@ class DailyTests(unittest.TestCase):
         for event, count in zip(daily.APP_EVENTS, [2, 1, 1, 1, 0]):
             self.assertIn(f"| {event} | {count} |", report)
         self.assertNotIn("anon-", report)
+
+    def test_shared_project_filters_web_events_before_pairing(self):
+        later = "2026-12-14 01:00:00"
+        for foreign in ("other-web-http", "pact75-swift-http", None):
+            with self.subTest(lib=foreign):
+                rows = [
+                    (START, "a", "web_landing", "youtube", "profile", None, "pact75-web-http"),
+                    (later, "a", "web_testflight_click", None, None, "hero", foreign),
+                    (START, "b", "web_landing", "tiktok", "profile", None, foreign),
+                    (later, "b", "web_testflight_click", None, None, "footer", "pact75-web-http"),
+                    (START, "c", "web_landing", "tiktok", "profile", None, foreign),
+                    (later, "c", "web_landing", "youtube", "profile", None, "pact75-web-http"),
+                ]
+                result = evaluate_sql(rows, daily.web_query(DAY, ["profile"]))
+                self.assertEqual(result, [("youtube", "profile", 2, 0, 0, 0, 0, 0)])
+
+    def test_shared_project_filters_app_events_before_deduplication(self):
+        for foreign in ("other-swift-http", "pact75-web-http", None):
+            with self.subTest(lib=foreign):
+                rows = [
+                    (START, "anon-a", "app_launched", None, None, None, "pact75-swift-http"),
+                    (START, "anon-a", "app_launched", None, None, None, foreign),
+                    (START, "anon-a", "purchase_succeeded", None, None, None, foreign),
+                    (START, "anon-b", "app_launched", None, None, None, foreign),
+                ]
+                self.assertEqual(evaluate_sql(rows, daily.app_query(DAY)), [("app_launched", 1)])
 
     def test_http_contract_and_incomplete_responses(self):
         os.environ.update(ENV)

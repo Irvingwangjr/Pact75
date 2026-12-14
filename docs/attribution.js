@@ -54,7 +54,10 @@
           sent.add(placement);
           const body = JSON.stringify({
             api_key: config.projectToken, event, distinct_id: id,
-            properties: { ...labels, placement, $process_person_profile: false, $geoip_disable: true, $ip: null }
+            properties: {
+              ...labels, placement, $lib: "pact75-web-http",
+              $process_person_profile: false, $geoip_disable: true, $ip: null
+            }
           });
           // Keep the request alive across navigation. Never pause the CTA or send cookies.
           fetch(endpoint, {

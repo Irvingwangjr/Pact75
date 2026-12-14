@@ -93,6 +93,7 @@ FROM (
         {placement_times}
     FROM events
     WHERE {bounds(day)} AND event IN ('web_landing', 'web_testflight_click')
+      AND properties.$lib = 'pact75-web-http'
       AND distinct_id != ''
     GROUP BY distinct_id
     HAVING countIf(event = 'web_landing') > 0
@@ -106,6 +107,7 @@ def app_query(day):
 SELECT event, uniqExact(distinct_id)
 FROM events
 WHERE {bounds(day)} AND event IN ({names(APP_EVENTS)})
+  AND properties.$lib = 'pact75-swift-http'
   AND distinct_id LIKE 'anon-%' AND distinct_id != 'anon-'
 GROUP BY event
 LIMIT 10"""

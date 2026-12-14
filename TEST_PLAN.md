@@ -153,3 +153,4 @@ Run `python3 -B -m unittest discover -s marketing/tests` from the app root. The 
 - [x] Run `node scripts/attribution-test.cjs` for the four TestFlight links, tagged and referred sources, campaign allowlist, same-page deduplication, privacy signals, previews and failed requests.
 - [x] Run `python3 -B -m unittest discover -s marketing/tests` with age installed for Shanghai day boundaries, same-load event ordering, independent app counts, missing data, channel verification, temporary encryption keys, tamper rejection and private output.
 - [x] Keep daily.yml on main in growth. Verify only ciphertext is uploaded. No visitor or conversion data goes to the public growth-data branch.
+- [x] Shared PostHog project → require the Pact75 client label on both the web and app event queries. Ignore unlabeled events and matching names or IDs from other products.
